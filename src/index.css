@@ -467,6 +467,32 @@ body {
   margin-bottom: 0.3rem;
 }
 
+.verse-continuous-arabic {
+  margin: 0.25rem 0 0;
+  line-height: 2.05;
+  text-align: right;
+}
+
+.mushaf-flow-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.5rem 1.75rem;
+  box-shadow: var(--shadow);
+}
+
+.mushaf-flow-text {
+  margin: 0;
+  line-height: 2.25;
+  text-align: justify;
+}
+
+.mushaf-ayah-marker {
+  color: var(--accent);
+  font-size: 0.78em;
+  margin: 0 0.25rem;
+}
+
 .word-translit {
   font-weight: 600;
   color: var(--accent);

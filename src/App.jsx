@@ -66,6 +66,7 @@ const ICONS = {
   size: ['M3 7V5h10v2', 'M8 5v14', 'M15 11V9h6v2', 'M18 9v10'],
   tajweed: ['M12 2a10 10 0 1 0 10 10', 'M12 12l7-7', 'M12 6v6h6'],
   connected: ['M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71', 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'],
+  wbw: ['M3 3h7v7H3z', 'M14 3h7v7h-7z', 'M3 14h7v7H3z', 'M14 14h7v7h-7z'],
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   prev: 'M15 18l-6-6 6-6',
   next: 'M9 18l6-6-6-6',
@@ -110,6 +111,7 @@ export default function App() {
   const [showTranslit, setShowTranslit] = useState(true);
   const [showWordTrans, setShowWordTrans] = useState(true);
   const [showVerseTrans, setShowVerseTrans] = useState(true);
+  const [wordByWord, setWordByWord] = useState(() => localStorage.getItem('quran_wbw') !== '0');
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('quran_dark') !== '0');
   const [fontSize, setFontSize] = useState(() => localStorage.getItem('quran_size') || 'lg');
   const [scriptType, setScriptType] = useState(
@@ -157,6 +159,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('quran_recite', connectedTranslit ? '1' : '0');
   }, [connectedTranslit]);
+
+  useEffect(() => {
+    localStorage.setItem('quran_wbw', wordByWord ? '1' : '0');
+  }, [wordByWord]);
 
   useEffect(() => {
     fetch('./data/chapters.json')
@@ -364,6 +370,15 @@ export default function App() {
               <div className="toolbar-group">
                 <button
                   type="button"
+                  className={`toggle-btn ${wordByWord ? 'active' : ''}`}
+                  title="Toggle between word-by-word cards and continuous Arabic reading text"
+                  onClick={() => setWordByWord((w) => !w)}
+                >
+                  <Icon d={ICONS.wbw} />
+                  <span>Word-by-Word</span>
+                </button>
+                <button
+                  type="button"
                   className={`toggle-btn ${showTranslit ? 'active' : ''}`}
                   title="Show or hide word-by-word transliteration"
                   onClick={() => setShowTranslit((v) => !v)}
@@ -545,105 +560,172 @@ export default function App() {
 
           {!loading && !error && (
             <>
-              <main className="verses-list">
-                {displayedVerses.map((verse) => (
-                  <article
-                    key={verse.n}
-                    id={`ayah-${surahId}-${verse.n}`}
-                    className="verse-card"
+              {!wordByWord && !showVerseTrans ? (
+                <main className="mushaf-flow-card" dir="rtl" lang="ar">
+                  <p
+                    className="mushaf-flow-text"
+                    style={{ fontSize: scale.arabic, fontFamily: activeFontFamily }}
                   >
-                    <div className="verse-header">
-                      <span className="verse-ref">
-                        {surahId}:{verse.n} · Juz {verse.j} · p. {verse.p}
-                      </span>
-                      <span
-                        className="verse-ayah-end"
-                        dir="rtl"
-                        lang="ar"
-                        title={`Ayah ${verse.n}`}
-                        style={{ fontFamily: activeFontFamily }}
-                      >
-                        ﴿{toArabicNum(verse.n)}﴾
-                      </span>
-                    </div>
+                    {displayedVerses.map((verse) => {
+                      const useTajweed =
+                        showTajweed && scriptType === 'uthmani' && showTashkeel;
+                      return (
+                        <span key={verse.n} id={`ayah-${surahId}-${verse.n}`}>
+                          {verse.w.map((word, idx) => {
+                            const rawArabic = word[activeScript.key] || word.a || '';
+                            const arabicText = showTashkeel
+                              ? rawArabic
+                              : stripTashkeel(rawArabic);
+                            return (
+                              <React.Fragment key={idx}>
+                                {useTajweed && word.tj ? (
+                                  <span
+                                    dangerouslySetInnerHTML={{
+                                      __html: renderTajweedHtml(word.tj),
+                                    }}
+                                  />
+                                ) : (
+                                  arabicText
+                                )}{' '}
+                              </React.Fragment>
+                            );
+                          })}
+                          <span className="mushaf-ayah-marker" title={`Ayah ${surahId}:${verse.n}`}>
+                            ﴿{toArabicNum(verse.n)}﴾
+                          </span>{' '}
+                        </span>
+                      );
+                    })}
+                  </p>
+                </main>
+              ) : (
+                <main className="verses-list">
+                  {displayedVerses.map((verse) => (
+                    <article
+                      key={verse.n}
+                      id={`ayah-${surahId}-${verse.n}`}
+                      className="verse-card"
+                    >
+                      <div className="verse-header">
+                        <span className="verse-ref">
+                          {surahId}:{verse.n} · Juz {verse.j} · p. {verse.p}
+                        </span>
+                        <span
+                          className="verse-ayah-end"
+                          dir="rtl"
+                          lang="ar"
+                          title={`Ayah ${verse.n}`}
+                          style={{ fontFamily: activeFontFamily }}
+                        >
+                          ﴿{toArabicNum(verse.n)}﴾
+                        </span>
+                      </div>
 
-                    <div className="words-row" dir="rtl">
-                      {verse.w.map((word, idx) => {
-                        const key = `${surahId}-${verse.n}-${idx}`;
-                        const isActive = activeWordKey === key;
-                        const useTajweed =
-                          showTajweed && scriptType === 'uthmani' && showTashkeel && word.tj;
-                        const rawArabic = word[activeScript.key] || word.a || '';
-                        const arabicText = showTashkeel ? rawArabic : stripTashkeel(rawArabic);
-                        const translitInfo = connectedTranslit
-                          ? getRecitationTranslit(verse.w, idx)
-                          : { text: word.r || '', adjusted: false, note: '' };
-                        const tooltip = [
-                          translitInfo.text,
-                          word.t,
-                          translitInfo.adjusted
-                            ? `(written: ${word.r} · ${translitInfo.note})`
-                            : '',
-                        ]
-                          .filter(Boolean)
-                          .join(' — ');
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            className={`word-tile ${isActive ? 'selected' : ''}`}
-                            title={tooltip}
-                            onClick={() => setActiveWordKey(isActive ? null : key)}
-                          >
-                            {useTajweed ? (
-                              <span
-                                className="word-arabic"
-                                lang="ar"
-                                style={{ fontSize: scale.arabic, fontFamily: activeFontFamily }}
-                                dangerouslySetInnerHTML={{ __html: renderTajweedHtml(word.tj) }}
-                              />
-                            ) : (
-                              <span
-                                className="word-arabic"
-                                lang="ar"
-                                style={{ fontSize: scale.arabic, fontFamily: activeFontFamily }}
+                      {wordByWord ? (
+                        <div className="words-row" dir="rtl">
+                          {verse.w.map((word, idx) => {
+                            const key = `${surahId}-${verse.n}-${idx}`;
+                            const isActive = activeWordKey === key;
+                            const useTajweed =
+                              showTajweed && scriptType === 'uthmani' && showTashkeel && word.tj;
+                            const rawArabic = word[activeScript.key] || word.a || '';
+                            const arabicText = showTashkeel ? rawArabic : stripTashkeel(rawArabic);
+                            const translitInfo = connectedTranslit
+                              ? getRecitationTranslit(verse.w, idx)
+                              : { text: word.r || '', adjusted: false, note: '' };
+                            const tooltip = [
+                              translitInfo.text,
+                              word.t,
+                              translitInfo.adjusted
+                                ? `(written: ${word.r} · ${translitInfo.note})`
+                                : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' — ');
+                            return (
+                              <button
+                                key={key}
+                                type="button"
+                                className={`word-tile ${isActive ? 'selected' : ''}`}
+                                title={tooltip}
+                                onClick={() => setActiveWordKey(isActive ? null : key)}
                               >
-                                {arabicText}
-                              </span>
-                            )}
+                                {useTajweed ? (
+                                  <span
+                                    className="word-arabic"
+                                    lang="ar"
+                                    style={{ fontSize: scale.arabic, fontFamily: activeFontFamily }}
+                                    dangerouslySetInnerHTML={{ __html: renderTajweedHtml(word.tj) }}
+                                  />
+                                ) : (
+                                  <span
+                                    className="word-arabic"
+                                    lang="ar"
+                                    style={{ fontSize: scale.arabic, fontFamily: activeFontFamily }}
+                                  >
+                                    {arabicText}
+                                  </span>
+                                )}
 
-                            {showTranslit && translitInfo.text && (
-                              <span
-                                className={`word-translit ${translitInfo.adjusted ? 'adjusted' : ''}`}
-                                dir="ltr"
-                                style={{ fontSize: scale.translit }}
-                              >
-                                {translitInfo.text}
-                              </span>
-                            )}
+                                {showTranslit && translitInfo.text && (
+                                  <span
+                                    className={`word-translit ${translitInfo.adjusted ? 'adjusted' : ''}`}
+                                    dir="ltr"
+                                    style={{ fontSize: scale.translit }}
+                                  >
+                                    {translitInfo.text}
+                                  </span>
+                                )}
 
-                            {showWordTrans && word.t && (
-                              <span
-                                className="word-translation"
-                                dir="ltr"
-                                style={{ fontSize: scale.trans }}
-                              >
-                                {word.t}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
+                                {showWordTrans && word.t && (
+                                  <span
+                                    className="word-translation"
+                                    dir="ltr"
+                                    style={{ fontSize: scale.trans }}
+                                  >
+                                    {word.t}
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p
+                          className="verse-continuous-arabic"
+                          dir="rtl"
+                          lang="ar"
+                          style={{ fontSize: scale.arabic, fontFamily: activeFontFamily }}
+                        >
+                          {verse.w.map((word, idx) => {
+                            const useTajweed =
+                              showTajweed && scriptType === 'uthmani' && showTashkeel && word.tj;
+                            const rawArabic = word[activeScript.key] || word.a || '';
+                            const arabicText = showTashkeel ? rawArabic : stripTashkeel(rawArabic);
+                            return (
+                              <React.Fragment key={idx}>
+                                {useTajweed ? (
+                                  <span
+                                    dangerouslySetInnerHTML={{ __html: renderTajweedHtml(word.tj) }}
+                                  />
+                                ) : (
+                                  arabicText
+                                )}{' '}
+                              </React.Fragment>
+                            );
+                          })}
+                        </p>
+                      )}
 
-                    {showVerseTrans && verse.tr && (
-                      <p className="verse-full-translation">
-                        <span className="verse-num-inline">{verse.n}.</span> {verse.tr}
-                      </p>
-                    )}
-                  </article>
-                ))}
-              </main>
+                      {showVerseTrans && verse.tr && (
+                        <p className="verse-full-translation">
+                          <span className="verse-num-inline">{verse.n}.</span> {verse.tr}
+                        </p>
+                      )}
+                    </article>
+                  ))}
+                </main>
+              )}
 
               {visibleCount < verses.length && (
                 <div className="load-more-bar">
