@@ -6,6 +6,14 @@ A fast, static, offline-capable React + Vite web app for reading, listening to, 
 
 ---
 
+## Screenshots
+
+| Continuous Mushaf, Tajweed & Options | Word-by-Word Breakdown |
+| :---: | :---: |
+| ![Mushaf Continuous & Tajweed View](docs/screenshots/mushaf-overview.png) | ![Word-by-Word Study View](docs/screenshots/word-by-word.png) |
+
+---
+
 ## Features
 
 ### Reading & Study Modes

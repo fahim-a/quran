@@ -14,6 +14,7 @@ body {
 
 .app-shell.theme-light {
   --bg: #faf9f6;
+  --bg-soft: #f3f0e8;
   --surface: #ffffff;
   --surface-hover: #f5f2eb;
   --border: #e6e0d4;
@@ -24,8 +25,22 @@ body {
   --shadow: 0 2px 10px rgba(28, 25, 23, 0.04);
 }
 
+.app-shell.theme-sepia {
+  --bg: #f4ecd8;
+  --bg-soft: #ede2c9;
+  --surface: #fbf6e9;
+  --surface-hover: #efe4cc;
+  --border: #dfd1b4;
+  --text: #3b2f22;
+  --muted: #786754;
+  --accent: #9a480d;
+  --accent-soft: rgba(154, 72, 13, 0.12);
+  --shadow: 0 2px 10px rgba(59, 47, 34, 0.06);
+}
+
 .app-shell.theme-dark {
   --bg: #111315;
+  --bg-soft: #1f2328;
   --surface: #181b1f;
   --surface-hover: #21252b;
   --border: #2a2f37;

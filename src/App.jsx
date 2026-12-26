@@ -255,7 +255,11 @@ export default function App() {
     if (qp !== null) return qp === '1';
     return localStorage.getItem('quran_wbw') === '1';
   });
-  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('quran_dark') !== '0');
+  const [theme, setTheme] = useState(() => {
+    const saved = localStorage.getItem('quran_theme');
+    if (saved === 'dark' || saved === 'sepia' || saved === 'light') return saved;
+    return localStorage.getItem('quran_dark') === '0' ? 'light' : 'dark';
+  });
   const [arabicRem, setArabicRem] = useState(
     () => Number(localStorage.getItem('quran_arabic_rem')) || 2.8
   );
@@ -364,8 +368,9 @@ export default function App() {
   const activeFontFamily = (ARABIC_FONTS[arabicFont] || ARABIC_FONTS.amiri).family;
 
   useEffect(() => {
-    localStorage.setItem('quran_dark', darkMode ? '1' : '0');
-  }, [darkMode]);
+    localStorage.setItem('quran_theme', theme);
+    localStorage.setItem('quran_dark', theme === 'dark' ? '1' : '0');
+  }, [theme]);
 
   useEffect(() => {
     localStorage.setItem('quran_arabic_rem', String(arabicRem));
@@ -1421,7 +1426,7 @@ export default function App() {
 
   return (
     <div
-      className={`app-shell ${darkMode ? 'theme-dark' : 'theme-light'} ${
+      className={`app-shell theme-${theme} ${
         focusMode ? 'focus-mode' : ''
       }`}
     >
@@ -1710,11 +1715,22 @@ export default function App() {
               <button
                 type="button"
                 className="toggle-btn"
-                title={darkMode ? 'Switch to light parchment theme' : 'Switch to dark slate theme'}
-                onClick={() => setDarkMode((d) => !d)}
-                aria-label="Toggle color theme"
+                title={
+                  theme === 'dark'
+                    ? 'Theme: Dark (click for Sepia)'
+                    : theme === 'sepia'
+                      ? 'Theme: Sepia (click for Light)'
+                      : 'Theme: Light (click for Dark)'
+                }
+                onClick={() =>
+                  setTheme((t) => (t === 'dark' ? 'sepia' : t === 'sepia' ? 'light' : 'dark'))
+                }
+                aria-label="Cycle color theme (Dark, Sepia, Light)"
               >
-                <Icon d={darkMode ? ICONS.sun : ICONS.moon} />
+                <Icon
+                  d={theme === 'dark' ? ICONS.moon : theme === 'sepia' ? ICONS.wordTrans : ICONS.sun}
+                />
+                <span>{theme === 'dark' ? 'Dark' : theme === 'sepia' ? 'Sepia' : 'Light'}</span>
               </button>
               <button
                 type="button"
