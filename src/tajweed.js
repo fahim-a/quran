@@ -16,8 +16,29 @@ function endsWithTanweenOrNoonSakinah(word) {
   return false;
 }
 
+function applySunLetterAssimilation(word, text) {
+  const tj = String(word?.tj || '');
+  if (!/laam_shamsiyah/i.test(tj)) return { text, note: '' };
+
+  const m = text.match(/^(a?l)-(.+)$/i);
+  if (!m) return { text, note: '' };
+
+  const prefix = m[1];
+  const rest = m[2];
+  const sunMatch = rest.match(/^(dh|th|sh|[tdrzsṣḍṭẓln])/i);
+  if (!sunMatch) return { text, note: '' };
+
+  const gem = sunMatch[1].toLowerCase();
+  const newPrefix = prefix.length === 2 ? `${prefix[0]}${gem}` : gem;
+  return {
+    text: `${newPrefix}-${rest}`,
+    note: `Lām Shamsiyyah (l assimilates into ${gem})`,
+  };
+}
+
 /**
  * Computes connected/recitation transliteration for a word in context:
+ * - Sun-letter (Lām Shamsiyyah) assimilation (l-dhik'ra -> dh-dhik'ra)
  * - Cross-word Idgham (n + ل/ر/م/و/ي) and Iqlab (n + ب)
  * - Ayah-end Waqf (dropping final short vowel, ة -> ah, tanween fathah -> ā)
  */
@@ -26,53 +47,40 @@ export function getRecitationTranslit(words, index) {
   const base = word?.r || '';
   if (!base) return { text: '', adjusted: false, note: '' };
 
+  const notes = [];
+  let current = base;
+
+  // 0. Sun-letter (Lām Shamsiyyah) assimilation
+  const sun = applySunLetterAssimilation(word, current);
+  if (sun.text !== current) {
+    current = sun.text;
+    notes.push(sun.note);
+  }
+
   const isLast = index === words.length - 1;
   const nextWord = !isLast ? words[index + 1] : null;
 
   // 1. Cross-word Idgham / Iqlab when word ends in 'n' from noon sakinah or tanween
-  if (nextWord && /n$/i.test(base) && endsWithTanweenOrNoonSakinah(word)) {
+  if (nextWord && /n$/i.test(current) && endsWithTanweenOrNoonSakinah(word)) {
     const nextChar = firstArabicLetter(nextWord);
     if (nextChar === 'ل') {
-      return {
-        text: `${base.slice(0, -1)}l`,
-        adjusted: true,
-        note: 'Idgham bila Ghunnah (n merges into ل)',
-      };
-    }
-    if (nextChar === 'ر') {
-      return {
-        text: `${base.slice(0, -1)}r`,
-        adjusted: true,
-        note: 'Idgham bila Ghunnah (n merges into ر)',
-      };
-    }
-    if (nextChar === 'ب') {
-      return {
-        text: `${base.slice(0, -1)}m`,
-        adjusted: true,
-        note: 'Iqlab (n becomes m before ب)',
-      };
-    }
-    if (nextChar === 'م') {
-      return {
-        text: `${base.slice(0, -1)}m`,
-        adjusted: true,
-        note: 'Idgham bi Ghunnah (n merges into م)',
-      };
-    }
-    if (nextChar === 'و') {
-      return {
-        text: `${base.slice(0, -1)}w`,
-        adjusted: true,
-        note: 'Idgham bi Ghunnah (n merges into و)',
-      };
-    }
-    if (nextChar === 'ي') {
-      return {
-        text: `${base.slice(0, -1)}y`,
-        adjusted: true,
-        note: 'Idgham bi Ghunnah (n merges into ي)',
-      };
+      current = `${current.slice(0, -1)}l`;
+      notes.push('Idgham bila Ghunnah (n merges into ل)');
+    } else if (nextChar === 'ر') {
+      current = `${current.slice(0, -1)}r`;
+      notes.push('Idgham bila Ghunnah (n merges into ر)');
+    } else if (nextChar === 'ب') {
+      current = `${current.slice(0, -1)}m`;
+      notes.push('Iqlab (n becomes m before ب)');
+    } else if (nextChar === 'م') {
+      current = `${current.slice(0, -1)}m`;
+      notes.push('Idgham bi Ghunnah (n merges into م)');
+    } else if (nextChar === 'و') {
+      current = `${current.slice(0, -1)}w`;
+      notes.push('Idgham bi Ghunnah (n merges into و)');
+    } else if (nextChar === 'ي') {
+      current = `${current.slice(0, -1)}y`;
+      notes.push('Idgham bi Ghunnah (n merges into ي)');
     }
   }
 
@@ -80,35 +88,23 @@ export function getRecitationTranslit(words, index) {
   if (isLast) {
     const ar = String(word?.m || word?.u || word?.a || '').trim();
 
-    // Taa marbutah at end -> -ah
-    if (/ة[\u064B-\u065F\u06D6-\u06ED]*$/.test(ar) && /at[aui]n?$/i.test(base)) {
-      return {
-        text: base.replace(/at[aui]n?$/i, 'ah'),
-        adjusted: true,
-        note: 'Waqf (pausing on ة → -ah)',
-      };
-    }
-
-    // Tanween fathah at end -> long -ā (e.g., hudan -> hudā)
-    if (/\u064B[\u0627\u0649]?[\u06D6-\u06ED]*$/.test(ar) && /an$/i.test(base)) {
-      return {
-        text: `${base.slice(0, -2)}ā`,
-        adjusted: true,
-        note: 'Waqf (Madd al-ʿIwaḍ: -an → -ā)',
-      };
-    }
-
-    // Drop trailing short vowel (ASCII a, i, u) after a consonant when pausing
-    if (base.length >= 3 && /[^aeiouāīū][aiu]$/i.test(base)) {
-      return {
-        text: base.slice(0, -1),
-        adjusted: true,
-        note: 'Waqf (final short vowel dropped on pause)',
-      };
+    if (/ة[\u064B-\u065F\u06D6-\u06ED]*$/.test(ar) && /at[aui]n?$/i.test(current)) {
+      current = current.replace(/at[aui]n?$/i, 'ah');
+      notes.push('Waqf (pausing on ة → -ah)');
+    } else if (/\u064B[\u0627\u0649]?[\u06D6-\u06ED]*$/.test(ar) && /an$/i.test(current)) {
+      current = `${current.slice(0, -2)}ā`;
+      notes.push('Waqf (Madd al-ʿIwaḍ: -an → -ā)');
+    } else if (current.length >= 3 && /[^aeiouāīū][aiu]$/i.test(current)) {
+      current = current.slice(0, -1);
+      notes.push('Waqf (final short vowel dropped on pause)');
     }
   }
 
-  return { text: base, adjusted: false, note: '' };
+  return {
+    text: current,
+    adjusted: current !== base,
+    note: notes.join(' · '),
+  };
 }
 
 /**
