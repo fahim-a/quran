@@ -81,6 +81,8 @@ const ICONS = {
   search: ['M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'M21 21l-4.35-4.35'],
   info: ['M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z', 'M12 16v-4', 'M12 8h.01'],
   download: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'M7 10l5 5 5-5', 'M12 15V3'],
+  image: ['M3 3h18v18H3z', 'M8.5 8.5a1.5 1.5 0 1 0 0 .01', 'M21 15l-5-5L5 21'],
+  dice: ['M4 4h16v16H4z', 'M9 9h.01', 'M15 9h.01', 'M9 15h.01', 'M15 15h.01'],
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   prev: 'M15 18l-6-6 6-6',
   next: 'M9 18l6-6-6-6',
@@ -115,6 +117,36 @@ const QUICK_JUMPS = [
   { label: 'Al-Mulk 67', s: 67, n: 1 },
 ];
 
+const TOPICS = [
+  { label: 'Patience', query: 'patient' },
+  { label: 'Gratitude', query: 'grateful' },
+  { label: 'Mercy', query: 'merciful' },
+  { label: 'Forgiveness', query: 'forgiving' },
+  { label: 'Prayer', query: 'prayer' },
+  { label: 'Charity', query: 'spend' },
+  { label: 'Knowledge', query: 'knowledge' },
+  { label: 'Trust (Tawakkul)', query: 'rely upon Allah' },
+];
+
+const CURATED_DAILY = [
+  [1, 5],
+  [2, 152],
+  [2, 186],
+  [2, 255],
+  [2, 286],
+  [3, 139],
+  [13, 28],
+  [14, 7],
+  [16, 97],
+  [24, 35],
+  [29, 69],
+  [39, 53],
+  [55, 13],
+  [65, 3],
+  [94, 5],
+  [103, 1],
+];
+
 function pad3(n) {
   return String(n).padStart(3, '0');
 }
@@ -126,24 +158,36 @@ function toArabicNum(n) {
     .join('');
 }
 
-function getInitialSurahId() {
+function getInitialRoute() {
   const hash = window.location.hash.replace(/^#/, '');
-  const m = hash.match(/^(\d{1,3})/);
+  const m = hash.match(/^(\d{1,3})(?::(\d{1,3}))?/);
   if (m) {
-    const num = Number(m[1]);
-    if (num >= 1 && num <= 114) return num;
+    const s = Number(m[1]);
+    const n = m[2] ? Number(m[2]) : null;
+    if (s >= 1 && s <= 114) return { s, n };
   }
   const saved = Number(localStorage.getItem('quran_last_surah'));
-  if (saved >= 1 && saved <= 114) return saved;
-  return 1;
+  if (saved >= 1 && saved <= 114) return { s: saved, n: null };
+  return { s: 1, n: null };
+}
+
+function getInitialParam(key, fallback) {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has(key)) return params.get(key);
+  } catch {
+    // ignore
+  }
+  return fallback;
 }
 
 export default function App() {
+  const initialRoute = useMemo(() => getInitialRoute(), []);
   const [chapters, setChapters] = useState([]);
   const [juzs, setJuzs] = useState([]);
   const [navMode, setNavMode] = useState(() => localStorage.getItem('quran_nav') || 'surahs');
   const [expandedJuz, setExpandedJuz] = useState(() => new Set([1]));
-  const [surahId, setSurahId] = useState(getInitialSurahId);
+  const [surahId, setSurahId] = useState(initialRoute.s);
   const [verses, setVerses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -154,16 +198,26 @@ export default function App() {
     typeof window !== 'undefined' ? window.innerWidth > 900 : true
   );
   const [optionsOpen, setOptionsOpen] = useState(() => localStorage.getItem('quran_opts') === '1');
+  const [bookmarksOpen, setBookmarksOpen] = useState(false);
   const [ayahJump, setAyahJump] = useState('');
 
   const [showTranslit, setShowTranslit] = useState(true);
   const [showWordTrans, setShowWordTrans] = useState(true);
   const [showVerseTrans, setShowVerseTrans] = useState(true);
-  const [wordByWord, setWordByWord] = useState(() => localStorage.getItem('quran_wbw') === '1');
+  const [wordByWord, setWordByWord] = useState(() => {
+    const qp = getInitialParam('wbw', null);
+    if (qp !== null) return qp === '1';
+    return localStorage.getItem('quran_wbw') === '1';
+  });
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('quran_dark') !== '0');
-  const [fontSize, setFontSize] = useState(() => localStorage.getItem('quran_size') || 'lg');
+  const [arabicRem, setArabicRem] = useState(
+    () => Number(localStorage.getItem('quran_arabic_rem')) || 2.8
+  );
+  const [arabicLineHeight, setArabicLineHeight] = useState(
+    () => Number(localStorage.getItem('quran_line_height')) || 2.1
+  );
   const [scriptType, setScriptType] = useState(
-    () => localStorage.getItem('quran_script') || 'uthmani'
+    () => getInitialParam('script', null) || localStorage.getItem('quran_script') || 'uthmani'
   );
   const [arabicFont, setArabicFont] = useState(
     () => localStorage.getItem('quran_font') || 'scheherazade'
@@ -209,13 +263,19 @@ export default function App() {
   const [fullQuery, setFullQuery] = useState('');
   const [searchIndex, setSearchIndex] = useState(null);
   const [searchLoading, setSearchLoading] = useState(false);
-  const [bookmark, setBookmark] = useState(() => {
+  const [bookmarks, setBookmarks] = useState(() => {
     try {
-      const raw = localStorage.getItem('quran_bookmark');
-      return raw ? JSON.parse(raw) : null;
+      const rawList = localStorage.getItem('quran_bookmarks');
+      if (rawList) return JSON.parse(rawList);
+      const legacy = localStorage.getItem('quran_bookmark');
+      if (legacy) {
+        const b = JSON.parse(legacy);
+        if (b?.s && b?.n) return [{ id: `${b.s}:${b.n}`, s: b.s, n: b.n, label: `Ayah ${b.s}:${b.n}` }];
+      }
     } catch {
-      return null;
+      // ignore
     }
+    return [];
   });
 
   const surahCacheRef = useRef(new Map());
@@ -225,12 +285,19 @@ export default function App() {
   const tafsirCacheRef = useRef(new Map());
   const loopAyahRef = useRef(loopAyah);
   const playbackRateRef = useRef(playbackRate);
-  const pendingAyahRef = useRef(null);
+  const pendingAyahRef = useRef(initialRoute.n);
   const searchInputRef = useRef(null);
   const fullSearchInputRef = useRef(null);
   const audioRef = useRef(null);
   const rafRef = useRef(null);
-  const scale = FONT_SIZES[fontSize] || FONT_SIZES.md;
+  const scale = useMemo(
+    () => ({
+      arabic: `${arabicRem}rem`,
+      translit: `${Math.max(0.75, Math.min(1.08, arabicRem * 0.34)).toFixed(2)}rem`,
+      trans: `${Math.max(0.72, Math.min(0.98, arabicRem * 0.31)).toFixed(2)}rem`,
+    }),
+    [arabicRem]
+  );
   const activeScript = SCRIPTS[scriptType] || SCRIPTS.uthmani;
   const activeFontFamily = (ARABIC_FONTS[arabicFont] || ARABIC_FONTS.amiri).family;
 
@@ -239,8 +306,12 @@ export default function App() {
   }, [darkMode]);
 
   useEffect(() => {
-    localStorage.setItem('quran_size', fontSize);
-  }, [fontSize]);
+    localStorage.setItem('quran_arabic_rem', String(arabicRem));
+  }, [arabicRem]);
+
+  useEffect(() => {
+    localStorage.setItem('quran_line_height', String(arabicLineHeight));
+  }, [arabicLineHeight]);
 
   useEffect(() => {
     localStorage.setItem('quran_script', scriptType);
@@ -342,12 +413,8 @@ export default function App() {
   }, [optionsOpen]);
 
   useEffect(() => {
-    if (bookmark) {
-      localStorage.setItem('quran_bookmark', JSON.stringify(bookmark));
-    } else {
-      localStorage.removeItem('quran_bookmark');
-    }
-  }, [bookmark]);
+    localStorage.setItem('quran_bookmarks', JSON.stringify(bookmarks));
+  }, [bookmarks]);
 
   useEffect(() => {
     const onScroll = () => setShowBackToTop(window.scrollY > 500);
@@ -533,10 +600,112 @@ export default function App() {
   }
 
   function handleToggleBookmark(ayahNum) {
-    setBookmark((prev) =>
-      prev && prev.s === surahId && prev.n === ayahNum ? null : { s: surahId, n: ayahNum }
-    );
+    const id = `${surahId}:${ayahNum}`;
+    setBookmarks((prev) => {
+      if (prev.some((b) => b.id === id)) {
+        return prev.filter((b) => b.id !== id);
+      }
+      const chName = chapterMap.get(surahId)?.name || `Surah ${surahId}`;
+      return [{ id, s: surahId, n: ayahNum, label: `${chName} ${surahId}:${ayahNum}` }, ...prev];
+    });
   }
+
+  function handleDownloadAyahCard(verse) {
+    const arabicLine = verse.w
+      .map((w) => {
+        const raw = w[activeScript.key] || w.a || '';
+        return showTashkeel ? raw : stripTashkeel(raw);
+      })
+      .join(' ');
+    const trText = verse.tr || '';
+    const chName = chapterMap.get(surahId)?.name || `Surah ${surahId}`;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 675;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.fillStyle = '#111315';
+    ctx.fillRect(0, 0, 1200, 675);
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(28, 28, 1144, 619);
+
+    ctx.fillStyle = '#f59e0b';
+    ctx.font = '600 22px "IBM Plex Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`QUR'AN · ${chName.toUpperCase()} ${surahId}:${verse.n}`, 600, 86);
+
+    const wrapLines = (text, maxWidth, font) => {
+      ctx.font = font;
+      const words = text.split(' ');
+      const lines = [];
+      let cur = '';
+      for (const word of words) {
+        const test = cur ? `${cur} ${word}` : word;
+        if (ctx.measureText(test).width > maxWidth && cur) {
+          lines.push(cur);
+          cur = word;
+        } else {
+          cur = test;
+        }
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    };
+
+    const arFont = '700 44px "Scheherazade New", "Amiri", serif';
+    const arLines = wrapLines(arabicLine, 1020, arFont).slice(0, 4);
+    ctx.fillStyle = '#f3f4f6';
+    ctx.font = arFont;
+    ctx.direction = 'rtl';
+    let y = 175;
+    for (const line of arLines) {
+      ctx.fillText(line, 600, y);
+      y += 68;
+    }
+
+    ctx.direction = 'ltr';
+    const enFont = '400 26px "Newsreader", Georgia, serif';
+    const enLines = wrapLines(trText, 980, enFont).slice(0, 4);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = enFont;
+    y += 28;
+    for (const line of enLines) {
+      ctx.fillText(line, 600, y);
+      y += 38;
+    }
+
+    ctx.fillStyle = '#6b7280';
+    ctx.font = '500 18px "IBM Plex Sans", sans-serif';
+    ctx.fillText('mushaf.ca', 600, 616);
+
+    const link = document.createElement('a');
+    link.download = `mushaf-${surahId}-${verse.n}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+
+  function handleRandomAyah() {
+    if (searchIndex && searchIndex.length > 0) {
+      const pick = searchIndex[Math.floor(Math.random() * searchIndex.length)];
+      setSearchOpen(false);
+      handleSelectSurah(pick[0], pick[1]);
+      return;
+    }
+    const pick = CURATED_DAILY[Math.floor(Math.random() * CURATED_DAILY.length)];
+    setSearchOpen(false);
+    handleSelectSurah(pick[0], pick[1]);
+  }
+
+  const dailyAyah = useMemo(() => {
+    const dayKey = new Date().toISOString().slice(0, 10);
+    let hash = 0;
+    for (let i = 0; i < dayKey.length; i++) hash = (hash * 31 + dayKey.charCodeAt(i)) >>> 0;
+    const [s, n] = CURATED_DAILY[hash % CURATED_DAILY.length];
+    return { s, n, ch: chapterMap.get(s) };
+  }, [chapterMap]);
 
   function handleCopyAyah(verse) {
     const arabicLine = verse.w
@@ -823,13 +992,22 @@ export default function App() {
     return out;
   }, [searchIndex, fullQuery]);
 
-  function handleInspectInlineWord(verse, idx) {
+  function handleInspectInlineWord(verse, idx, event) {
     const word = verse.w[idx];
     const key = `${surahId}-${verse.n}-${idx}`;
     if (inspectedWord?.key === key) {
       setInspectedWord(null);
       return;
     }
+    const rect = event?.currentTarget?.getBoundingClientRect();
+    const pos = rect
+      ? {
+          left: Math.max(140, Math.min(window.innerWidth - 140, rect.left + rect.width / 2)),
+          top: rect.top > 130 ? rect.top - 10 : rect.bottom + 10,
+          above: rect.top > 130,
+        }
+      : null;
+
     const translitInfo = connectedTranslit
       ? getRecitationTranslit(verse.w, idx)
       : { text: word.r || '', adjusted: false, note: '' };
@@ -846,6 +1024,7 @@ export default function App() {
       note: translitInfo.note,
       meaning: word.t || '',
       root: word.rt ? word.rt.split('').join(' ') : '',
+      pos,
     });
   }
 
@@ -1124,18 +1303,46 @@ export default function App() {
                 <Icon d={ICONS.search} size={14} />
                 <span>Search</span>
               </button>
-              {bookmark && (
-                <button
-                  type="button"
-                  className="toggle-btn bookmark-resume"
-                  title={`Resume bookmarked ayah ${bookmark.s}:${bookmark.n}`}
-                  onClick={() => handleSelectSurah(bookmark.s, bookmark.n)}
-                >
-                  <Icon d={ICONS.bookmark} size={14} />
-                  <span>
-                    Resume {bookmark.s}:{bookmark.n}
-                  </span>
-                </button>
+              {bookmarks.length > 0 && (
+                <div className="bookmarks-dropdown-wrap">
+                  <button
+                    type="button"
+                    className={`toggle-btn bookmark-resume ${bookmarksOpen ? 'active' : ''}`}
+                    title="View saved ayah bookmarks"
+                    onClick={() => setBookmarksOpen((o) => !o)}
+                  >
+                    <Icon d={ICONS.bookmark} size={14} />
+                    <span>Bookmarks ({bookmarks.length})</span>
+                  </button>
+                  {bookmarksOpen && (
+                    <div className="bookmarks-menu">
+                      {bookmarks.map((b) => (
+                        <div key={b.id} className="bookmark-menu-row">
+                          <button
+                            type="button"
+                            className="bookmark-jump-btn"
+                            onClick={() => {
+                              setBookmarksOpen(false);
+                              handleSelectSurah(b.s, b.n);
+                            }}
+                          >
+                            {b.label}
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-action-btn"
+                            title="Remove bookmark"
+                            onClick={() =>
+                              setBookmarks((prev) => prev.filter((x) => x.id !== b.id))
+                            }
+                          >
+                            <Icon d={ICONS.close} size={12} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               )}
             </div>
 
@@ -1316,20 +1523,33 @@ export default function App() {
                     </select>
                   </label>
 
-                  <label className="select-wrap" title="Adjust Arabic and card text size">
+                  <label className="select-wrap" title="Adjust Arabic font size">
                     <Icon d={ICONS.size} size={14} />
-                    <span className="toolbar-label">Size</span>
-                    <select
-                      className="mushaf-select"
-                      title="Adjust Arabic text size (Small, Medium, Large)"
-                      value={fontSize}
-                      onChange={(e) => setFontSize(e.target.value)}
+                    <span className="toolbar-label">Size ({arabicRem}rem)</span>
+                    <input
+                      type="range"
+                      min="1.5"
+                      max="3.6"
+                      step="0.1"
+                      className="range-slider"
+                      value={arabicRem}
+                      onChange={(e) => setArabicRem(Number(e.target.value))}
                       aria-label="Arabic font size"
-                    >
-                      <option value="sm">Small</option>
-                      <option value="md">Medium</option>
-                      <option value="lg">Large</option>
-                    </select>
+                    />
+                  </label>
+
+                  <label className="select-wrap" title="Adjust Arabic line spacing">
+                    <span className="toolbar-label">Spacing ({arabicLineHeight})</span>
+                    <input
+                      type="range"
+                      min="1.6"
+                      max="2.8"
+                      step="0.1"
+                      className="range-slider"
+                      value={arabicLineHeight}
+                      onChange={(e) => setArabicLineHeight(Number(e.target.value))}
+                      aria-label="Arabic line spacing"
+                    />
                   </label>
 
                   <label className="select-wrap" title="Choose English translation">
@@ -1556,7 +1776,11 @@ export default function App() {
                 <main className="mushaf-flow-card" dir="rtl" lang="ar">
                   <p
                     className="mushaf-flow-text"
-                    style={{ fontSize: scale.arabic, fontFamily: activeFontFamily }}
+                    style={{
+                      fontSize: scale.arabic,
+                      fontFamily: activeFontFamily,
+                      lineHeight: arabicLineHeight,
+                    }}
                   >
                     {displayedVerses.map((verse) => {
                       const useTajweed =
@@ -1583,11 +1807,11 @@ export default function App() {
                                   role="button"
                                   tabIndex={0}
                                   title="Click to inspect word transliteration & meaning"
-                                  onClick={() => handleInspectInlineWord(verse, idx)}
+                                  onClick={(e) => handleInspectInlineWord(verse, idx, e)}
                                   onKeyDown={(e) => {
                                     if (e.key === 'Enter' || e.key === ' ') {
                                       e.preventDefault();
-                                      handleInspectInlineWord(verse, idx);
+                                      handleInspectInlineWord(verse, idx, e);
                                     }
                                   }}
                                 >
@@ -1699,11 +1923,21 @@ export default function App() {
                           </button>
                           <button
                             type="button"
+                            className="icon-action-btn"
+                            title="Download shareable PNG quote card"
+                            onClick={() => handleDownloadAyahCard(verse)}
+                          >
+                            <Icon d={ICONS.image} size={14} />
+                          </button>
+                          <button
+                            type="button"
                             className={`icon-action-btn ${
-                              bookmark?.s === surahId && bookmark?.n === verse.n ? 'active' : ''
+                              bookmarks.some((b) => b.id === `${surahId}:${verse.n}`)
+                                ? 'active'
+                                : ''
                             }`}
                             title={
-                              bookmark?.s === surahId && bookmark?.n === verse.n
+                              bookmarks.some((b) => b.id === `${surahId}:${verse.n}`)
                                 ? 'Remove bookmark'
                                 : 'Bookmark this ayah'
                             }
@@ -1804,7 +2038,11 @@ export default function App() {
                           className="verse-continuous-arabic"
                           dir="rtl"
                           lang="ar"
-                          style={{ fontSize: scale.arabic, fontFamily: activeFontFamily }}
+                          style={{
+                            fontSize: scale.arabic,
+                            fontFamily: activeFontFamily,
+                            lineHeight: arabicLineHeight,
+                          }}
                         >
                           {verse.w.map((word, idx) => {
                             const useTajweed =
@@ -1826,11 +2064,11 @@ export default function App() {
                                   role="button"
                                   tabIndex={0}
                                   title="Click to inspect word transliteration & meaning"
-                                  onClick={() => handleInspectInlineWord(verse, idx)}
+                                  onClick={(e) => handleInspectInlineWord(verse, idx, e)}
                                   onKeyDown={(e) => {
                                     if (e.key === 'Enter' || e.key === ' ') {
                                       e.preventDefault();
-                                      handleInspectInlineWord(verse, idx);
+                                      handleInspectInlineWord(verse, idx, e);
                                     }
                                   }}
                                 >
@@ -2028,9 +2266,30 @@ export default function App() {
               {searchLoading && <div className="search-empty">Loading 6,236 ayat index...</div>}
               {!searchLoading && fullQuery.trim().length < 2 && !directJumpMatch && (
                 <div className="search-quick-wrap">
-                  <div className="search-empty">
-                    Type a phrase, Arabic word, or reference like <code>2:255</code>
+                  <div className="search-daily-row">
+                    <button
+                      type="button"
+                      className="pill-btn active"
+                      onClick={() => {
+                        setSearchOpen(false);
+                        handleSelectSurah(dailyAyah.s, dailyAyah.n);
+                      }}
+                    >
+                      Ayah of the Day: {dailyAyah.ch?.name || `Surah ${dailyAyah.s}`}{' '}
+                      {dailyAyah.s}:{dailyAyah.n}
+                    </button>
+                    <button
+                      type="button"
+                      className="pill-btn"
+                      title="Jump to a random ayah"
+                      onClick={handleRandomAyah}
+                    >
+                      <Icon d={ICONS.dice} size={13} />
+                      <span>Random Ayah</span>
+                    </button>
                   </div>
+
+                  <div className="search-section-label">Quick Jumps</div>
                   <div className="quick-jump-chips">
                     {QUICK_JUMPS.map((qj) => (
                       <button
@@ -2043,6 +2302,20 @@ export default function App() {
                         }}
                       >
                         {qj.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="search-section-label">Topics</div>
+                  <div className="quick-jump-chips">
+                    {TOPICS.map((t) => (
+                      <button
+                        key={t.label}
+                        type="button"
+                        className="pill-btn"
+                        onClick={() => setFullQuery(t.query)}
+                      >
+                        {t.label}
                       </button>
                     ))}
                   </div>
@@ -2084,7 +2357,18 @@ export default function App() {
       )}
 
       {inspectedWord && (
-        <div className="word-lookup-bar" role="status" aria-live="polite">
+        <div
+          className={`word-lookup-bar ${inspectedWord.pos ? 'anchored' : ''} ${
+            inspectedWord.pos?.above ? 'above' : 'below'
+          }`}
+          style={
+            inspectedWord.pos
+              ? { left: `${inspectedWord.pos.left}px`, top: `${inspectedWord.pos.top}px` }
+              : undefined
+          }
+          role="status"
+          aria-live="polite"
+        >
           <span className="lookup-ref">{inspectedWord.ref}</span>
           <button
             type="button"
