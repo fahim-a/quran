@@ -185,6 +185,7 @@ export default function App() {
   const initialRoute = useMemo(() => getInitialRoute(), []);
   const [chapters, setChapters] = useState([]);
   const [juzs, setJuzs] = useState([]);
+  const [mushafPages, setMushafPages] = useState([]);
   const [navMode, setNavMode] = useState(() => localStorage.getItem('quran_nav') || 'surahs');
   const [expandedJuz, setExpandedJuz] = useState(() => new Set([1]));
   const [surahId, setSurahId] = useState(initialRoute.s);
@@ -474,6 +475,11 @@ export default function App() {
       .then((r) => (r.ok ? r.json() : []))
       .then(setJuzs)
       .catch(() => {});
+
+    fetch('./data/pages.json')
+      .then((r) => (r.ok ? r.json() : []))
+      .then(setMushafPages)
+      .catch(() => {});
   }, []);
 
   function scrollToAyah(targetSurah, ayahNum) {
@@ -574,6 +580,23 @@ export default function App() {
       });
     });
   }, [juzs, chapterMap, search]);
+
+  const filteredPages = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return mushafPages;
+    return mushafPages.filter((p) => {
+      if (String(p.id) === q || `page ${p.id}`.includes(q) || `p.${p.id}`.includes(q)) return true;
+      return p.ranges.some((r) => {
+        const ch = chapterMap.get(r.s);
+        return (
+          ch &&
+          (ch.name.toLowerCase().includes(q) ||
+            ch.meaning.toLowerCase().includes(q) ||
+            ch.arabic.includes(q))
+        );
+      });
+    });
+  }, [mushafPages, chapterMap, search]);
 
   const displayedVerses = useMemo(() => verses.slice(0, visibleCount), [verses, visibleCount]);
 
@@ -1041,7 +1064,12 @@ export default function App() {
     if (offlineStatus === 'downloading') return;
     setOfflineStatus('downloading');
 
-    const urls = ['./data/chapters.json', './data/juzs.json', './data/search.json'];
+    const urls = [
+      './data/chapters.json',
+      './data/juzs.json',
+      './data/pages.json',
+      './data/search.json',
+    ];
     for (let id = 1; id <= 114; id++) {
       urls.push(
         `./data/surahs/${id}.json`,
@@ -1150,10 +1178,10 @@ export default function App() {
               الْقُرْآنُ الْكَرِيمُ
             </span>
             <span className="sidebar-sub">
-              114 Surahs · 30 Juz · {readSurahs.size}/114 read
+              114 Surahs · 30 Juz · 604 Pages · {readSurahs.size}/114 read
             </span>
           </div>
-          <div className="sidebar-tabs" role="tablist" aria-label="Navigation mode">
+          <div className="sidebar-tabs sidebar-tabs-3" role="tablist" aria-label="Navigation mode">
             <button
               type="button"
               role="tab"
@@ -1162,7 +1190,7 @@ export default function App() {
               title="Browse by Surah (1–114)"
               onClick={() => setNavMode('surahs')}
             >
-              Surahs (114)
+              Surahs
             </button>
             <button
               type="button"
@@ -1174,13 +1202,27 @@ export default function App() {
             >
               Juz (30)
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={navMode === 'pages'}
+              className={`sidebar-tab ${navMode === 'pages' ? 'active' : ''}`}
+              title="Browse by Madani Mushaf Page (1–604)"
+              onClick={() => setNavMode('pages')}
+            >
+              Pages
+            </button>
           </div>
           <input
             ref={searchInputRef}
             type="search"
             className="search-input"
             placeholder={
-              navMode === 'juz' ? 'Filter Juz or surah name...' : 'Search surah (name, #, meaning)...'
+              navMode === 'pages'
+                ? 'Filter page # (1–604) or surah...'
+                : navMode === 'juz'
+                  ? 'Filter Juz or surah name...'
+                  : 'Search surah (name, #, meaning)...'
             }
             title="Filter surahs or Juz by number, name, or meaning"
             value={search}
@@ -1268,6 +1310,32 @@ export default function App() {
                   </div>
                 );
               })}
+          {navMode === 'pages' &&
+            filteredPages.map((p) => {
+              const firstRange = p.ranges[0];
+              const summary = p.ranges
+                .map((r) => {
+                  const ch = chapterMap.get(r.s);
+                  return ch ? `${ch.name} ${r.from}–${r.to}` : `${r.s}:${r.from}–${r.to}`;
+                })
+                .join(' · ');
+              const isActive = p.ranges.some((r) => r.s === surahId);
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={`surah-item ${isActive ? 'active' : ''}`}
+                  title={`Jump to Mushaf Page ${p.id}: ${summary}`}
+                  onClick={() => firstRange && handleSelectSurah(firstRange.s, firstRange.from)}
+                >
+                  <span className="surah-num">{p.id}</span>
+                  <span className="surah-meta">
+                    <span className="surah-en">Page {p.id}</span>
+                    <span className="surah-meaning">{summary}</span>
+                  </span>
+                </button>
+              );
+            })}
         </nav>
       </aside>
 

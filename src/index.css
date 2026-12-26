@@ -95,6 +95,10 @@ body {
   margin-bottom: 0.6rem;
 }
 
+.sidebar-tabs.sidebar-tabs-3 {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
 .sidebar-tab {
   appearance: none;
   border: 1px solid var(--border);
