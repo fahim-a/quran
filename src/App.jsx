@@ -67,6 +67,7 @@ const ICONS = {
   tajweed: ['M12 2a10 10 0 1 0 10 10', 'M12 12l7-7', 'M12 6v6h6'],
   connected: ['M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71', 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'],
   wbw: ['M3 3h7v7H3z', 'M14 3h7v7h-7z', 'M3 14h7v7H3z', 'M14 14h7v7h-7z'],
+  sliders: ['M4 21v-7', 'M4 10V3', 'M12 21v-9', 'M12 8V3', 'M20 21v-5', 'M20 12V3', 'M1 14h6', 'M9 8h6', 'M17 16h6'],
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   prev: 'M15 18l-6-6 6-6',
   next: 'M9 18l6-6-6-6',
@@ -109,6 +110,7 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth > 900 : true
   );
+  const [optionsOpen, setOptionsOpen] = useState(() => localStorage.getItem('quran_opts') === '1');
   const [ayahJump, setAyahJump] = useState('');
 
   const [showTranslit, setShowTranslit] = useState(true);
@@ -171,6 +173,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('quran_nav', navMode);
   }, [navMode]);
+
+  useEffect(() => {
+    localStorage.setItem('quran_opts', optionsOpen ? '1' : '0');
+  }, [optionsOpen]);
 
   useEffect(() => {
     fetch('./data/chapters.json')
@@ -456,16 +462,57 @@ export default function App() {
       <div className="main-area">
         <div className="container">
           <div className="mobile-topbar">
-            <button
-              type="button"
-              className={`toggle-btn ${sidebarOpen ? 'active' : ''}`}
-              title={sidebarOpen ? 'Hide surah sidebar' : 'Show surah sidebar'}
-              onClick={() => setSidebarOpen((o) => !o)}
-            >
-              <Icon d={ICONS.menu} />
-              <span>Surahs ({surahId}/114)</span>
-            </button>
+            <div className="topbar-left">
+              <button
+                type="button"
+                className={`toggle-btn ${sidebarOpen ? 'active' : ''}`}
+                title={sidebarOpen ? 'Hide surah sidebar' : 'Show surah sidebar'}
+                onClick={() => setSidebarOpen((o) => !o)}
+              >
+                <Icon d={ICONS.menu} />
+                <span>Surahs ({surahId}/114)</span>
+              </button>
+              <button
+                type="button"
+                className={`toggle-btn ${optionsOpen ? 'active' : ''}`}
+                title={optionsOpen ? 'Hide display options' : 'Show display & mushaf options'}
+                aria-expanded={optionsOpen}
+                onClick={() => setOptionsOpen((o) => !o)}
+              >
+                <Icon d={ICONS.sliders} />
+                <span>Options {optionsOpen ? '▴' : '▾'}</span>
+              </button>
+            </div>
+
             <div className="nav-arrows">
+              {verses.length > 10 && (
+                <form className="jump-form" onSubmit={handleJumpToAyah}>
+                  <input
+                    type="number"
+                    min={1}
+                    max={verses.length}
+                    className="jump-input"
+                    placeholder={`1–${verses.length}`}
+                    title={`Enter an ayah number (1–${verses.length}) to jump to`}
+                    value={ayahJump}
+                    onChange={(e) => setAyahJump(e.target.value)}
+                    aria-label={`Jump to ayah 1 to ${verses.length}`}
+                  />
+                  <button type="submit" className="pill-btn" title="Scroll directly to the entered ayah">
+                    <Icon d={ICONS.jump} size={14} />
+                    <span>Go</span>
+                  </button>
+                </form>
+              )}
+              <button
+                type="button"
+                className="toggle-btn"
+                title={darkMode ? 'Switch to light parchment theme' : 'Switch to dark slate theme'}
+                onClick={() => setDarkMode((d) => !d)}
+                aria-label="Toggle color theme"
+              >
+                <Icon d={darkMode ? ICONS.sun : ICONS.moon} />
+              </button>
               <button
                 type="button"
                 className="toggle-btn"
@@ -489,6 +536,162 @@ export default function App() {
             </div>
           </div>
 
+          {optionsOpen && (
+            <section className="toolbar options-panel" aria-label="Display controls">
+              <div className="options-section">
+                <span className="options-heading">Reading &amp; Study</span>
+                <div className="toolbar-group">
+                  <button
+                    type="button"
+                    className={`toggle-btn ${wordByWord ? 'active' : ''}`}
+                    title="Toggle between word-by-word cards and continuous Arabic reading text"
+                    onClick={() => setWordByWord((w) => !w)}
+                  >
+                    <Icon d={ICONS.wbw} />
+                    <span>Word-by-Word</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`toggle-btn ${showVerseTrans ? 'active' : ''}`}
+                    title="Show or hide full-verse Saheeh International translation"
+                    onClick={() => setShowVerseTrans((v) => !v)}
+                  >
+                    <Icon d={ICONS.fullVerse} />
+                    <span>Full Verse</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`toggle-btn ${showTashkeel ? 'active' : ''}`}
+                    title="Toggle Arabic vowel marks and diacritics (tashkeel)"
+                    onClick={() => setShowTashkeel((t) => !t)}
+                  >
+                    <Icon d={ICONS.tashkeel} />
+                    <span>Tashkeel</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`toggle-btn ${showTajweed ? 'active' : ''}`}
+                    title="Color-code Tajweed rules (Idgham, Ghunnah, Ikhfa, Qalqalah, Madd, Silent letters) on Uthmani script"
+                    onClick={() => {
+                      setShowTajweed((t) => {
+                        const next = !t;
+                        if (next && scriptType !== 'uthmani') setScriptType('uthmani');
+                        if (next && !showTashkeel) setShowTashkeel(true);
+                        return next;
+                      });
+                    }}
+                  >
+                    <Icon d={ICONS.tajweed} />
+                    <span>Tajweed</span>
+                  </button>
+                </div>
+              </div>
+
+              {wordByWord && (
+                <div className="options-section">
+                  <span className="options-heading">Word Card Layers</span>
+                  <div className="toolbar-group">
+                    <button
+                      type="button"
+                      className={`toggle-btn ${showTranslit ? 'active' : ''}`}
+                      title="Show or hide word-by-word transliteration"
+                      onClick={() => setShowTranslit((v) => !v)}
+                    >
+                      <Icon d={ICONS.translit} />
+                      <span>Transliteration</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`toggle-btn ${showWordTrans ? 'active' : ''}`}
+                      title="Show or hide word-by-word English meaning"
+                      onClick={() => setShowWordTrans((v) => !v)}
+                    >
+                      <Icon d={ICONS.wordTrans} />
+                      <span>Word Meaning</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`toggle-btn ${connectedTranslit ? 'active' : ''}`}
+                      title="Adjust transliteration for connected recitation (Idgham/Iqlab across words + Waqf pause at ayah end)"
+                      onClick={() => setConnectedTranslit((c) => !c)}
+                    >
+                      <Icon d={ICONS.connected} />
+                      <span>Connected</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="options-section">
+                <span className="options-heading">Mushaf Typography</span>
+                <div className="toolbar-group">
+                  <label className="select-wrap" title="Choose Arabic orthography / mushaf script">
+                    <Icon d={ICONS.script} size={14} />
+                    <span className="toolbar-label">Script</span>
+                    <select
+                      className="mushaf-select"
+                      title="Choose Arabic script: Uthmani (Madani), IndoPak (15/16-line), or Imlaei"
+                      value={scriptType}
+                      onChange={(e) => setScriptType(e.target.value)}
+                      aria-label="Arabic script"
+                    >
+                      {Object.entries(SCRIPTS).map(([id, cfg]) => (
+                        <option key={id} value={id}>
+                          {cfg.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="select-wrap" title="Choose Arabic typeface">
+                    <Icon d={ICONS.font} size={14} />
+                    <span className="toolbar-label">Font</span>
+                    <select
+                      className="mushaf-select"
+                      title="Choose Arabic font family (Amiri, Scheherazade New, or Noto Naskh)"
+                      value={arabicFont}
+                      onChange={(e) => setArabicFont(e.target.value)}
+                      aria-label="Arabic font family"
+                    >
+                      {Object.entries(ARABIC_FONTS).map(([id, cfg]) => (
+                        <option key={id} value={id}>
+                          {cfg.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="select-wrap" title="Adjust Arabic and card text size">
+                    <Icon d={ICONS.size} size={14} />
+                    <span className="toolbar-label">Size</span>
+                    <select
+                      className="mushaf-select"
+                      title="Adjust Arabic text size (Small, Medium, Large)"
+                      value={fontSize}
+                      onChange={(e) => setFontSize(e.target.value)}
+                      aria-label="Arabic font size"
+                    >
+                      <option value="sm">Small</option>
+                      <option value="md">Medium</option>
+                      <option value="lg">Large</option>
+                    </select>
+                  </label>
+                </div>
+
+                {showTajweed && scriptType === 'uthmani' && showTashkeel && (
+                  <div className="tajweed-legend" aria-label="Tajweed color legend">
+                    {TAJWEED_LEGEND.map((item) => (
+                      <span key={item.cls} className="legend-item">
+                        <span className={`legend-dot ${item.cls}`} />
+                        <span>{item.label}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
           <header className="hero">
             {currentChapter && (
               <>
@@ -506,183 +709,6 @@ export default function App() {
               </>
             )}
           </header>
-
-          <section className="toolbar" aria-label="Display controls">
-            <div className="toolbar-row">
-              <div className="toolbar-group">
-                <button
-                  type="button"
-                  className={`toggle-btn ${wordByWord ? 'active' : ''}`}
-                  title="Toggle between word-by-word cards and continuous Arabic reading text"
-                  onClick={() => setWordByWord((w) => !w)}
-                >
-                  <Icon d={ICONS.wbw} />
-                  <span>Word-by-Word</span>
-                </button>
-                <button
-                  type="button"
-                  className={`toggle-btn ${showTranslit ? 'active' : ''}`}
-                  title="Show or hide word-by-word transliteration"
-                  onClick={() => setShowTranslit((v) => !v)}
-                >
-                  <Icon d={ICONS.translit} />
-                  <span>Transliteration</span>
-                </button>
-                <button
-                  type="button"
-                  className={`toggle-btn ${showWordTrans ? 'active' : ''}`}
-                  title="Show or hide word-by-word English meaning"
-                  onClick={() => setShowWordTrans((v) => !v)}
-                >
-                  <Icon d={ICONS.wordTrans} />
-                  <span>Word Meaning</span>
-                </button>
-                <button
-                  type="button"
-                  className={`toggle-btn ${showVerseTrans ? 'active' : ''}`}
-                  title="Show or hide full-verse Saheeh International translation"
-                  onClick={() => setShowVerseTrans((v) => !v)}
-                >
-                  <Icon d={ICONS.fullVerse} />
-                  <span>Full Verse</span>
-                </button>
-                <button
-                  type="button"
-                  className={`toggle-btn ${showTashkeel ? 'active' : ''}`}
-                  title="Toggle Arabic vowel marks and diacritics (tashkeel)"
-                  onClick={() => setShowTashkeel((t) => !t)}
-                >
-                  <Icon d={ICONS.tashkeel} />
-                  <span>Tashkeel</span>
-                </button>
-                <button
-                  type="button"
-                  className={`toggle-btn ${showTajweed ? 'active' : ''}`}
-                  title="Color-code Tajweed rules (Idgham, Ghunnah, Ikhfa, Qalqalah, Madd, Silent letters) on Uthmani script"
-                  onClick={() => {
-                    setShowTajweed((t) => {
-                      const next = !t;
-                      if (next && scriptType !== 'uthmani') setScriptType('uthmani');
-                      if (next && !showTashkeel) setShowTashkeel(true);
-                      return next;
-                    });
-                  }}
-                >
-                  <Icon d={ICONS.tajweed} />
-                  <span>Tajweed</span>
-                </button>
-                <button
-                  type="button"
-                  className={`toggle-btn ${connectedTranslit ? 'active' : ''}`}
-                  title="Adjust transliteration for connected recitation (Idgham/Iqlab across words + Waqf pause at ayah end)"
-                  onClick={() => setConnectedTranslit((c) => !c)}
-                >
-                  <Icon d={ICONS.connected} />
-                  <span>Connected</span>
-                </button>
-              </div>
-
-              <div className="toolbar-group">
-                {verses.length > 10 && (
-                  <form className="jump-form" onSubmit={handleJumpToAyah}>
-                    <input
-                      type="number"
-                      min={1}
-                      max={verses.length}
-                      className="jump-input"
-                      placeholder={`1–${verses.length}`}
-                      title={`Enter an ayah number (1–${verses.length}) to jump to`}
-                      value={ayahJump}
-                      onChange={(e) => setAyahJump(e.target.value)}
-                      aria-label={`Jump to ayah 1 to ${verses.length}`}
-                    />
-                    <button type="submit" className="pill-btn" title="Scroll directly to the entered ayah">
-                      <Icon d={ICONS.jump} size={14} />
-                      <span>Go</span>
-                    </button>
-                  </form>
-                )}
-
-                <button
-                  type="button"
-                  className="toggle-btn"
-                  title={darkMode ? 'Switch to light parchment theme' : 'Switch to dark slate theme'}
-                  onClick={() => setDarkMode((d) => !d)}
-                  aria-label="Toggle color theme"
-                >
-                  <Icon d={darkMode ? ICONS.sun : ICONS.moon} />
-                  <span>{darkMode ? 'Light' : 'Dark'}</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="toolbar-row toolbar-mushaf">
-              <div className="toolbar-group">
-                <label className="select-wrap" title="Choose Arabic orthography / mushaf script">
-                  <Icon d={ICONS.script} size={14} />
-                  <span className="toolbar-label">Script</span>
-                  <select
-                    className="mushaf-select"
-                    title="Choose Arabic script: Uthmani (Madani), IndoPak (15/16-line), or Imlaei"
-                    value={scriptType}
-                    onChange={(e) => setScriptType(e.target.value)}
-                    aria-label="Arabic script"
-                  >
-                    {Object.entries(SCRIPTS).map(([id, cfg]) => (
-                      <option key={id} value={id}>
-                        {cfg.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="select-wrap" title="Choose Arabic typeface">
-                  <Icon d={ICONS.font} size={14} />
-                  <span className="toolbar-label">Font</span>
-                  <select
-                    className="mushaf-select"
-                    title="Choose Arabic font family (Amiri, Scheherazade New, or Noto Naskh)"
-                    value={arabicFont}
-                    onChange={(e) => setArabicFont(e.target.value)}
-                    aria-label="Arabic font family"
-                  >
-                    {Object.entries(ARABIC_FONTS).map(([id, cfg]) => (
-                      <option key={id} value={id}>
-                        {cfg.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="select-wrap" title="Adjust Arabic and card text size">
-                  <Icon d={ICONS.size} size={14} />
-                  <span className="toolbar-label">Size</span>
-                  <select
-                    className="mushaf-select"
-                    title="Adjust Arabic text size (Small, Medium, Large)"
-                    value={fontSize}
-                    onChange={(e) => setFontSize(e.target.value)}
-                    aria-label="Arabic font size"
-                  >
-                    <option value="sm">Small</option>
-                    <option value="md">Medium</option>
-                    <option value="lg">Large</option>
-                  </select>
-                </label>
-              </div>
-
-              {showTajweed && scriptType === 'uthmani' && showTashkeel && (
-                <div className="tajweed-legend" aria-label="Tajweed color legend">
-                  {TAJWEED_LEGEND.map((item) => (
-                    <span key={item.cls} className="legend-item">
-                      <span className={`legend-dot ${item.cls}`} />
-                      <span>{item.label}</span>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
 
           {currentChapter?.bismillahPre && (
             <div
