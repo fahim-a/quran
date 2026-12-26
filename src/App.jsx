@@ -75,6 +75,8 @@ const ICONS = {
   close: ['M18 6L6 18', 'M6 6l12 12'],
   play: 'M6 4l14 8-14 8z',
   stop: 'M6 6h12v12H6z',
+  repeat: ['M17 1l4 4-4 4', 'M3 11V9a4 4 0 0 1 4-4h14', 'M7 23l-4-4 4-4', 'M21 13v2a4 4 0 0 1-4 4H3'],
+  volume: ['M11 5L6 9H2v6h4l5 4V5z', 'M15.54 8.46a5 5 0 0 1 0 7.07'],
   search: ['M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'M21 21l-4.35-4.35'],
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   prev: 'M15 18l-6-6 6-6',
@@ -159,6 +161,23 @@ export default function App() {
   const [connectedTranslit, setConnectedTranslit] = useState(
     () => localStorage.getItem('quran_recite') !== '0'
   );
+  const [reciter, setReciter] = useState(() => localStorage.getItem('quran_reciter') || 'alafasy');
+  const [playbackRate, setPlaybackRate] = useState(
+    () => Number(localStorage.getItem('quran_speed')) || 1
+  );
+  const [loopAyah, setLoopAyah] = useState(() => localStorage.getItem('quran_loop') === '1');
+  const [translationSource, setTranslationSource] = useState(
+    () => localStorage.getItem('quran_tr') || 'saheeh'
+  );
+  const [tr85Map, setTr85Map] = useState({});
+  const [readSurahs, setReadSurahs] = useState(() => {
+    try {
+      const raw = localStorage.getItem('quran_read_surahs');
+      return new Set(raw ? JSON.parse(raw) : []);
+    } catch {
+      return new Set();
+    }
+  });
   const [activeWordKey, setActiveWordKey] = useState(null);
   const [inspectedWord, setInspectedWord] = useState(null);
   const [copiedAyah, setCopiedAyah] = useState(null);
@@ -180,6 +199,9 @@ export default function App() {
 
   const surahCacheRef = useRef(new Map());
   const audioCacheRef = useRef(new Map());
+  const tr85CacheRef = useRef(new Map());
+  const loopAyahRef = useRef(loopAyah);
+  const playbackRateRef = useRef(playbackRate);
   const pendingAyahRef = useRef(null);
   const searchInputRef = useRef(null);
   const fullSearchInputRef = useRef(null);
@@ -216,6 +238,51 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('quran_recite', connectedTranslit ? '1' : '0');
   }, [connectedTranslit]);
+
+  useEffect(() => {
+    localStorage.setItem('quran_reciter', reciter);
+    stopAudio();
+  }, [reciter]);
+
+  useEffect(() => {
+    localStorage.setItem('quran_speed', String(playbackRate));
+    playbackRateRef.current = playbackRate;
+    if (audioRef.current) audioRef.current.playbackRate = playbackRate;
+  }, [playbackRate]);
+
+  useEffect(() => {
+    localStorage.setItem('quran_loop', loopAyah ? '1' : '0');
+    loopAyahRef.current = loopAyah;
+  }, [loopAyah]);
+
+  useEffect(() => {
+    localStorage.setItem('quran_tr', translationSource);
+  }, [translationSource]);
+
+  useEffect(() => {
+    localStorage.setItem('quran_read_surahs', JSON.stringify([...readSurahs]));
+  }, [readSurahs]);
+
+  useEffect(() => {
+    if (translationSource === 'saheeh') return;
+    const cached = tr85CacheRef.current.get(surahId);
+    if (cached) {
+      setTr85Map(cached);
+      return;
+    }
+    let cancelled = false;
+    fetch(`./data/tr85/${surahId}.json`)
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((data) => {
+        if (cancelled) return;
+        tr85CacheRef.current.set(surahId, data);
+        setTr85Map(data);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [surahId, translationSource]);
 
   useEffect(() => {
     localStorage.setItem('quran_wbw', wordByWord ? '1' : '0');
@@ -481,6 +548,19 @@ export default function App() {
     audio.play().catch(() => stopAudio());
   }
 
+  async function loadAudioTimings(targetSurah, targetReciter) {
+    const cacheKey = `${targetReciter}:${targetSurah}`;
+    let timingData = audioCacheRef.current.get(cacheKey);
+    if (!timingData) {
+      const folder = targetReciter === 'husary' ? 'audio-husary' : 'audio';
+      const res = await fetch(`./data/${folder}/${targetSurah}.json`);
+      if (!res.ok) throw new Error('No timing data');
+      timingData = await res.json();
+      audioCacheRef.current.set(cacheKey, timingData);
+    }
+    return timingData;
+  }
+
   async function playSyncedAyah(targetSurah, ayahNum) {
     const key = `ayah:${targetSurah}:${ayahNum}`;
     if (playingKey === key) {
@@ -491,14 +571,7 @@ export default function App() {
     setPlayingKey(key);
 
     try {
-      let timingData = audioCacheRef.current.get(targetSurah);
-      if (!timingData) {
-        const res = await fetch(`./data/audio/${targetSurah}.json`);
-        if (!res.ok) throw new Error('No timing data');
-        timingData = await res.json();
-        audioCacheRef.current.set(targetSurah, timingData);
-      }
-
+      const timingData = await loadAudioTimings(targetSurah, reciter);
       const entry = timingData?.t?.[ayahNum];
       if (!timingData?.url || !entry) {
         playAudio(
@@ -509,15 +582,18 @@ export default function App() {
       }
 
       const [fromMs, toMs, segments] = entry;
-      const audio = audioRef.current && audioRef.current.dataset?.surah === String(targetSurah)
-        ? audioRef.current
-        : new Audio(timingData.url);
-      audio.dataset.surah = String(targetSurah);
+      const srcKey = `${reciter}:${targetSurah}`;
+      const audio =
+        audioRef.current && audioRef.current.dataset?.srcKey === srcKey
+          ? audioRef.current
+          : new Audio(timingData.url);
+      audio.dataset.srcKey = srcKey;
       audioRef.current = audio;
 
       const startSec = fromMs / 1000;
       const beginPlayback = () => {
         audio.currentTime = startSec;
+        audio.playbackRate = playbackRateRef.current;
         audio.play().catch(() => stopAudio());
 
         let lastPos = -1;
@@ -525,8 +601,13 @@ export default function App() {
           if (audio.paused || audio.ended) return;
           const ms = audio.currentTime * 1000;
           if (ms >= toMs) {
-            stopAudio();
-            return;
+            if (loopAyahRef.current) {
+              lastPos = -1;
+              audio.currentTime = startSec;
+            } else {
+              stopAudio();
+              return;
+            }
           }
           let foundPos = null;
           for (let i = 0; i < segments.length; i++) {
@@ -545,7 +626,14 @@ export default function App() {
         rafRef.current = requestAnimationFrame(tick);
       };
 
-      audio.onended = () => stopAudio();
+      audio.onended = () => {
+        if (loopAyahRef.current) {
+          audio.currentTime = startSec;
+          audio.play().catch(() => stopAudio());
+        } else {
+          stopAudio();
+        }
+      };
       audio.onerror = () => stopAudio();
 
       if (audio.readyState >= 1) {
@@ -572,14 +660,7 @@ export default function App() {
     setPlayingKey(key);
 
     try {
-      let timingData = audioCacheRef.current.get(targetSurah);
-      if (!timingData) {
-        const res = await fetch(`./data/audio/${targetSurah}.json`);
-        if (!res.ok) throw new Error('No timing data');
-        timingData = await res.json();
-        audioCacheRef.current.set(targetSurah, timingData);
-      }
-
+      const timingData = await loadAudioTimings(targetSurah, reciter);
       if (!timingData?.url) {
         stopAudio();
         return;
@@ -589,15 +670,17 @@ export default function App() {
         .map(([k, v]) => [Number(k), v])
         .sort((a, b) => a[0] - b[0]);
 
+      const srcKey = `${reciter}:${targetSurah}`;
       const audio =
-        audioRef.current && audioRef.current.dataset?.surah === String(targetSurah)
+        audioRef.current && audioRef.current.dataset?.srcKey === srcKey
           ? audioRef.current
           : new Audio(timingData.url);
-      audio.dataset.surah = String(targetSurah);
+      audio.dataset.srcKey = srcKey;
       audioRef.current = audio;
 
       const beginPlayback = () => {
         audio.currentTime = 0;
+        audio.playbackRate = playbackRateRef.current;
         audio.play().catch(() => stopAudio());
 
         let lastAyah = -1;
@@ -694,6 +777,16 @@ export default function App() {
       written: translitInfo.adjusted ? word.r : '',
       note: translitInfo.note,
       meaning: word.t || '',
+      root: word.rt ? word.rt.split('').join(' ') : '',
+    });
+  }
+
+  function toggleSurahRead(id) {
+    setReadSurahs((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
     });
   }
 
@@ -728,7 +821,9 @@ export default function App() {
             <span className="sidebar-arabic" lang="ar" dir="rtl">
               الْقُرْآنُ الْكَرِيمُ
             </span>
-            <span className="sidebar-sub">114 Surahs · 30 Juz</span>
+            <span className="sidebar-sub">
+              114 Surahs · 30 Juz · {readSurahs.size}/114 read
+            </span>
           </div>
           <div className="sidebar-tabs" role="tablist" aria-label="Navigation mode">
             <button
@@ -778,7 +873,10 @@ export default function App() {
                 >
                   <span className="surah-num">{ch.id}</span>
                   <span className="surah-meta">
-                    <span className="surah-en">{ch.name}</span>
+                    <span className="surah-en">
+                      {ch.name}
+                      {readSurahs.has(ch.id) && <span className="read-check" title="Marked read">✓</span>}
+                    </span>
                     <span className="surah-meaning">
                       {ch.meaning} · {ch.versesCount} ayat
                     </span>
@@ -1084,6 +1182,22 @@ export default function App() {
                       <option value="lg">Large</option>
                     </select>
                   </label>
+
+                  <label className="select-wrap" title="Choose English translation">
+                    <Icon d={ICONS.fullVerse} size={14} />
+                    <span className="toolbar-label">Translation</span>
+                    <select
+                      className="mushaf-select"
+                      title="Choose English translation: Saheeh International, M.A.S. Abdel Haleem, or Both"
+                      value={translationSource}
+                      onChange={(e) => setTranslationSource(e.target.value)}
+                      aria-label="English translation"
+                    >
+                      <option value="saheeh">Saheeh Intl</option>
+                      <option value="haleem">Abdel Haleem</option>
+                      <option value="both">Both</option>
+                    </select>
+                  </label>
                 </div>
 
                 {showTajweed && scriptType === 'uthmani' && showTashkeel && (
@@ -1096,6 +1210,51 @@ export default function App() {
                     ))}
                   </div>
                 )}
+              </div>
+
+              <div className="options-section">
+                <span className="options-heading">Audio &amp; Memorization (Hifz)</span>
+                <div className="toolbar-group">
+                  <label className="select-wrap" title="Choose Qur'an reciter">
+                    <Icon d={ICONS.volume} size={14} />
+                    <span className="toolbar-label">Reciter</span>
+                    <select
+                      className="mushaf-select"
+                      title="Choose reciter: Mishary Alafasy or Mahmoud Khalil Al-Husary"
+                      value={reciter}
+                      onChange={(e) => setReciter(e.target.value)}
+                      aria-label="Reciter"
+                    >
+                      <option value="alafasy">Alafasy</option>
+                      <option value="husary">Al-Husary</option>
+                    </select>
+                  </label>
+
+                  <label className="select-wrap" title="Adjust audio playback speed">
+                    <span className="toolbar-label">Speed</span>
+                    <select
+                      className="mushaf-select"
+                      title="Adjust audio playback speed"
+                      value={playbackRate}
+                      onChange={(e) => setPlaybackRate(Number(e.target.value))}
+                      aria-label="Playback speed"
+                    >
+                      <option value={0.75}>0.75x</option>
+                      <option value={1}>1x</option>
+                      <option value={1.25}>1.25x</option>
+                    </select>
+                  </label>
+
+                  <button
+                    type="button"
+                    className={`toggle-btn ${loopAyah ? 'active' : ''}`}
+                    title="Loop the current ayah repeatedly for memorization (Hifz)"
+                    onClick={() => setLoopAyah((l) => !l)}
+                  >
+                    <Icon d={ICONS.repeat} size={14} />
+                    <span>Loop Ayah</span>
+                  </button>
+                </div>
               </div>
             </section>
           )}
@@ -1121,7 +1280,7 @@ export default function App() {
                     title={
                       playingKey === `surah:${surahId}`
                         ? 'Stop full-surah recitation'
-                        : 'Play full surah with word-synced highlighting (Mishary Alafasy)'
+                        : 'Play full surah with word-synced highlighting'
                     }
                     onClick={() => playFullSurah(surahId)}
                   >
@@ -1132,6 +1291,19 @@ export default function App() {
                     <span>
                       {playingKey === `surah:${surahId}` ? 'Stop Surah' : 'Play Full Surah'}
                     </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`toggle-btn ${readSurahs.has(surahId) ? 'active' : ''}`}
+                    title={
+                      readSurahs.has(surahId)
+                        ? 'Unmark this surah as read'
+                        : 'Mark this surah as read in your progress tracker'
+                    }
+                    onClick={() => toggleSurahRead(surahId)}
+                  >
+                    <Icon d={ICONS.check} size={14} />
+                    <span>{readSurahs.has(surahId) ? 'Read' : 'Mark Read'}</span>
                   </button>
                 </div>
               </>
@@ -1315,6 +1487,7 @@ export default function App() {
                             const tooltip = [
                               translitInfo.text,
                               word.t,
+                              word.rt ? `Root: ${word.rt.split('').join(' ')}` : '',
                               translitInfo.adjusted
                                 ? `(written: ${word.r} · ${translitInfo.note})`
                                 : '',
@@ -1420,10 +1593,28 @@ export default function App() {
                         </p>
                       )}
 
-                      {showVerseTrans && verse.tr && (
-                        <p className="verse-full-translation">
-                          <span className="verse-num-inline">{verse.n}.</span> {verse.tr}
-                        </p>
+                      {showVerseTrans && (verse.tr || tr85Map[verse.n]) && (
+                        <div className="verse-full-translation">
+                          {(translationSource === 'saheeh' || translationSource === 'both') &&
+                            verse.tr && (
+                              <p className="tr-line">
+                                <span className="verse-num-inline">{verse.n}.</span> {verse.tr}
+                                {translationSource === 'both' && (
+                                  <span className="tr-tag">Saheeh Intl</span>
+                                )}
+                              </p>
+                            )}
+                          {(translationSource === 'haleem' || translationSource === 'both') &&
+                            tr85Map[verse.n] && (
+                              <p className="tr-line">
+                                <span className="verse-num-inline">{verse.n}.</span>{' '}
+                                {tr85Map[verse.n]}
+                                {translationSource === 'both' && (
+                                  <span className="tr-tag">Abdel Haleem</span>
+                                )}
+                              </p>
+                            )}
+                        </div>
                       )}
                     </article>
                   ))}
@@ -1597,7 +1788,15 @@ export default function App() {
                 <span className="lookup-note"> (written: {inspectedWord.written})</span>
               )}
             </span>
-            <span className="lookup-meaning">{inspectedWord.meaning}</span>
+            <span className="lookup-meaning">
+              {inspectedWord.meaning}
+              {inspectedWord.root && (
+                <span className="lookup-root" dir="rtl" lang="ar">
+                  {' '}
+                  · {inspectedWord.root}
+                </span>
+              )}
+            </span>
           </div>
           <button
             type="button"
