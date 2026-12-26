@@ -1726,7 +1726,7 @@ export default function App() {
                   </button>
                 </form>
               )}
-              <label className="select-wrap" title="Choose color theme (Dark, Sepia, or Light)">
+              <label className="theme-select-pill" title="Choose color theme (Dark, Sepia, or Light)">
                 <Icon d={ICONS.palette} size={14} />
                 <select
                   className="mushaf-select"

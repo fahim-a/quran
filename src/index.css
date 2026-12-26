@@ -645,6 +645,36 @@ body {
   color: var(--muted);
 }
 
+.theme-select-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--muted);
+  padding: 0 0.45rem 0 0.65rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.theme-select-pill:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.theme-select-pill .mushaf-select {
+  border: none;
+  background: transparent;
+  padding: 0.36rem 0.15rem;
+  outline: none;
+}
+
+.theme-select-pill .mushaf-select option {
+  background: var(--surface);
+  color: var(--text);
+}
+
 .toggle-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
