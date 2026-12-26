@@ -74,6 +74,7 @@ const ICONS = {
   arrowUp: ['M12 19V5', 'M5 12l7-7 7 7'],
   close: ['M18 6L6 18', 'M6 6l12 12'],
   play: 'M6 4l14 8-14 8z',
+  playFrom: ['M13 19l9-7-9-7v14z', 'M2 19l9-7-9-7v14z'],
   stop: 'M6 6h12v12H6z',
   repeat: ['M17 1l4 4-4 4', 'M3 11V9a4 4 0 0 1 4-4h14', 'M7 23l-4-4 4-4', 'M21 13v2a4 4 0 0 1-4 4H3'],
   volume: ['M11 5L6 9H2v6h4l5 4V5z', 'M15.54 8.46a5 5 0 0 1 0 7.07'],
@@ -104,6 +105,15 @@ const SAJDAH_AYAHS = new Set([
   '84:21',
   '96:19',
 ]);
+
+const QUICK_JUMPS = [
+  { label: 'Al-Fatihah 1:1', s: 1, n: 1 },
+  { label: 'Ayat al-Kursi 2:255', s: 2, n: 255 },
+  { label: 'Al-Kahf 18', s: 18, n: 1 },
+  { label: 'Yasin 36', s: 36, n: 1 },
+  { label: 'Ar-Rahman 55', s: 55, n: 1 },
+  { label: 'Al-Mulk 67', s: 67, n: 1 },
+];
 
 function pad3(n) {
   return String(n).padStart(3, '0');
@@ -687,8 +697,8 @@ export default function App() {
     }
   }
 
-  async function playFullSurah(targetSurah) {
-    const key = `surah:${targetSurah}`;
+  async function playFullSurah(targetSurah, startAyah = 1) {
+    const key = startAyah > 1 ? `surah:${targetSurah}:${startAyah}` : `surah:${targetSurah}`;
     if (playingKey === key) {
       stopAudio();
       return;
@@ -707,6 +717,9 @@ export default function App() {
         .map(([k, v]) => [Number(k), v])
         .sort((a, b) => a[0] - b[0]);
 
+      const startEntry = timingData?.t?.[startAyah];
+      const startSec = startAyah > 1 && startEntry ? startEntry[0] / 1000 : 0;
+
       const srcKey = `${reciter}:${targetSurah}`;
       const audio =
         audioRef.current && audioRef.current.dataset?.srcKey === srcKey
@@ -716,7 +729,7 @@ export default function App() {
       audioRef.current = audio;
 
       const beginPlayback = () => {
-        audio.currentTime = 0;
+        audio.currentTime = startSec;
         audio.playbackRate = playbackRateRef.current;
         audio.play().catch(() => stopAudio());
 
@@ -775,6 +788,24 @@ export default function App() {
       stopAudio();
     }
   }
+
+  const directJumpMatch = useMemo(() => {
+    const q = fullQuery.trim();
+    const m = q.match(/^(\d{1,3})\s*[: ]\s*(\d{1,3})$/);
+    if (m) {
+      const s = Number(m[1]);
+      const n = Number(m[2]);
+      const ch = chapterMap.get(s);
+      if (ch && n >= 1 && n <= ch.versesCount) return { s, n, ch };
+    }
+    const mSurah = q.match(/^(\d{1,3})$/);
+    if (mSurah) {
+      const s = Number(mSurah[1]);
+      const ch = chapterMap.get(s);
+      if (ch) return { s, n: 1, ch };
+    }
+    return null;
+  }, [fullQuery, chapterMap]);
 
   const fullSearchResults = useMemo(() => {
     if (!searchIndex) return [];
@@ -1612,7 +1643,7 @@ export default function App() {
                             title={
                               playingKey === `ayah:${surahId}:${verse.n}`
                                 ? 'Stop recitation'
-                                : 'Play word-synced recitation (Mishary Alafasy)'
+                                : 'Play this ayah with word-synced highlighting'
                             }
                             onClick={() => playSyncedAyah(surahId, verse.n)}
                           >
@@ -1621,6 +1652,27 @@ export default function App() {
                                 playingKey === `ayah:${surahId}:${verse.n}`
                                   ? ICONS.stop
                                   : ICONS.play
+                              }
+                              size={13}
+                            />
+                          </button>
+                          <button
+                            type="button"
+                            className={`icon-action-btn ${
+                              playingKey === `surah:${surahId}:${verse.n}` ? 'active' : ''
+                            }`}
+                            title={
+                              playingKey === `surah:${surahId}:${verse.n}`
+                                ? 'Stop continuous playback'
+                                : 'Play continuously from this ayah onward'
+                            }
+                            onClick={() => playFullSurah(surahId, verse.n)}
+                          >
+                            <Icon
+                              d={
+                                playingKey === `surah:${surahId}:${verse.n}`
+                                  ? ICONS.stop
+                                  : ICONS.playFrom
                               }
                               size={13}
                             />
@@ -1956,12 +2008,49 @@ export default function App() {
               </button>
             </div>
             <div className="search-modal-results">
+              {directJumpMatch && (
+                <button
+                  type="button"
+                  className="search-result-item search-direct-jump"
+                  onClick={() => {
+                    setSearchOpen(false);
+                    handleSelectSurah(directJumpMatch.s, directJumpMatch.n);
+                  }}
+                >
+                  <span className="verse-ref">
+                    Jump to {directJumpMatch.s}:{directJumpMatch.n}
+                  </span>{' '}
+                  <strong>
+                    {directJumpMatch.ch.name} ({directJumpMatch.ch.meaning})
+                  </strong>
+                </button>
+              )}
               {searchLoading && <div className="search-empty">Loading 6,236 ayat index...</div>}
-              {!searchLoading && fullQuery.trim().length < 2 && (
-                <div className="search-empty">Type at least 2 characters to search...</div>
+              {!searchLoading && fullQuery.trim().length < 2 && !directJumpMatch && (
+                <div className="search-quick-wrap">
+                  <div className="search-empty">
+                    Type a phrase, Arabic word, or reference like <code>2:255</code>
+                  </div>
+                  <div className="quick-jump-chips">
+                    {QUICK_JUMPS.map((qj) => (
+                      <button
+                        key={qj.label}
+                        type="button"
+                        className="pill-btn"
+                        onClick={() => {
+                          setSearchOpen(false);
+                          handleSelectSurah(qj.s, qj.n);
+                        }}
+                      >
+                        {qj.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
               {!searchLoading &&
                 fullQuery.trim().length >= 2 &&
+                !directJumpMatch &&
                 fullSearchResults.length === 0 && (
                   <div className="search-empty">No matching ayat found.</div>
                 )}
@@ -2049,6 +2138,46 @@ export default function App() {
             onClick={() => setInspectedWord(null)}
           >
             <Icon d={ICONS.close} size={14} />
+          </button>
+        </div>
+      )}
+
+      {playingKey && (
+        <div className="mini-player-bar" role="status" aria-live="polite">
+          <Icon d={ICONS.volume} size={15} />
+          <span className="mini-player-label">
+            {reciter === 'husary' ? 'Al-Husary' : 'Alafasy'} ·{' '}
+            {activeAudioWord
+              ? `${activeAudioWord.s}:${activeAudioWord.n}`
+              : playingKey.replace(/^(ayah|surah|word):/, '')}
+          </span>
+          <button
+            type="button"
+            className="pill-btn"
+            title="Cycle playback speed (0.75x / 1x / 1.25x)"
+            onClick={() =>
+              setPlaybackRate((r) => (r === 1 ? 1.25 : r === 1.25 ? 0.75 : 1))
+            }
+          >
+            {playbackRate}x
+          </button>
+          {playingKey.startsWith('ayah:') && (
+            <button
+              type="button"
+              className={`pill-btn ${loopAyah ? 'active' : ''}`}
+              title="Toggle loop on current ayah"
+              onClick={() => setLoopAyah((l) => !l)}
+            >
+              Loop
+            </button>
+          )}
+          <button
+            type="button"
+            className="icon-action-btn active"
+            title="Stop audio playback"
+            onClick={stopAudio}
+          >
+            <Icon d={ICONS.stop} size={13} />
           </button>
         </div>
       )}
