@@ -1,6 +1,6 @@
 # Al-Qur'an Al-Kareem — Mushaf & Word-by-Word Study
 
-A static, offline-capable React + Vite web app for reading and studying the Qur'an—featuring continuous Mushaf text, connected transliteration, word-by-word breakdown, Tajweed color-coding, word-synced audio, and per-ayah Tafsīr.
+A fast, static, offline-capable React + Vite web app for reading, listening to, and studying the Qur'an—featuring continuous Mushaf text, connected transliteration, word-by-word breakdown, Tajweed color-coding, word-synced audio across 5 reciters, dual Tafsīrs, and Hifz memorization tools.
 
 **Live:** [mushaf.ca](https://mushaf.ca)
 
@@ -9,34 +9,38 @@ A static, offline-capable React + Vite web app for reading and studying the Qur'
 ## Features
 
 ### Reading & Study Modes
-- **Continuous Mode (Default):** Opens in dark mode with `Uthmani` script, `Scheherazade New` font, `Large` size, **Tajweed** color-coding, a full-verse **Connected Transliteration** line, and **Saheeh International** translation.
+- **Continuous Mode (Default):** Opens in dark mode with `Uthmani` script, `Scheherazade New` font, **Tajweed** color-coding, a full-verse **Connected Transliteration** line, and **Saheeh International** translation.
 - **Pure Mushaf Flow:** Toggle **Transliteration** and **Full Verse** off in **Options ▾** for an unbroken Mushaf page with inline `﴿١﴾` markers.
 - **Word-by-Word Mode:** Toggle **Word-by-Word** in **Options ▾** (or press `w`) to display every word as an RTL card with its transliteration and English meaning stacked underneath.
-- **Click-a-Word Lookup (Continuous Mode):** Clicking any Arabic word in continuous mode opens a compact bottom lookup bar showing its Arabic, transliteration, English meaning, **3-letter Arabic root**, and a single-word audio button (`Esc` or `×` to close).
-- **Second Translation:** Switch between **Saheeh International**, **M.A.S. Abdel Haleem**, or **Both** side-by-side in **Options ▾**.
+- **Split-Screen View:** Toggle **Split View** in **Options ▾** to read Arabic and English translation side-by-side in two columns.
+- **Focus / Distraction-Free Mode:** Press `f` (or toggle **Focus** in the top bar) to hide navigation and chrome for uninterrupted reading.
+- **Anchored Word Lookup (Continuous Mode):** Clicking any Arabic word opens an anchored popup showing its Arabic, transliteration, English meaning, **3-letter Arabic root**, and single-word pronunciation audio (`Esc` or `×` to close).
+- **Dual Translations:** Switch between **Saheeh International**, **M.A.S. Abdel Haleem**, or **Both** side-by-side in **Options ▾ → Translation & Tafsīr**.
 
-### Context, Tafsīr & Roots
-- **Per-Ayah Tafsīr (Offline-Bundled):** Click the book icon on any ayah header to read **Tafsīr Ibn Kathīr (Abridged)** for all `6,236` ayat (`public/data/tafsir/1..114.json`).
-- **Surah Historical Context:** Click **Context ▾** under any Surah title for a concise summary and expandable full historical background (`public/data/info/1..114.json`).
-- **Arabic Roots:** `50,268` triliteral Arabic roots (sourced from `quran-morphology.txt`) shown in word-card tooltips and the inline word lookup bar.
-- ***Sajdah* Badges:** Displays a `۩ Sajdah` indicator on all 15 verses of prostration (*Sajdah al-Tilawah*).
+### Context, Tafsīr & Structural Markers
+- **Dual Per-Ayah Tafsīr (Offline-Bundled):** Click the book icon on any ayah header to read **Tafsīr Ibn Kathīr (Abridged)** or **Tazkirul Quran** across all `6,236` ayat (`public/data/tafsir/` and `public/data/tafsir-817/`).
+- **Surah Historical Context & Stats:** Click **Context ▾** under any Surah title for a concise summary, expandable historical background (`public/data/info/`), and Surah stats (ayat count, word count, Juz span, and chronological revelation order).
+- **Arabic Roots:** `50,268` triliteral Arabic roots (sourced from `quran-morphology.txt`) shown in word-card tooltips and the anchored inline word popup.
+- ***Sajdah* & *Rub el-Hizb* Markers:** Displays `۩ Sajdah` badges on all 15 verses of prostration and `۞` *Rub el-Hizb* quarter-juz markers (`public/data/rubs.json`).
+- **Tajweed Color Guide (`?`):** Built-in guide with large Arabic Qur'anic examples and pronunciation cues for Idgham, Ghunnah/Iqlab, Ikhfa, Qalqalah, Madd, and Hamzat al-Wasl.
 
 ### Audio Recitation & Hifz (Memorization)
-- **Word-Synced Highlighting:** Click `▶` on any ayah header or **Play Full Surah** under the Surah title to highlight each word in real time as it is recited (auto-expanding long surahs and scrolling each active ayah into view).
-- **Dual Reciters:** Switch between **Mishary Alafasy** and **Mahmoud Khalil Al-Husary** (`public/data/audio/` and `public/data/audio-husary/`).
-- **Hifz Controls:** Adjust playback speed (`0.75x`, `1x`, `1.25x`) and toggle **Loop Ayah** in **Options ▾**.
+- **5 Reciters with Word-Synced Highlighting:** Switch between **Mishary Alafasy**, **Mahmoud Khalil Al-Husary**, **Muhammad Siddiq Al-Minshawi**, **Abdul Basit**, and **Abdur-Rahman As-Sudais** (`public/data/audio*/`). Highlights each word in real time as it is recited.
+- **Floating Mini-Player:** Always-accessible bottom bar while playing with **Pause / Resume**, **Focus** (scrolls the currently recited word back into view), **-10s** rewind, **seek scrubber**, **elapsed/total time**, **speed (`0.75x`, `1x`, `1.25x`)**, **Loop Ayah**, and **Stop**.
+- **Play From Here & Auto-Next:** Start continuous recitation from any ayah (`⟫` button on any verse) and optionally auto-advance to the next surah when **Play Full Surah** finishes.
+- **Sleep Timer:** Automatically stop playback after `15 min`, `30 min`, or `End of Surah`.
 
-### Navigation, Search & Offline PWA
-- **114 Surahs & 30-Juz Tree:** Switch between **Surahs (114)** and an expandable **Juz (30)** tree in the sidebar (`public/data/juzs.json`). Expanding a Juz shows the exact surah segments and ayah ranges inside it and jumps straight to the starting ayah on click.
-- **Reading Progress Tracker:** Mark completed surahs with **Mark Read** (`✓` badges and `X/114 read` counter saved in `localStorage`).
-- **Full-Text Search (`Ctrl+K` / `Cmd+K`):** Search across all `6,236` ayat by English phrase or Arabic text (Tashkeel-insensitive) via `public/data/search.json`.
-- **Ayah Jump, Bookmarks & Copy:** Jump to any ayah in the current surah, bookmark your spot (**Resume `Surah:Ayah`** pill in the sticky top bar), or copy Arabic + translation with one click.
+### Navigation, Bookmarks, Sharing & Offline PWA
+- **114 Surahs, 30-Juz Tree & Pages:** Browse by **Surahs (114)** or an expandable **Juz (30)** tree in the sidebar (`public/data/juzs.json`, `public/data/pages.json`).
+- **Curated Bookmarks & Reading Tracker:** Save multiple named bookmarks (plus a quick **Resume `Surah:Ayah`** pill), track completed surahs (`Mark Read` / `X/114 read`), and get a Friday **Surah Al-Kahf** reminder pill.
+- **Full-Text Search & Direct Jump (`Ctrl+K` / `Cmd+K`):** Search across all `6,236` ayat by English phrase or Arabic text (Tashkeel-insensitive) via `public/data/search.json`, or jump directly with `S:A` (e.g. `2:255`) or **Daily / Random Ayah**.
+- **Copy, Quote & PNG Share Cards:** Copy Arabic + translation, copy a formatted quote with a `mushaf.ca/#S:N` link (**❝** button), or download a styled **PNG quote card** for sharing.
 - **Mushaf Typography (`Options ▾`):**
-  - **Scripts:** `Uthmani`, `IndoPak` (cleaned of proprietary PUA glyphs), `Imlaei`
-  - **Fonts:** `Scheherazade New`, `Amiri`, `Noto Naskh Arabic`
-  - **Sizes:** `Small`, `Medium`, `Large`
+  - **Scripts:** `Uthmani`, `IndoPak` (auto-selects `Noto Nastaliq Urdu` and strips proprietary PUA glyphs), `Imlaei`
+  - **Fonts:** `Scheherazade New`, `Amiri`, `Noto Naskh Arabic`, `Noto Nastaliq Urdu`
+  - **Smooth Sliders:** Continuous Arabic font size (`1.5–3.6 rem`) and line spacing (`1.6–2.8`) sliders
   - **Tashkeel & Connected Recitation Toggles:** Strip vowel marks for reading practice, or toggle cross-word *Idgham* / *Iqlab* and ayah-end *Waqf* transliteration adjustments (`hudan lil'muttaqīna` → `hudal lil'muttaqīn`).
-- **Offline PWA (~33 MB):** Includes `manifest.webmanifest`, `icon.svg`, and `sw.js` (`quran-static-v2`), plus a one-click **Download All for Offline (~33 MB)** button in **Options ▾** to cache all `690` JSON files and Google Fonts `.woff2` files locally. *(Audio MP3s stream on demand when online.)*
+- **Top Reading Progress Bar & Offline PWA:** Subtle top reading progress bar, `manifest.webmanifest`, `icon.svg`, and `sw.js` (`quran-static-v9`), plus a one-click **Download All for Offline** button in **Options ▾** to cache all text, Tafsīr, search, timing JSONs, and Google Fonts `.woff2` files locally. *(Audio MP3s stream on demand from QuranicAudio when online.)*
 
 ---
 
@@ -49,7 +53,9 @@ A static, offline-capable React + Vite web app for reading and studying the Qur'
 | `/` | Open sidebar & focus Surah/Juz filter |
 | `w` | Toggle Word-by-Word mode |
 | `o` | Toggle Options panel |
-| `Esc` | Close search modal, word lookup bar, or mobile sidebar |
+| `f` | Toggle Focus (distraction-free) mode |
+| `?` | Open Tajweed Color Guide & Reader Tips |
+| `Esc` | Close modals, word lookup popup, or mobile sidebar |
 
 ---
 
@@ -65,12 +71,15 @@ Data refresh scripts under `scripts/`:
 - `node scripts/fetch-quran.mjs` — Surah metadata, all 4 Arabic scripts, word-by-word data, and Saheeh International translation
 - `node scripts/fetch-extras.mjs` — Arabic roots (`quran-morphology.txt`), Al-Husary audio timestamps, and M.A.S. Abdel Haleem translation
 - `node scripts/fetch-audio-timings.mjs` — Mishary Alafasy word-level audio timestamps
+- `node scripts/fetch-more-reciters-and-rubs.mjs` — Al-Minshawi & Abdul Basit timings + *Rub el-Hizb* (`۞`) markers
+- `node scripts/fetch-sudais.mjs` — Abdur-Rahman As-Sudais word-level audio timestamps
 - `node scripts/fetch-info.mjs` — Surah historical context (`chapter_info`)
 - `node scripts/fetch-tafsir.mjs` — Per-ayah Tafsīr Ibn Kathīr (Abridged)
+- `node scripts/fetch-tazkirul-and-revelation.mjs` — Per-ayah Tafsīr Tazkirul Quran (`817`) + chronological revelation order
 
 ---
 
 ## Attribution & License
 
 - **Code:** Licensed under the [MIT License](LICENSE).
-- **Qur'an Data & Audio:** Arabic scripts, Tajweed markup, word-by-word corpus, audio recitations, Tafsīr Ibn Kathīr, historical context, and translations are sourced from [Quran.com](https://quran.com) (with triliteral roots from [`mustafa0x/quran-morphology`](https://github.com/mustafa0x/quran-morphology)). Bundled data under `public/data/` is **not** covered by the MIT license and remains subject to Quran.com / Quran Foundation Developer Terms and third-party translation rights.
+- **Qur'an Data & Audio:** Arabic scripts, Tajweed markup, word-by-word corpus, audio recitations (`download.quranicaudio.com`), Tafsīr Ibn Kathīr & Tazkirul Quran, historical context, and translations are sourced from [Quran.com](https://quran.com) (with triliteral roots from [`mustafa0x/quran-morphology`](https://github.com/mustafa0x/quran-morphology)). Bundled data under `public/data/` is **not** covered by the MIT license and remains subject to Quran.com / Quran Foundation Developer Terms and third-party translation rights.
