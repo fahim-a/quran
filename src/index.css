@@ -412,6 +412,61 @@ body {
   font-size: 0.78rem;
 }
 
+.surah-info-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin-bottom: 1.25rem;
+  box-shadow: var(--shadow);
+}
+
+.surah-info-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.45rem;
+}
+
+.surah-info-short {
+  margin: 0;
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: 1.02rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.surah-info-full {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--border);
+  font-size: 0.88rem;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.surah-info-full p {
+  margin: 0 0 0.75rem;
+}
+
+.surah-info-full p:last-child {
+  margin-bottom: 0;
+}
+
+.surah-info-footer {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.surah-info-source {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
 .tr-line {
   margin: 0;
 }
@@ -1067,6 +1122,12 @@ body {
 
 .sidebar-backdrop {
   display: none;
+}
+
+@media (max-width: 900px), (hover: none) {
+  .footer-shortcuts {
+    display: none;
+  }
 }
 
 @media (max-width: 900px) {

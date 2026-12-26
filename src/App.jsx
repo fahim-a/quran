@@ -78,6 +78,7 @@ const ICONS = {
   repeat: ['M17 1l4 4-4 4', 'M3 11V9a4 4 0 0 1 4-4h14', 'M7 23l-4-4 4-4', 'M21 13v2a4 4 0 0 1-4 4H3'],
   volume: ['M11 5L6 9H2v6h4l5 4V5z', 'M15.54 8.46a5 5 0 0 1 0 7.07'],
   search: ['M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'M21 21l-4.35-4.35'],
+  info: ['M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z', 'M12 16v-4', 'M12 8h.01'],
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   prev: 'M15 18l-6-6 6-6',
   next: 'M9 18l6-6-6-6',
@@ -170,6 +171,9 @@ export default function App() {
     () => localStorage.getItem('quran_tr') || 'saheeh'
   );
   const [tr85Map, setTr85Map] = useState({});
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [infoExpanded, setInfoExpanded] = useState(false);
+  const [surahInfo, setSurahInfo] = useState(null);
   const [readSurahs, setReadSurahs] = useState(() => {
     try {
       const raw = localStorage.getItem('quran_read_surahs');
@@ -200,6 +204,7 @@ export default function App() {
   const surahCacheRef = useRef(new Map());
   const audioCacheRef = useRef(new Map());
   const tr85CacheRef = useRef(new Map());
+  const infoCacheRef = useRef(new Map());
   const loopAyahRef = useRef(loopAyah);
   const playbackRateRef = useRef(playbackRate);
   const pendingAyahRef = useRef(null);
@@ -283,6 +288,28 @@ export default function App() {
       cancelled = true;
     };
   }, [surahId, translationSource]);
+
+  useEffect(() => {
+    setInfoExpanded(false);
+    if (!infoOpen) return;
+    const cached = infoCacheRef.current.get(surahId);
+    if (cached) {
+      setSurahInfo(cached);
+      return;
+    }
+    let cancelled = false;
+    fetch(`./data/info/${surahId}.json`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        infoCacheRef.current.set(surahId, data);
+        setSurahInfo(data);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [surahId, infoOpen]);
 
   useEffect(() => {
     localStorage.setItem('quran_wbw', wordByWord ? '1' : '0');
@@ -1305,10 +1332,60 @@ export default function App() {
                     <Icon d={ICONS.check} size={14} />
                     <span>{readSurahs.has(surahId) ? 'Read' : 'Mark Read'}</span>
                   </button>
+                  <button
+                    type="button"
+                    className={`toggle-btn ${infoOpen ? 'active' : ''}`}
+                    title="Show or hide historical context for this surah"
+                    aria-expanded={infoOpen}
+                    onClick={() => setInfoOpen((o) => !o)}
+                  >
+                    <Icon d={ICONS.info} size={14} />
+                    <span>Context {infoOpen ? '▴' : '▾'}</span>
+                  </button>
                 </div>
               </>
             )}
           </header>
+
+          {infoOpen && surahInfo && (
+            <section className="surah-info-card" aria-label="Surah historical context">
+              <div className="surah-info-top">
+                <span className="options-heading">Historical Context</span>
+                <button
+                  type="button"
+                  className="icon-action-btn"
+                  title="Close historical context"
+                  onClick={() => setInfoOpen(false)}
+                >
+                  <Icon d={ICONS.close} size={14} />
+                </button>
+              </div>
+              {surahInfo.short && <p className="surah-info-short">{surahInfo.short}</p>}
+              {surahInfo.text && (
+                <>
+                  {infoExpanded && (
+                    <div className="surah-info-full">
+                      {surahInfo.text.split(/\n\n+/).map((para, idx) => (
+                        <p key={idx}>{para}</p>
+                      ))}
+                    </div>
+                  )}
+                  <div className="surah-info-footer">
+                    <button
+                      type="button"
+                      className="pill-btn"
+                      onClick={() => setInfoExpanded((e) => !e)}
+                    >
+                      {infoExpanded ? 'Show summary only' : 'Read full background'}
+                    </button>
+                    {surahInfo.source && (
+                      <span className="surah-info-source">Source: {surahInfo.source}</span>
+                    )}
+                  </div>
+                </>
+              )}
+            </section>
+          )}
 
           {currentChapter?.bismillahPre && (
             <div
@@ -1667,9 +1744,12 @@ export default function App() {
           )}
 
           <footer className="footer">
-            114 Surahs · 6,236 Ayat · 77,429 Words · Shortcuts: <code>←/→</code> surah ·{' '}
-            <code>Ctrl+K</code> full search · <code>/</code> filter · <code>w</code> word-by-word ·{' '}
-            <code>o</code> options
+            114 Surahs · 6,236 Ayat · 77,429 Words
+            <span className="footer-shortcuts">
+              {' '}
+              · Shortcuts: <code>←/→</code> surah · <code>Ctrl+K</code> full search ·{' '}
+              <code>/</code> filter · <code>w</code> word-by-word · <code>o</code> options
+            </span>
             <div className="footer-attribution">
               Arabic scripts, Tajweed markup, word-by-word corpus, audio, and Saheeh International
               translation sourced from{' '}
