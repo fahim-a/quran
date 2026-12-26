@@ -42,4 +42,6 @@ Arabic scripts (Uthmani, IndoPak, Imlaei), Tajweed markup, word-by-word corpus, 
 
 ## License
 
-[MIT](LICENSE)
+Source code in this repository is licensed under the [MIT License](LICENSE).
+
+The bundled Qur'an text, word-by-word data, and translations under `public/data/` are not covered by the MIT license—they remain subject to [Quran.com / Quran Foundation](https://quran.com) terms and the respective rights of third-party translation authors (including Saheeh International, which is distributed unmodified with attribution).
