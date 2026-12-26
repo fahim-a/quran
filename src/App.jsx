@@ -29,6 +29,7 @@ const ARABIC_FONTS = {
   amiri: { label: 'Amiri', family: "'Amiri', serif" },
   scheherazade: { label: 'Scheherazade', family: "'Scheherazade New', serif" },
   noto: { label: 'Noto Naskh', family: "'Noto Naskh Arabic', serif" },
+  nastaliq: { label: 'Nastaliq (IndoPak)', family: "'Noto Nastaliq Urdu', 'Scheherazade New', serif" },
 };
 
 function stripTashkeel(text) {
@@ -278,7 +279,16 @@ export default function App() {
   const [infoExpanded, setInfoExpanded] = useState(false);
   const [surahInfo, setSurahInfo] = useState(null);
   const [openTafsirAyah, setOpenTafsirAyah] = useState(null);
+  const [tafsirSource, setTafsirSource] = useState(
+    () => localStorage.getItem('quran_tafsir_src') || '169'
+  );
   const [tafsirMap, setTafsirMap] = useState({});
+  const [tafsir817Map, setTafsir817Map] = useState({});
+  const [autoAdvance, setAutoAdvance] = useState(() => localStorage.getItem('quran_autonext') === '1');
+  const [sleepMode, setSleepMode] = useState('off');
+  const [sleepDeadline, setSleepDeadline] = useState(null);
+  const [audioProgress, setAudioProgress] = useState({ current: 0, duration: 0 });
+  const [scrollProgress, setScrollProgress] = useState(0);
   const [offlineStatus, setOfflineStatus] = useState(() =>
     localStorage.getItem('quran_offline_ready') === '1' ? 'ready' : 'idle'
   );
@@ -321,8 +331,13 @@ export default function App() {
   const tr85CacheRef = useRef(new Map());
   const infoCacheRef = useRef(new Map());
   const tafsirCacheRef = useRef(new Map());
+  const tafsir817CacheRef = useRef(new Map());
   const loopAyahRef = useRef(loopAyah);
   const playbackRateRef = useRef(playbackRate);
+  const autoAdvanceRef = useRef(autoAdvance);
+  const sleepModeRef = useRef(sleepMode);
+  const sleepDeadlineRef = useRef(sleepDeadline);
+  const pendingAutoPlayRef = useRef(null);
   const pendingAyahRef = useRef(initialRoute.n);
   const searchInputRef = useRef(null);
   const fullSearchInputRef = useRef(null);
@@ -467,7 +482,42 @@ export default function App() {
   }, [focusMode]);
 
   useEffect(() => {
-    const onScroll = () => setShowBackToTop(window.scrollY > 500);
+    localStorage.setItem('quran_tafsir_src', tafsirSource);
+  }, [tafsirSource]);
+
+  useEffect(() => {
+    localStorage.setItem('quran_autonext', autoAdvance ? '1' : '0');
+    autoAdvanceRef.current = autoAdvance;
+  }, [autoAdvance]);
+
+  useEffect(() => {
+    sleepModeRef.current = sleepMode;
+    if (sleepMode === '15') setSleepDeadline(Date.now() + 15 * 60 * 1000);
+    else if (sleepMode === '30') setSleepDeadline(Date.now() + 30 * 60 * 1000);
+    else setSleepDeadline(null);
+  }, [sleepMode]);
+
+  useEffect(() => {
+    sleepDeadlineRef.current = sleepDeadline;
+  }, [sleepDeadline]);
+
+  useEffect(() => {
+    if (sleepMode !== '15' && sleepMode !== '30') return;
+    const id = setInterval(() => {
+      if (sleepDeadlineRef.current && Date.now() >= sleepDeadlineRef.current) {
+        stopAudio();
+        setSleepMode('off');
+      }
+    }, 5000);
+    return () => clearInterval(id);
+  }, [sleepMode]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setShowBackToTop(window.scrollY > 500);
+      const docH = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0);
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -558,7 +608,10 @@ export default function App() {
     setInspectedWord(null);
     setOpenTafsirAyah(null);
     setTafsirMap(tafsirCacheRef.current.get(surahId) || {});
-    stopAudio();
+    setTafsir817Map(tafsir817CacheRef.current.get(surahId) || {});
+    if (pendingAutoPlayRef.current !== surahId) {
+      stopAudio();
+    }
     const targetAyah = pendingAyahRef.current;
     pendingAyahRef.current = null;
     setVisibleCount(targetAyah && targetAyah > PAGE_STEP ? targetAyah + 15 : PAGE_STEP);
@@ -590,7 +643,10 @@ export default function App() {
         surahCacheRef.current.set(surahId, list);
         setVerses(list);
         setLoading(false);
-        if (targetAyah) {
+        if (pendingAutoPlayRef.current === surahId) {
+          pendingAutoPlayRef.current = null;
+          playFullSurah(surahId, 1);
+        } else if (targetAyah) {
           scrollToAyah(surahId, targetAyah);
         } else {
           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -811,19 +867,22 @@ export default function App() {
     return { s, n, ch: chapterMap.get(s) };
   }, [chapterMap]);
 
-  function handleCopyAyah(verse) {
+  function handleCopyAyah(verse, asMarkdown = false) {
     const arabicLine = verse.w
       .map((w) => {
         const raw = w[activeScript.key] || w.a || '';
         return showTashkeel ? raw : stripTashkeel(raw);
       })
       .join(' ');
-    const text = verse.tr
-      ? `${arabicLine}\n\n"${verse.tr}"\n— Qur'an ${surahId}:${verse.n}`
-      : `${arabicLine}\n— Qur'an ${surahId}:${verse.n}`;
+    const chName = chapterMap.get(surahId)?.name || `Surah ${surahId}`;
+    const text = asMarkdown
+      ? `> ${arabicLine}\n>\n> "${verse.tr || ''}"\n>\n> — [Qur'an ${chName} ${surahId}:${verse.n}](https://mushaf.ca/#${surahId}:${verse.n})`
+      : verse.tr
+        ? `${arabicLine}\n\n"${verse.tr}"\n— Qur'an ${surahId}:${verse.n}`
+        : `${arabicLine}\n— Qur'an ${surahId}:${verse.n}`;
     navigator.clipboard?.writeText(text).then(() => {
-      setCopiedAyah(verse.n);
-      setTimeout(() => setCopiedAyah((cur) => (cur === verse.n ? null : cur)), 1500);
+      setCopiedAyah(asMarkdown ? `md:${verse.n}` : verse.n);
+      setTimeout(() => setCopiedAyah(null), 1500);
     });
   }
 
@@ -852,6 +911,14 @@ export default function App() {
     }
     setPlayingKey(null);
     setActiveAudioWord(null);
+    setAudioProgress({ current: 0, duration: 0 });
+  }
+
+  function formatSec(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${m}:${String(rem).padStart(2, '0')}`;
   }
 
   function playAudio(key, url) {
@@ -1008,9 +1075,17 @@ export default function App() {
 
         let lastAyah = -1;
         let lastPos = -1;
+        let lastProgUpdate = 0;
         const tick = () => {
           if (audio.paused || audio.ended) return;
           const ms = audio.currentTime * 1000;
+          if (ms - lastProgUpdate > 400 || lastProgUpdate === 0) {
+            lastProgUpdate = ms;
+            setAudioProgress({
+              current: audio.currentTime || 0,
+              duration: Number.isFinite(audio.duration) ? audio.duration : 0,
+            });
+          }
           let activeEntry = null;
           for (let i = 0; i < entries.length; i++) {
             const [num, data] = entries[i];
@@ -1048,7 +1123,17 @@ export default function App() {
         rafRef.current = requestAnimationFrame(tick);
       };
 
-      audio.onended = () => stopAudio();
+      audio.onended = () => {
+        if (sleepModeRef.current === 'surah') {
+          setSleepMode('off');
+          stopAudio();
+        } else if (autoAdvanceRef.current && targetSurah < 114) {
+          pendingAutoPlayRef.current = targetSurah + 1;
+          setSurahId(targetSurah + 1);
+        } else {
+          stopAudio();
+        }
+      };
       audio.onerror = () => stopAudio();
 
       if (audio.readyState >= 1) {
@@ -1156,6 +1241,7 @@ export default function App() {
       urls.push(
         `./data/surahs/${id}.json`,
         `./data/tafsir/${id}.json`,
+        `./data/tafsir-817/${id}.json`,
         `./data/info/${id}.json`,
         `./data/tr85/${id}.json`,
         `./data/audio/${id}.json`,
@@ -1228,6 +1314,18 @@ export default function App() {
         // ignore offline miss
       }
     }
+    if (!tafsir817CacheRef.current.has(surahId)) {
+      try {
+        const res = await fetch(`./data/tafsir-817/${surahId}.json`);
+        if (res.ok) {
+          const data = await res.json();
+          tafsir817CacheRef.current.set(surahId, data);
+          setTafsir817Map(data);
+        }
+      } catch {
+        // ignore offline miss
+      }
+    }
   }
 
   function handleJumpToAyah(e) {
@@ -1251,6 +1349,9 @@ export default function App() {
         focusMode ? 'focus-mode' : ''
       }`}
     >
+      <div className="reading-progress-track" aria-hidden="true">
+        <div className="reading-progress-bar" style={{ width: `${scrollProgress}%` }} />
+      </div>
       {sidebarOpen && (
         <div
           className="sidebar-backdrop"
@@ -1684,7 +1785,12 @@ export default function App() {
                       className="mushaf-select"
                       title="Choose Arabic script: Uthmani (Madani), IndoPak (15/16-line), or Imlaei"
                       value={scriptType}
-                      onChange={(e) => setScriptType(e.target.value)}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setScriptType(next);
+                        if (next === 'indopak') setArabicFont('nastaliq');
+                        else if (arabicFont === 'nastaliq') setArabicFont('scheherazade');
+                      }}
                       aria-label="Arabic script"
                     >
                       {Object.entries(SCRIPTS).map(([id, cfg]) => (
@@ -1806,6 +1912,19 @@ export default function App() {
                     </select>
                   </label>
 
+                  <label className="select-wrap" title="Choose Tafsīr commentary source">
+                    <span className="toolbar-label">Tafsīr</span>
+                    <select
+                      className="mushaf-select"
+                      value={tafsirSource}
+                      onChange={(e) => setTafsirSource(e.target.value)}
+                      aria-label="Tafsīr source"
+                    >
+                      <option value="169">Ibn Kathīr</option>
+                      <option value="817">Tazkirul Quran</option>
+                    </select>
+                  </label>
+
                   <button
                     type="button"
                     className={`toggle-btn ${loopAyah ? 'active' : ''}`}
@@ -1815,6 +1934,28 @@ export default function App() {
                     <Icon d={ICONS.repeat} size={14} />
                     <span>Loop Ayah</span>
                   </button>
+                  <button
+                    type="button"
+                    className={`toggle-btn ${autoAdvance ? 'active' : ''}`}
+                    title="Automatically continue to the next surah when Play Full Surah finishes"
+                    onClick={() => setAutoAdvance((a) => !a)}
+                  >
+                    <span>Auto-Next</span>
+                  </button>
+                  <label className="select-wrap" title="Audio sleep timer">
+                    <span className="toolbar-label">Sleep</span>
+                    <select
+                      className="mushaf-select"
+                      value={sleepMode}
+                      onChange={(e) => setSleepMode(e.target.value)}
+                      aria-label="Sleep timer"
+                    >
+                      <option value="off">Off</option>
+                      <option value="15">15 min</option>
+                      <option value="30">30 min</option>
+                      <option value="surah">End of Surah</option>
+                    </select>
+                  </label>
                 </div>
               </div>
 
@@ -1919,7 +2060,7 @@ export default function App() {
           {infoOpen && surahInfo && (
             <section className="surah-info-card" aria-label="Surah historical context">
               <div className="surah-info-top">
-                <span className="options-heading">Historical Context</span>
+                <span className="options-heading">Historical Context &amp; Stats</span>
                 <button
                   type="button"
                   className="icon-action-btn"
@@ -1929,6 +2070,21 @@ export default function App() {
                   <Icon d={ICONS.close} size={14} />
                 </button>
               </div>
+              {verses.length > 0 && (
+                <div className="surah-stats-row">
+                  <span>{verses.length} Ayat</span>
+                  <span>· {verses.reduce((acc, v) => acc + v.w.length, 0)} Words</span>
+                  {currentChapter?.revOrder && (
+                    <span>· Revelation Order #{currentChapter.revOrder}</span>
+                  )}
+                  <span>
+                    · Juz{' '}
+                    {verses[0].j === verses[verses.length - 1].j
+                      ? verses[0].j
+                      : `${verses[0].j}–${verses[verses.length - 1].j}`}
+                  </span>
+                </div>
+              )}
               {surahInfo.short && <p className="surah-info-short">{surahInfo.short}</p>}
               {surahInfo.text && (
                 <>
@@ -2133,9 +2289,23 @@ export default function App() {
                               copiedAyah === verse.n ? 'active' : ''
                             }`}
                             title="Copy ayah Arabic and translation"
-                            onClick={() => handleCopyAyah(verse)}
+                            onClick={() => handleCopyAyah(verse, false)}
                           >
                             <Icon d={copiedAyah === verse.n ? ICONS.check : ICONS.copy} size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className={`icon-action-btn md-copy-btn ${
+                              copiedAyah === `md:${verse.n}` ? 'active' : ''
+                            }`}
+                            title="Copy as Markdown quote with mushaf.ca link"
+                            onClick={() => handleCopyAyah(verse, true)}
+                          >
+                            {copiedAyah === `md:${verse.n}` ? (
+                              <Icon d={ICONS.check} size={13} />
+                            ) : (
+                              'MD'
+                            )}
                           </button>
                           <button
                             type="button"
@@ -2347,19 +2517,43 @@ export default function App() {
                         <div className="ayah-tafsir-box">
                           <div className="ayah-tafsir-header">
                             <span className="options-heading">
-                              Tafsīr Ibn Kathīr (Abridged) · {surahId}:{verse.n}
+                              {tafsirSource === '817'
+                                ? 'Tazkirul Quran'
+                                : 'Tafsīr Ibn Kathīr (Abridged)'}{' '}
+                              · {surahId}:{verse.n}
                             </span>
-                            <button
-                              type="button"
-                              className="icon-action-btn"
-                              title="Close tafsīr"
-                              onClick={() => setOpenTafsirAyah(null)}
-                            >
-                              <Icon d={ICONS.close} size={14} />
-                            </button>
+                            <div className="toolbar-group">
+                              <button
+                                type="button"
+                                className={`pill-btn ${tafsirSource === '169' ? 'active' : ''}`}
+                                onClick={() => setTafsirSource('169')}
+                              >
+                                Ibn Kathīr
+                              </button>
+                              <button
+                                type="button"
+                                className={`pill-btn ${tafsirSource === '817' ? 'active' : ''}`}
+                                onClick={() => setTafsirSource('817')}
+                              >
+                                Tazkirul
+                              </button>
+                              <button
+                                type="button"
+                                className="icon-action-btn"
+                                title="Close tafsīr"
+                                onClick={() => setOpenTafsirAyah(null)}
+                              >
+                                <Icon d={ICONS.close} size={14} />
+                              </button>
+                            </div>
                           </div>
                           <div className="ayah-tafsir-body">
-                            {(tafsirMap[verse.n] || 'Loading tafsīr...')
+                            {(
+                              (tafsirSource === '817'
+                                ? tafsir817Map[verse.n] ||
+                                  'No separate entry for this ayah in Tazkirul Quran (it groups adjacent verses—try the preceding/following ayah or switch to Ibn Kathīr).'
+                                : tafsirMap[verse.n]) || 'Loading tafsīr...'
+                            )
                               .split(/\n\n+/)
                               .map((para, i) => (
                                 <p key={i}>{para}</p>
@@ -2789,6 +2983,44 @@ export default function App() {
               ? `${activeAudioWord.s}:${activeAudioWord.n}`
               : playingKey.replace(/^(ayah|surah|word):/, '')}
           </span>
+          {audioProgress.duration > 0 && (
+            <>
+              <button
+                type="button"
+                className="pill-btn"
+                title="Rewind 10 seconds"
+                onClick={() => {
+                  if (audioRef.current) {
+                    audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - 10);
+                  }
+                }}
+              >
+                -10s
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={audioProgress.duration}
+                step={0.5}
+                value={Math.min(audioProgress.current, audioProgress.duration)}
+                className="mini-scrubber"
+                title="Seek audio position"
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  if (audioRef.current) audioRef.current.currentTime = val;
+                  setAudioProgress((p) => ({ ...p, current: val }));
+                }}
+              />
+              <span className="mini-time">
+                {formatSec(audioProgress.current)}/{formatSec(audioProgress.duration)}
+              </span>
+            </>
+          )}
+          {sleepMode !== 'off' && (
+            <span className="mini-time" title="Sleep timer active">
+              ⏱{sleepMode === 'surah' ? 'End' : `${sleepMode}m`}
+            </span>
+          )}
           <button
             type="button"
             className="pill-btn"
