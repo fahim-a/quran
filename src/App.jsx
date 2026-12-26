@@ -68,6 +68,11 @@ const ICONS = {
   connected: ['M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71', 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'],
   wbw: ['M3 3h7v7H3z', 'M14 3h7v7h-7z', 'M3 14h7v7H3z', 'M14 14h7v7h-7z'],
   sliders: ['M4 21v-7', 'M4 10V3', 'M12 21v-9', 'M12 8V3', 'M20 21v-5', 'M20 12V3', 'M1 14h6', 'M9 8h6', 'M17 16h6'],
+  bookmark: 'M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z',
+  copy: ['M9 9h13v13H9z', 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'],
+  check: 'M20 6L9 17l-5-5',
+  arrowUp: ['M12 19V5', 'M5 12l7-7 7 7'],
+  close: ['M18 6L6 18', 'M6 6l12 12'],
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   prev: 'M15 18l-6-6 6-6',
   next: 'M9 18l6-6-6-6',
@@ -131,9 +136,21 @@ export default function App() {
     () => localStorage.getItem('quran_recite') !== '0'
   );
   const [activeWordKey, setActiveWordKey] = useState(null);
+  const [inspectedWord, setInspectedWord] = useState(null);
+  const [copiedAyah, setCopiedAyah] = useState(null);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+  const [bookmark, setBookmark] = useState(() => {
+    try {
+      const raw = localStorage.getItem('quran_bookmark');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
 
   const surahCacheRef = useRef(new Map());
   const pendingAyahRef = useRef(null);
+  const searchInputRef = useRef(null);
   const scale = FONT_SIZES[fontSize] || FONT_SIZES.md;
   const activeScript = SCRIPTS[scriptType] || SCRIPTS.uthmani;
   const activeFontFamily = (ARABIC_FONTS[arabicFont] || ARABIC_FONTS.amiri).family;
@@ -179,6 +196,50 @@ export default function App() {
   }, [optionsOpen]);
 
   useEffect(() => {
+    if (bookmark) {
+      localStorage.setItem('quran_bookmark', JSON.stringify(bookmark));
+    } else {
+      localStorage.removeItem('quran_bookmark');
+    }
+  }, [bookmark]);
+
+  useEffect(() => {
+    const onScroll = () => setShowBackToTop(window.scrollY > 500);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) {
+        if (e.key === 'Escape') e.target.blur();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      if (e.key === 'ArrowLeft') {
+        setSurahId((id) => (id > 1 ? id - 1 : id));
+      } else if (e.key === 'ArrowRight') {
+        setSurahId((id) => (id < 114 ? id + 1 : id));
+      } else if (e.key === '/') {
+        e.preventDefault();
+        setSidebarOpen(true);
+        requestAnimationFrame(() => searchInputRef.current?.focus());
+      } else if (e.key.toLowerCase() === 'w') {
+        setWordByWord((w) => !w);
+      } else if (e.key.toLowerCase() === 'o') {
+        setOptionsOpen((o) => !o);
+      } else if (e.key === 'Escape') {
+        setInspectedWord(null);
+        if (window.innerWidth <= 900) setSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
     fetch('./data/chapters.json')
       .then((r) => {
         if (!r.ok) throw new Error('Failed to load chapters list');
@@ -207,6 +268,7 @@ export default function App() {
     localStorage.setItem('quran_last_surah', String(surahId));
     window.history.replaceState(null, '', `#${surahId}`);
     setActiveWordKey(null);
+    setInspectedWord(null);
     const targetAyah = pendingAyahRef.current;
     pendingAyahRef.current = null;
     setVisibleCount(targetAyah && targetAyah > PAGE_STEP ? targetAyah + 15 : PAGE_STEP);
@@ -312,6 +374,50 @@ export default function App() {
     });
   }
 
+  function handleToggleBookmark(ayahNum) {
+    setBookmark((prev) =>
+      prev && prev.s === surahId && prev.n === ayahNum ? null : { s: surahId, n: ayahNum }
+    );
+  }
+
+  function handleCopyAyah(verse) {
+    const arabicLine = verse.w
+      .map((w) => {
+        const raw = w[activeScript.key] || w.a || '';
+        return showTashkeel ? raw : stripTashkeel(raw);
+      })
+      .join(' ');
+    const text = verse.tr
+      ? `${arabicLine}\n\n"${verse.tr}"\n— Qur'an ${surahId}:${verse.n}`
+      : `${arabicLine}\n— Qur'an ${surahId}:${verse.n}`;
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopiedAyah(verse.n);
+      setTimeout(() => setCopiedAyah((cur) => (cur === verse.n ? null : cur)), 1500);
+    });
+  }
+
+  function handleInspectInlineWord(verse, idx) {
+    const word = verse.w[idx];
+    const key = `${surahId}-${verse.n}-${idx}`;
+    if (inspectedWord?.key === key) {
+      setInspectedWord(null);
+      return;
+    }
+    const translitInfo = connectedTranslit
+      ? getRecitationTranslit(verse.w, idx)
+      : { text: word.r || '', adjusted: false, note: '' };
+    const rawArabic = word[activeScript.key] || word.a || '';
+    setInspectedWord({
+      key,
+      ref: `${surahId}:${verse.n}`,
+      arabic: showTashkeel ? rawArabic : stripTashkeel(rawArabic),
+      translit: translitInfo.text,
+      written: translitInfo.adjusted ? word.r : '',
+      note: translitInfo.note,
+      meaning: word.t || '',
+    });
+  }
+
   function handleJumpToAyah(e) {
     e.preventDefault();
     const num = Number(ayahJump);
@@ -368,6 +474,7 @@ export default function App() {
             </button>
           </div>
           <input
+            ref={searchInputRef}
             type="search"
             className="search-input"
             placeholder={
@@ -475,13 +582,26 @@ export default function App() {
               <button
                 type="button"
                 className={`toggle-btn ${optionsOpen ? 'active' : ''}`}
-                title={optionsOpen ? 'Hide display options' : 'Show display & mushaf options'}
+                title={optionsOpen ? 'Hide display options (o)' : 'Show display & mushaf options (o)'}
                 aria-expanded={optionsOpen}
                 onClick={() => setOptionsOpen((o) => !o)}
               >
                 <Icon d={ICONS.sliders} />
                 <span>Options {optionsOpen ? '▴' : '▾'}</span>
               </button>
+              {bookmark && (
+                <button
+                  type="button"
+                  className="toggle-btn bookmark-resume"
+                  title={`Resume bookmarked ayah ${bookmark.s}:${bookmark.n}`}
+                  onClick={() => handleSelectSurah(bookmark.s, bookmark.n)}
+                >
+                  <Icon d={ICONS.bookmark} size={14} />
+                  <span>
+                    Resume {bookmark.s}:{bookmark.n}
+                  </span>
+                </button>
+              )}
             </div>
 
             <div className="nav-arrows">
@@ -744,17 +864,33 @@ export default function App() {
                             const arabicText = showTashkeel
                               ? rawArabic
                               : stripTashkeel(rawArabic);
+                            const wKey = `${surahId}-${verse.n}-${idx}`;
+                            const isInspected = inspectedWord?.key === wKey;
                             return (
                               <React.Fragment key={idx}>
-                                {useTajweed && word.tj ? (
-                                  <span
-                                    dangerouslySetInnerHTML={{
-                                      __html: renderTajweedHtml(word.tj),
-                                    }}
-                                  />
-                                ) : (
-                                  arabicText
-                                )}{' '}
+                                <span
+                                  className={`inline-word ${isInspected ? 'inspected' : ''}`}
+                                  role="button"
+                                  tabIndex={0}
+                                  title="Click to inspect word transliteration & meaning"
+                                  onClick={() => handleInspectInlineWord(verse, idx)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                      e.preventDefault();
+                                      handleInspectInlineWord(verse, idx);
+                                    }
+                                  }}
+                                >
+                                  {useTajweed && word.tj ? (
+                                    <span
+                                      dangerouslySetInnerHTML={{
+                                        __html: renderTajweedHtml(word.tj),
+                                      }}
+                                    />
+                                  ) : (
+                                    arabicText
+                                  )}
+                                </span>{' '}
                               </React.Fragment>
                             );
                           })}
@@ -778,15 +914,41 @@ export default function App() {
                         <span className="verse-ref">
                           {surahId}:{verse.n} · Juz {verse.j} · p. {verse.p}
                         </span>
-                        <span
-                          className="verse-ayah-end"
-                          dir="rtl"
-                          lang="ar"
-                          title={`Ayah ${verse.n}`}
-                          style={{ fontFamily: activeFontFamily }}
-                        >
-                          ﴿{toArabicNum(verse.n)}﴾
-                        </span>
+                        <div className="verse-actions">
+                          <button
+                            type="button"
+                            className={`icon-action-btn ${
+                              copiedAyah === verse.n ? 'active' : ''
+                            }`}
+                            title="Copy ayah Arabic and translation"
+                            onClick={() => handleCopyAyah(verse)}
+                          >
+                            <Icon d={copiedAyah === verse.n ? ICONS.check : ICONS.copy} size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className={`icon-action-btn ${
+                              bookmark?.s === surahId && bookmark?.n === verse.n ? 'active' : ''
+                            }`}
+                            title={
+                              bookmark?.s === surahId && bookmark?.n === verse.n
+                                ? 'Remove bookmark'
+                                : 'Bookmark this ayah'
+                            }
+                            onClick={() => handleToggleBookmark(verse.n)}
+                          >
+                            <Icon d={ICONS.bookmark} size={14} />
+                          </button>
+                          <span
+                            className="verse-ayah-end"
+                            dir="rtl"
+                            lang="ar"
+                            title={`Ayah ${verse.n}`}
+                            style={{ fontFamily: activeFontFamily }}
+                          >
+                            ﴿{toArabicNum(verse.n)}﴾
+                          </span>
+                        </div>
                       </div>
 
                       {wordByWord ? (
@@ -870,15 +1032,31 @@ export default function App() {
                               showTajweed && scriptType === 'uthmani' && showTashkeel && word.tj;
                             const rawArabic = word[activeScript.key] || word.a || '';
                             const arabicText = showTashkeel ? rawArabic : stripTashkeel(rawArabic);
+                            const wKey = `${surahId}-${verse.n}-${idx}`;
+                            const isInspected = inspectedWord?.key === wKey;
                             return (
                               <React.Fragment key={idx}>
-                                {useTajweed ? (
-                                  <span
-                                    dangerouslySetInnerHTML={{ __html: renderTajweedHtml(word.tj) }}
-                                  />
-                                ) : (
-                                  arabicText
-                                )}{' '}
+                                <span
+                                  className={`inline-word ${isInspected ? 'inspected' : ''}`}
+                                  role="button"
+                                  tabIndex={0}
+                                  title="Click to inspect word transliteration & meaning"
+                                  onClick={() => handleInspectInlineWord(verse, idx)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                      e.preventDefault();
+                                      handleInspectInlineWord(verse, idx);
+                                    }
+                                  }}
+                                >
+                                  {useTajweed ? (
+                                    <span
+                                      dangerouslySetInnerHTML={{ __html: renderTajweedHtml(word.tj) }}
+                                    />
+                                  ) : (
+                                    arabicText
+                                  )}
+                                </span>{' '}
                               </React.Fragment>
                             );
                           })}
@@ -941,7 +1119,8 @@ export default function App() {
           )}
 
           <footer className="footer">
-            114 Surahs · 6,236 Ayat · 77,429 Words · Word-by-word reading flows right-to-left (RTL).
+            114 Surahs · 6,236 Ayat · 77,429 Words · Shortcuts: <code>←/→</code> surah ·{' '}
+            <code>/</code> search · <code>w</code> word-by-word · <code>o</code> options
             <div className="footer-attribution">
               Arabic scripts, Tajweed markup, word-by-word corpus, and Saheeh International
               translation sourced from{' '}
@@ -953,6 +1132,48 @@ export default function App() {
           </footer>
         </div>
       </div>
+
+      {inspectedWord && (
+        <div className="word-lookup-bar" role="status" aria-live="polite">
+          <span className="lookup-ref">{inspectedWord.ref}</span>
+          <span
+            className="lookup-arabic"
+            lang="ar"
+            dir="rtl"
+            style={{ fontFamily: activeFontFamily }}
+          >
+            {inspectedWord.arabic}
+          </span>
+          <div className="lookup-details">
+            <span className="lookup-translit">
+              {inspectedWord.translit}
+              {inspectedWord.written && (
+                <span className="lookup-note"> (written: {inspectedWord.written})</span>
+              )}
+            </span>
+            <span className="lookup-meaning">{inspectedWord.meaning}</span>
+          </div>
+          <button
+            type="button"
+            className="icon-action-btn"
+            title="Close word lookup (Esc)"
+            onClick={() => setInspectedWord(null)}
+          >
+            <Icon d={ICONS.close} size={14} />
+          </button>
+        </div>
+      )}
+
+      {showBackToTop && (
+        <button
+          type="button"
+          className="back-to-top"
+          title="Scroll back to top"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        >
+          <Icon d={ICONS.arrowUp} size={16} />
+        </button>
+      )}
     </div>
   );
 }
