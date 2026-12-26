@@ -1919,22 +1919,6 @@ export default function App() {
                       aria-label="Arabic line spacing"
                     />
                   </label>
-
-                  <label className="select-wrap" title="Choose English translation">
-                    <Icon d={ICONS.fullVerse} size={14} />
-                    <span className="toolbar-label">Translation</span>
-                    <select
-                      className="mushaf-select"
-                      title="Choose English translation: Saheeh International, M.A.S. Abdel Haleem, or Both"
-                      value={translationSource}
-                      onChange={(e) => setTranslationSource(e.target.value)}
-                      aria-label="English translation"
-                    >
-                      <option value="saheeh">Saheeh Intl</option>
-                      <option value="haleem">Abdel Haleem</option>
-                      <option value="both">Both</option>
-                    </select>
-                  </label>
                 </div>
 
                 {showTajweed && scriptType === 'uthmani' && showTashkeel && (
@@ -1950,38 +1934,21 @@ export default function App() {
               </div>
 
               <div className="options-section">
-                <span className="options-heading">Audio &amp; Memorization (Hifz)</span>
+                <span className="options-heading">Translation &amp; Tafsīr</span>
                 <div className="toolbar-group">
-                  <label className="select-wrap" title="Choose Qur'an reciter">
-                    <Icon d={ICONS.volume} size={14} />
-                    <span className="toolbar-label">Reciter</span>
+                  <label className="select-wrap" title="Choose English translation">
+                    <Icon d={ICONS.fullVerse} size={14} />
+                    <span className="toolbar-label">Translation</span>
                     <select
                       className="mushaf-select"
-                      title="Choose reciter: Alafasy, Al-Husary, Al-Minshawi, Abdul Basit, or As-Sudais"
-                      value={reciter}
-                      onChange={(e) => setReciter(e.target.value)}
-                      aria-label="Reciter"
+                      title="Choose English translation: Saheeh International, M.A.S. Abdel Haleem, or Both"
+                      value={translationSource}
+                      onChange={(e) => setTranslationSource(e.target.value)}
+                      aria-label="English translation"
                     >
-                      <option value="alafasy">Alafasy</option>
-                      <option value="husary">Al-Husary</option>
-                      <option value="minshawi">Al-Minshawi</option>
-                      <option value="abdulbasit">Abdul Basit</option>
-                      <option value="sudais">As-Sudais</option>
-                    </select>
-                  </label>
-
-                  <label className="select-wrap" title="Adjust audio playback speed">
-                    <span className="toolbar-label">Speed</span>
-                    <select
-                      className="mushaf-select"
-                      title="Adjust audio playback speed"
-                      value={playbackRate}
-                      onChange={(e) => setPlaybackRate(Number(e.target.value))}
-                      aria-label="Playback speed"
-                    >
-                      <option value={0.75}>0.75x</option>
-                      <option value={1}>1x</option>
-                      <option value={1.25}>1.25x</option>
+                      <option value="saheeh">Saheeh Intl</option>
+                      <option value="haleem">Abdel Haleem</option>
+                      <option value="both">Both</option>
                     </select>
                   </label>
 
@@ -1997,38 +1964,82 @@ export default function App() {
                       <option value="817">Tazkirul Quran</option>
                     </select>
                   </label>
+                </div>
+              </div>
 
-                  <button
-                    type="button"
-                    className={`toggle-btn ${loopAyah ? 'active' : ''}`}
-                    title="Loop the current ayah repeatedly for memorization (Hifz)"
-                    onClick={() => setLoopAyah((l) => !l)}
-                  >
-                    <Icon d={ICONS.repeat} size={14} />
-                    <span>Loop Ayah</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`toggle-btn ${autoAdvance ? 'active' : ''}`}
-                    title="Automatically continue to the next surah when Play Full Surah finishes"
-                    onClick={() => setAutoAdvance((a) => !a)}
-                  >
-                    <span>Auto-Next</span>
-                  </button>
-                  <label className="select-wrap" title="Audio sleep timer">
-                    <span className="toolbar-label">Sleep</span>
-                    <select
-                      className="mushaf-select"
-                      value={sleepMode}
-                      onChange={(e) => setSleepMode(e.target.value)}
-                      aria-label="Sleep timer"
+              <div className="options-section">
+                <span className="options-heading">Audio &amp; Memorization (Hifz)</span>
+                <div className="options-stack">
+                  <div className="options-subrow">
+                    <span className="options-sublabel">Voice</span>
+                    <label className="select-wrap" title="Choose Qur'an reciter">
+                      <Icon d={ICONS.volume} size={14} />
+                      <span className="toolbar-label">Reciter</span>
+                      <select
+                        className="mushaf-select"
+                        title="Choose reciter: Alafasy, Al-Husary, Al-Minshawi, Abdul Basit, or As-Sudais"
+                        value={reciter}
+                        onChange={(e) => setReciter(e.target.value)}
+                        aria-label="Reciter"
+                      >
+                        <option value="alafasy">Alafasy</option>
+                        <option value="husary">Al-Husary</option>
+                        <option value="minshawi">Al-Minshawi</option>
+                        <option value="abdulbasit">Abdul Basit</option>
+                        <option value="sudais">As-Sudais</option>
+                      </select>
+                    </label>
+
+                    <label className="select-wrap" title="Adjust audio playback speed">
+                      <span className="toolbar-label">Speed</span>
+                      <select
+                        className="mushaf-select"
+                        title="Adjust audio playback speed"
+                        value={playbackRate}
+                        onChange={(e) => setPlaybackRate(Number(e.target.value))}
+                        aria-label="Playback speed"
+                      >
+                        <option value={0.75}>0.75x</option>
+                        <option value={1}>1x</option>
+                        <option value={1.25}>1.25x</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <div className="options-subrow">
+                    <span className="options-sublabel">Playback</span>
+                    <button
+                      type="button"
+                      className={`toggle-btn ${loopAyah ? 'active' : ''}`}
+                      title="Loop the current ayah repeatedly for memorization (Hifz)"
+                      onClick={() => setLoopAyah((l) => !l)}
                     >
-                      <option value="off">Off</option>
-                      <option value="15">15 min</option>
-                      <option value="30">30 min</option>
-                      <option value="surah">End of Surah</option>
-                    </select>
-                  </label>
+                      <Icon d={ICONS.repeat} size={14} />
+                      <span>Loop Ayah</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`toggle-btn ${autoAdvance ? 'active' : ''}`}
+                      title="Automatically continue to the next surah when Play Full Surah finishes"
+                      onClick={() => setAutoAdvance((a) => !a)}
+                    >
+                      <span>Auto-Next</span>
+                    </button>
+                    <label className="select-wrap" title="Audio sleep timer">
+                      <span className="toolbar-label">Sleep</span>
+                      <select
+                        className="mushaf-select"
+                        value={sleepMode}
+                        onChange={(e) => setSleepMode(e.target.value)}
+                        aria-label="Sleep timer"
+                      >
+                        <option value="off">Off</option>
+                        <option value="15">15 min</option>
+                        <option value="30">30 min</option>
+                        <option value="surah">End of Surah</option>
+                      </select>
+                    </label>
+                  </div>
                 </div>
               </div>
 
