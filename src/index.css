@@ -491,6 +491,38 @@ body {
   font-size: 0.95rem;
 }
 
+.ayah-tafsir-box {
+  margin-top: 0.9rem;
+  padding: 0.85rem 1rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.ayah-tafsir-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.ayah-tafsir-body {
+  max-height: 340px;
+  overflow-y: auto;
+  font-size: 0.86rem;
+  line-height: 1.65;
+  color: var(--muted);
+  padding-right: 0.35rem;
+}
+
+.ayah-tafsir-body p {
+  margin: 0 0 0.7rem;
+}
+
+.ayah-tafsir-body p:last-child {
+  margin-bottom: 0;
+}
+
 .muted {
   color: var(--muted);
   font-style: italic;

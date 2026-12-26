@@ -174,6 +174,8 @@ export default function App() {
   const [infoOpen, setInfoOpen] = useState(false);
   const [infoExpanded, setInfoExpanded] = useState(false);
   const [surahInfo, setSurahInfo] = useState(null);
+  const [openTafsirAyah, setOpenTafsirAyah] = useState(null);
+  const [tafsirMap, setTafsirMap] = useState({});
   const [readSurahs, setReadSurahs] = useState(() => {
     try {
       const raw = localStorage.getItem('quran_read_surahs');
@@ -205,6 +207,7 @@ export default function App() {
   const audioCacheRef = useRef(new Map());
   const tr85CacheRef = useRef(new Map());
   const infoCacheRef = useRef(new Map());
+  const tafsirCacheRef = useRef(new Map());
   const loopAyahRef = useRef(loopAyah);
   const playbackRateRef = useRef(playbackRate);
   const pendingAyahRef = useRef(null);
@@ -406,6 +409,8 @@ export default function App() {
     window.history.replaceState(null, '', `#${surahId}`);
     setActiveWordKey(null);
     setInspectedWord(null);
+    setOpenTafsirAyah(null);
+    setTafsirMap(tafsirCacheRef.current.get(surahId) || {});
     stopAudio();
     const targetAyah = pendingAyahRef.current;
     pendingAyahRef.current = null;
@@ -815,6 +820,26 @@ export default function App() {
       else next.add(id);
       return next;
     });
+  }
+
+  async function handleToggleTafsir(ayahNum) {
+    if (openTafsirAyah === ayahNum) {
+      setOpenTafsirAyah(null);
+      return;
+    }
+    setOpenTafsirAyah(ayahNum);
+    if (!tafsirCacheRef.current.has(surahId)) {
+      try {
+        const res = await fetch(`./data/tafsir/${surahId}.json`);
+        if (res.ok) {
+          const data = await res.json();
+          tafsirCacheRef.current.set(surahId, data);
+          setTafsirMap(data);
+        }
+      } catch {
+        // ignore offline miss
+      }
+    }
   }
 
   function handleJumpToAyah(e) {
@@ -1512,6 +1537,16 @@ export default function App() {
                           <button
                             type="button"
                             className={`icon-action-btn ${
+                              openTafsirAyah === verse.n ? 'active' : ''
+                            }`}
+                            title="Read Tafsīr Ibn Kathīr for this ayah"
+                            onClick={() => handleToggleTafsir(verse.n)}
+                          >
+                            <Icon d={ICONS.wordTrans} size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className={`icon-action-btn ${
                               copiedAyah === verse.n ? 'active' : ''
                             }`}
                             title="Copy ayah Arabic and translation"
@@ -1691,6 +1726,31 @@ export default function App() {
                                 )}
                               </p>
                             )}
+                        </div>
+                      )}
+
+                      {openTafsirAyah === verse.n && (
+                        <div className="ayah-tafsir-box">
+                          <div className="ayah-tafsir-header">
+                            <span className="options-heading">
+                              Tafsīr Ibn Kathīr (Abridged) · {surahId}:{verse.n}
+                            </span>
+                            <button
+                              type="button"
+                              className="icon-action-btn"
+                              title="Close tafsīr"
+                              onClick={() => setOpenTafsirAyah(null)}
+                            >
+                              <Icon d={ICONS.close} size={14} />
+                            </button>
+                          </div>
+                          <div className="ayah-tafsir-body">
+                            {(tafsirMap[verse.n] || 'Loading tafsīr...')
+                              .split(/\n\n+/)
+                              .map((para, i) => (
+                                <p key={i}>{para}</p>
+                              ))}
+                          </div>
                         </div>
                       )}
                     </article>
