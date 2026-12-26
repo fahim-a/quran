@@ -79,6 +79,7 @@ const ICONS = {
   volume: ['M11 5L6 9H2v6h4l5 4V5z', 'M15.54 8.46a5 5 0 0 1 0 7.07'],
   search: ['M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'M21 21l-4.35-4.35'],
   info: ['M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z', 'M12 16v-4', 'M12 8h.01'],
+  download: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'M7 10l5 5 5-5', 'M12 15V3'],
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   prev: 'M15 18l-6-6 6-6',
   next: 'M9 18l6-6-6-6',
@@ -176,6 +177,10 @@ export default function App() {
   const [surahInfo, setSurahInfo] = useState(null);
   const [openTafsirAyah, setOpenTafsirAyah] = useState(null);
   const [tafsirMap, setTafsirMap] = useState({});
+  const [offlineStatus, setOfflineStatus] = useState(() =>
+    localStorage.getItem('quran_offline_ready') === '1' ? 'ready' : 'idle'
+  );
+  const [offlineProgress, setOfflineProgress] = useState({ done: 0, total: 0 });
   const [readSurahs, setReadSurahs] = useState(() => {
     try {
       const raw = localStorage.getItem('quran_read_surahs');
@@ -822,6 +827,67 @@ export default function App() {
     });
   }
 
+  async function handleDownloadOffline() {
+    if (offlineStatus === 'downloading') return;
+    setOfflineStatus('downloading');
+
+    const urls = ['./data/chapters.json', './data/juzs.json', './data/search.json'];
+    for (let id = 1; id <= 114; id++) {
+      urls.push(
+        `./data/surahs/${id}.json`,
+        `./data/tafsir/${id}.json`,
+        `./data/info/${id}.json`,
+        `./data/tr85/${id}.json`,
+        `./data/audio/${id}.json`,
+        `./data/audio-husary/${id}.json`
+      );
+    }
+
+    // Also cache Google Fonts CSS + woff2 font files
+    try {
+      const fontLink = document.querySelector('link[href*="fonts.googleapis.com"]');
+      if (fontLink?.href) {
+        const cssRes = await fetch(fontLink.href);
+        if (cssRes.ok) {
+          const cssText = await cssRes.text();
+          const fontUrls = [...cssText.matchAll(/url\((https:\/\/fonts\.gstatic\.com[^)]+)\)/g)].map(
+            (m) => m[1]
+          );
+          urls.push(...new Set(fontUrls));
+        }
+      }
+    } catch {
+      // ignore font pre-fetch errors
+    }
+
+    const total = urls.length;
+    let done = 0;
+    setOfflineProgress({ done: 0, total });
+
+    const CONCURRENCY = 12;
+    try {
+      for (let i = 0; i < urls.length; i += CONCURRENCY) {
+        const batch = urls.slice(i, i + CONCURRENCY);
+        await Promise.all(
+          batch.map(async (u) => {
+            try {
+              await fetch(u);
+            } catch {
+              // continue
+            } finally {
+              done++;
+            }
+          })
+        );
+        setOfflineProgress({ done, total });
+      }
+      localStorage.setItem('quran_offline_ready', '1');
+      setOfflineStatus('ready');
+    } catch {
+      setOfflineStatus('idle');
+    }
+  }
+
   async function handleToggleTafsir(ayahNum) {
     if (openTafsirAyah === ayahNum) {
       setOpenTafsirAyah(null);
@@ -1305,6 +1371,31 @@ export default function App() {
                   >
                     <Icon d={ICONS.repeat} size={14} />
                     <span>Loop Ayah</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="options-section">
+                <span className="options-heading">Offline Access (Text, Tafsīr &amp; Fonts)</span>
+                <div className="toolbar-group">
+                  <button
+                    type="button"
+                    className={`toggle-btn ${offlineStatus === 'ready' ? 'active' : ''}`}
+                    disabled={offlineStatus === 'downloading'}
+                    title="Cache all 114 surahs, Tafsīr, Context, Search, and Arabic fonts locally (~33 MB). Audio MP3s still require internet."
+                    onClick={handleDownloadOffline}
+                  >
+                    <Icon
+                      d={offlineStatus === 'ready' ? ICONS.check : ICONS.download}
+                      size={14}
+                    />
+                    <span>
+                      {offlineStatus === 'downloading'
+                        ? `Caching ${offlineProgress.done}/${offlineProgress.total}...`
+                        : offlineStatus === 'ready'
+                          ? 'Offline Ready (~33 MB cached)'
+                          : 'Download All for Offline (~33 MB)'}
+                    </span>
                   </button>
                 </div>
               </div>

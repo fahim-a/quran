@@ -1,5 +1,14 @@
-const CACHE_NAME = 'quran-static-v1';
-const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './data/chapters.json', './data/juzs.json'];
+const CACHE_NAME = 'quran-static-v2';
+const CORE_ASSETS = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon.svg',
+  './data/chapters.json',
+  './data/juzs.json',
+];
+
+const FONT_ORIGINS = new Set(['https://fonts.googleapis.com', 'https://fonts.gstatic.com']);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -22,10 +31,12 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  const isSameOrigin = url.origin === self.location.origin;
+  const isGoogleFont = FONT_ORIGINS.has(url.origin);
+  if (!isSameOrigin && !isGoogleFont) return;
 
-  // Network-first for HTML navigation; cache-first for static assets & JSON data
-  if (request.mode === 'navigate') {
+  // Network-first for HTML navigation; cache-first for static assets, JSON data, and fonts
+  if (isSameOrigin && request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((res) => {
@@ -43,7 +54,7 @@ self.addEventListener('fetch', (event) => {
       (cached) =>
         cached ||
         fetch(request).then((res) => {
-          if (res.ok) {
+          if (res.ok || res.type === 'opaque') {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((c) => c.put(request, copy));
           }
