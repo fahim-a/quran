@@ -62,6 +62,13 @@ const ICONS = {
   jump: ['M5 12h14', 'M13 5l7 7-7 7'],
   sun: ['M12 3v2', 'M12 19v2', 'M4.93 4.93l1.41 1.41', 'M17.66 17.66l1.41 1.41', 'M3 12h2', 'M19 12h2', 'M4.93 19.07l1.41-1.41', 'M17.66 6.34l1.41-1.41', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'],
   moon: 'M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z',
+  palette: [
+    'M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2v-.5a2 2 0 0 1 2-2h.5a5.5 5.5 0 0 0 5.5-5.5C22 6.48 17.52 2 12 2z',
+    'M7.5 10.5h.01',
+    'M10.5 7.5h.01',
+    'M14.5 7.5h.01',
+    'M17.5 10.5h.01',
+  ],
   script: ['M12 20h9', 'M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z'],
   font: ['M4 7V4h16v3', 'M9 20h6', 'M12 4v16'],
   size: ['M3 7V5h10v2', 'M8 5v14', 'M15 11V9h6v2', 'M18 9v10'],
@@ -1730,26 +1737,19 @@ export default function App() {
                   </button>
                 </form>
               )}
-              <button
-                type="button"
-                className="toggle-btn"
-                title={
-                  theme === 'dark'
-                    ? 'Theme: Dark (click for Sepia)'
-                    : theme === 'sepia'
-                      ? 'Theme: Sepia (click for Light)'
-                      : 'Theme: Light (click for Dark)'
-                }
-                onClick={() =>
-                  setTheme((t) => (t === 'dark' ? 'sepia' : t === 'sepia' ? 'light' : 'dark'))
-                }
-                aria-label="Cycle color theme (Dark, Sepia, Light)"
-              >
-                <Icon
-                  d={theme === 'dark' ? ICONS.moon : theme === 'sepia' ? ICONS.wordTrans : ICONS.sun}
-                />
-                <span>{theme === 'dark' ? 'Dark' : theme === 'sepia' ? 'Sepia' : 'Light'}</span>
-              </button>
+              <label className="select-wrap" title="Choose color theme (Dark, Sepia, or Light)">
+                <Icon d={ICONS.palette} size={14} />
+                <select
+                  className="mushaf-select"
+                  value={theme}
+                  onChange={(e) => setTheme(e.target.value)}
+                  aria-label="Color theme"
+                >
+                  <option value="dark">Dark</option>
+                  <option value="sepia">Sepia</option>
+                  <option value="light">Light</option>
+                </select>
+              </label>
               <button
                 type="button"
                 className="toggle-btn"
