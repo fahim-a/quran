@@ -75,6 +75,8 @@ const ICONS = {
   arrowUp: ['M12 19V5', 'M5 12l7-7 7 7'],
   close: ['M18 6L6 18', 'M6 6l12 12'],
   play: 'M6 4l14 8-14 8z',
+  pause: ['M6 4h4v16H6z', 'M14 4h4v16h-4z'],
+  focus: ['M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z', 'M12 6v2', 'M12 16v2', 'M6 12h2', 'M16 12h2'],
   playFrom: ['M13 19l9-7-9-7v14z', 'M2 19l9-7-9-7v14z'],
   stop: 'M6 6h12v12H6z',
   repeat: ['M17 1l4 4-4 4', 'M3 11V9a4 4 0 0 1 4-4h14', 'M7 23l-4-4 4-4', 'M21 13v2a4 4 0 0 1-4 4H3'],
@@ -307,6 +309,7 @@ export default function App() {
   const [copiedAyah, setCopiedAyah] = useState(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [playingKey, setPlayingKey] = useState(null);
+  const [audioPaused, setAudioPaused] = useState(false);
   const [activeAudioWord, setActiveAudioWord] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [fullQuery, setFullQuery] = useState('');
@@ -344,6 +347,7 @@ export default function App() {
   const fullSearchInputRef = useRef(null);
   const audioRef = useRef(null);
   const rafRef = useRef(null);
+  const tickFnRef = useRef(null);
   const scale = useMemo(
     () => ({
       arabic: `${arabicRem}rem`,
@@ -907,12 +911,76 @@ export default function App() {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
+    tickFnRef.current = null;
     if (audioRef.current) {
       audioRef.current.pause();
     }
     setPlayingKey(null);
+    setAudioPaused(false);
     setActiveAudioWord(null);
     setAudioProgress({ current: 0, duration: 0 });
+  }
+
+  function togglePauseAudio() {
+    const audio = audioRef.current;
+    if (!audio || !playingKey) return;
+    if (audio.paused) {
+      audio.playbackRate = playbackRateRef.current;
+      audio
+        .play()
+        .then(() => {
+          setAudioPaused(false);
+          if (tickFnRef.current) {
+            if (rafRef.current) cancelAnimationFrame(rafRef.current);
+            rafRef.current = requestAnimationFrame(tickFnRef.current);
+          }
+        })
+        .catch(() => stopAudio());
+    } else {
+      audio.pause();
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      setAudioPaused(true);
+    }
+  }
+
+  function focusActiveAudio() {
+    let targetS = activeAudioWord?.s;
+    let targetN = activeAudioWord?.n;
+    if ((!targetS || !targetN) && playingKey) {
+      const parts = playingKey.split(':');
+      if (parts.length >= 3) {
+        targetS = Number(parts[1]);
+        targetN = Number(parts[2]);
+      } else if (parts[0] === 'surah' && parts[1]) {
+        targetS = Number(parts[1]);
+        targetN = 1;
+      }
+    }
+    if (!targetS) return;
+    if (targetS !== surahId) {
+      setSurahId(targetS);
+    }
+    if (targetN) {
+      setVisibleCount((c) => (targetN > c ? targetN + 15 : c));
+    }
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const wordEl = document.querySelector('.audio-active');
+        if (wordEl) {
+          wordEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+          return;
+        }
+        if (targetN) {
+          const ayahEl = document.getElementById(`ayah-${targetS}-${targetN}`);
+          if (ayahEl) {
+            ayahEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+      });
+    });
   }
 
   function formatSec(sec) {
@@ -1011,6 +1079,7 @@ export default function App() {
           }
           rafRef.current = requestAnimationFrame(tick);
         };
+        tickFnRef.current = tick;
         rafRef.current = requestAnimationFrame(tick);
       };
 
@@ -1121,6 +1190,7 @@ export default function App() {
           }
           rafRef.current = requestAnimationFrame(tick);
         };
+        tickFnRef.current = tick;
         rafRef.current = requestAnimationFrame(tick);
       };
 
@@ -2979,13 +3049,32 @@ export default function App() {
 
       {playingKey && (
         <div className="mini-player-bar" role="status" aria-live="polite">
-          <Icon d={ICONS.volume} size={15} />
+          <button
+            type="button"
+            className={`icon-action-btn ${!audioPaused ? 'active' : ''}`}
+            title={audioPaused ? 'Resume audio playback' : 'Pause audio playback'}
+            aria-label={audioPaused ? 'Resume audio playback' : 'Pause audio playback'}
+            onClick={togglePauseAudio}
+          >
+            <Icon d={audioPaused ? ICONS.play : ICONS.pause} size={13} />
+          </button>
           <span className="mini-player-label">
             {RECITERS[reciter]?.label || 'Alafasy'} ·{' '}
             {activeAudioWord
               ? `${activeAudioWord.s}:${activeAudioWord.n}`
               : playingKey.replace(/^(ayah|surah|word):/, '')}
+            {audioPaused ? ' (Paused)' : ''}
           </span>
+          <button
+            type="button"
+            className="pill-btn"
+            title="Scroll current recited word/ayah into view"
+            aria-label="Focus current recited word"
+            onClick={focusActiveAudio}
+          >
+            <Icon d={ICONS.focus} size={13} />
+            <span>Focus</span>
+          </button>
           {audioProgress.duration > 0 && (
             <>
               <button
