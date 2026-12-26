@@ -118,13 +118,13 @@ export default function App() {
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('quran_dark') !== '0');
   const [fontSize, setFontSize] = useState(() => localStorage.getItem('quran_size') || 'lg');
   const [scriptType, setScriptType] = useState(
-    () => localStorage.getItem('quran_script') || 'indopak'
+    () => localStorage.getItem('quran_script') || 'uthmani'
   );
   const [arabicFont, setArabicFont] = useState(
     () => localStorage.getItem('quran_font') || 'scheherazade'
   );
   const [showTashkeel, setShowTashkeel] = useState(() => localStorage.getItem('quran_tashkeel') !== '0');
-  const [showTajweed, setShowTajweed] = useState(() => localStorage.getItem('quran_tajweed') === '1');
+  const [showTajweed, setShowTajweed] = useState(() => localStorage.getItem('quran_tajweed') !== '0');
   const [connectedTranslit, setConnectedTranslit] = useState(
     () => localStorage.getItem('quran_recite') !== '0'
   );
