@@ -908,6 +908,19 @@ body {
   background: var(--accent-soft);
 }
 
+.inline-word.audio-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.word-tile.audio-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+  transform: translateY(-2px);
+}
+
 .word-lookup-bar {
   position: fixed;
   bottom: 1.25rem;
@@ -1204,6 +1217,19 @@ body {
 
 .inline-word.inspected {
   background: var(--accent-soft);
+}
+
+.inline-word.audio-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.word-tile.audio-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+  transform: translateY(-2px);
 }
 
 .word-lookup-bar {

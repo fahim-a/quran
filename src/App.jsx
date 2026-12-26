@@ -164,6 +164,7 @@ export default function App() {
   const [copiedAyah, setCopiedAyah] = useState(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [playingKey, setPlayingKey] = useState(null);
+  const [activeAudioWord, setActiveAudioWord] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [fullQuery, setFullQuery] = useState('');
   const [searchIndex, setSearchIndex] = useState(null);
@@ -178,10 +179,12 @@ export default function App() {
   });
 
   const surahCacheRef = useRef(new Map());
+  const audioCacheRef = useRef(new Map());
   const pendingAyahRef = useRef(null);
   const searchInputRef = useRef(null);
   const fullSearchInputRef = useRef(null);
   const audioRef = useRef(null);
+  const rafRef = useRef(null);
   const scale = FONT_SIZES[fontSize] || FONT_SIZES.md;
   const activeScript = SCRIPTS[scriptType] || SCRIPTS.uthmani;
   const activeFontFamily = (ARABIC_FONTS[arabicFont] || ARABIC_FONTS.amiri).family;
@@ -309,10 +312,7 @@ export default function App() {
     window.history.replaceState(null, '', `#${surahId}`);
     setActiveWordKey(null);
     setInspectedWord(null);
-    if (audioRef.current) {
-      audioRef.current.pause();
-      setPlayingKey(null);
-    }
+    stopAudio();
     const targetAyah = pendingAyahRef.current;
     pendingAyahRef.current = null;
     setVisibleCount(targetAyah && targetAyah > PAGE_STEP ? targetAyah + 15 : PAGE_STEP);
@@ -455,20 +455,111 @@ export default function App() {
     }
   }
 
-  function playAudio(key, url) {
+  function stopAudio() {
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
     if (audioRef.current) {
       audioRef.current.pause();
     }
+    setPlayingKey(null);
+    setActiveAudioWord(null);
+  }
+
+  function playAudio(key, url) {
     if (playingKey === key) {
-      setPlayingKey(null);
+      stopAudio();
       return;
     }
+    stopAudio();
     const audio = new Audio(url);
     audioRef.current = audio;
     setPlayingKey(key);
-    audio.onended = () => setPlayingKey((cur) => (cur === key ? null : cur));
-    audio.onerror = () => setPlayingKey((cur) => (cur === key ? null : cur));
-    audio.play().catch(() => setPlayingKey(null));
+    audio.onended = () => stopAudio();
+    audio.onerror = () => stopAudio();
+    audio.play().catch(() => stopAudio());
+  }
+
+  async function playSyncedAyah(targetSurah, ayahNum) {
+    const key = `ayah:${targetSurah}:${ayahNum}`;
+    if (playingKey === key) {
+      stopAudio();
+      return;
+    }
+    stopAudio();
+    setPlayingKey(key);
+
+    try {
+      let timingData = audioCacheRef.current.get(targetSurah);
+      if (!timingData) {
+        const res = await fetch(`./data/audio/${targetSurah}.json`);
+        if (!res.ok) throw new Error('No timing data');
+        timingData = await res.json();
+        audioCacheRef.current.set(targetSurah, timingData);
+      }
+
+      const entry = timingData?.t?.[ayahNum];
+      if (!timingData?.url || !entry) {
+        playAudio(
+          key,
+          `https://verses.quran.com/Alafasy/mp3/${pad3(targetSurah)}${pad3(ayahNum)}.mp3`
+        );
+        return;
+      }
+
+      const [fromMs, toMs, segments] = entry;
+      const audio = audioRef.current && audioRef.current.dataset?.surah === String(targetSurah)
+        ? audioRef.current
+        : new Audio(timingData.url);
+      audio.dataset.surah = String(targetSurah);
+      audioRef.current = audio;
+
+      const startSec = fromMs / 1000;
+      const beginPlayback = () => {
+        audio.currentTime = startSec;
+        audio.play().catch(() => stopAudio());
+
+        let lastPos = -1;
+        const tick = () => {
+          if (audio.paused || audio.ended) return;
+          const ms = audio.currentTime * 1000;
+          if (ms >= toMs) {
+            stopAudio();
+            return;
+          }
+          let foundPos = null;
+          for (let i = 0; i < segments.length; i++) {
+            const [pos, s, e] = segments[i];
+            if (ms >= s && ms < e) {
+              foundPos = pos;
+              break;
+            }
+          }
+          if (foundPos !== null && foundPos !== lastPos) {
+            lastPos = foundPos;
+            setActiveAudioWord({ s: targetSurah, n: ayahNum, pos: foundPos });
+          }
+          rafRef.current = requestAnimationFrame(tick);
+        };
+        rafRef.current = requestAnimationFrame(tick);
+      };
+
+      audio.onended = () => stopAudio();
+      audio.onerror = () => stopAudio();
+
+      if (audio.readyState >= 1) {
+        beginPlayback();
+      } else {
+        audio.addEventListener('loadedmetadata', beginPlayback, { once: true });
+        audio.load();
+      }
+    } catch {
+      playAudio(
+        key,
+        `https://verses.quran.com/Alafasy/mp3/${pad3(targetSurah)}${pad3(ayahNum)}.mp3`
+      );
+    }
   }
 
   const fullSearchResults = useMemo(() => {
@@ -969,10 +1060,16 @@ export default function App() {
                               : stripTashkeel(rawArabic);
                             const wKey = `${surahId}-${verse.n}-${idx}`;
                             const isInspected = inspectedWord?.key === wKey;
+                            const isSpoken =
+                              activeAudioWord?.s === surahId &&
+                              activeAudioWord?.n === verse.n &&
+                              activeAudioWord?.pos === idx + 1;
                             return (
                               <React.Fragment key={idx}>
                                 <span
-                                  className={`inline-word ${isInspected ? 'inspected' : ''}`}
+                                  className={`inline-word ${isInspected ? 'inspected' : ''} ${
+                                    isSpoken ? 'audio-active' : ''
+                                  }`}
                                   role="button"
                                   tabIndex={0}
                                   title="Click to inspect word transliteration & meaning"
@@ -1036,14 +1133,9 @@ export default function App() {
                             title={
                               playingKey === `ayah:${surahId}:${verse.n}`
                                 ? 'Stop recitation'
-                                : 'Play ayah recitation (Mishary Alafasy)'
+                                : 'Play word-synced recitation (Mishary Alafasy)'
                             }
-                            onClick={() =>
-                              playAudio(
-                                `ayah:${surahId}:${verse.n}`,
-                                `https://verses.quran.com/Alafasy/mp3/${pad3(surahId)}${pad3(verse.n)}.mp3`
-                              )
-                            }
+                            onClick={() => playSyncedAyah(surahId, verse.n)}
                           >
                             <Icon
                               d={
@@ -1095,6 +1187,10 @@ export default function App() {
                           {verse.w.map((word, idx) => {
                             const key = `${surahId}-${verse.n}-${idx}`;
                             const isActive = activeWordKey === key;
+                            const isSpoken =
+                              activeAudioWord?.s === surahId &&
+                              activeAudioWord?.n === verse.n &&
+                              activeAudioWord?.pos === idx + 1;
                             const useTajweed =
                               showTajweed && scriptType === 'uthmani' && showTashkeel && word.tj;
                             const rawArabic = word[activeScript.key] || word.a || '';
@@ -1115,7 +1211,9 @@ export default function App() {
                               <button
                                 key={key}
                                 type="button"
-                                className={`word-tile ${isActive ? 'selected' : ''}`}
+                                className={`word-tile ${isActive ? 'selected' : ''} ${
+                                  isSpoken ? 'audio-active' : ''
+                                }`}
                                 title={tooltip}
                                 onClick={() => setActiveWordKey(isActive ? null : key)}
                               >
@@ -1173,10 +1271,16 @@ export default function App() {
                             const arabicText = showTashkeel ? rawArabic : stripTashkeel(rawArabic);
                             const wKey = `${surahId}-${verse.n}-${idx}`;
                             const isInspected = inspectedWord?.key === wKey;
+                            const isSpoken =
+                              activeAudioWord?.s === surahId &&
+                              activeAudioWord?.n === verse.n &&
+                              activeAudioWord?.pos === idx + 1;
                             return (
                               <React.Fragment key={idx}>
                                 <span
-                                  className={`inline-word ${isInspected ? 'inspected' : ''}`}
+                                  className={`inline-word ${isInspected ? 'inspected' : ''} ${
+                                    isSpoken ? 'audio-active' : ''
+                                  }`}
                                   role="button"
                                   tabIndex={0}
                                   title="Click to inspect word transliteration & meaning"
