@@ -1,0 +1,138 @@
+export const SCRIPTS = {
+  uthmani: {
+    label: 'Uthmani',
+    key: 'u',
+    bismillah: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
+  },
+  indopak: {
+    label: 'IndoPak',
+    key: 'i',
+    bismillah: 'بِسۡمِ اللهِ الرَّحۡمٰنِ الرَّحِيۡمِ',
+  },
+  imlaei: {
+    label: 'Imlaei',
+    key: 'm',
+    bismillah: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+  },
+};
+
+export const ARABIC_FONTS = {
+  amiri: { label: 'Amiri', family: "'Amiri', serif" },
+  scheherazade: { label: 'Scheherazade', family: "'Scheherazade New', serif" },
+  noto: { label: 'Noto Naskh', family: "'Noto Naskh Arabic', serif" },
+  nastaliq: { label: 'Nastaliq (IndoPak)', family: "'Noto Nastaliq Urdu', 'Scheherazade New', serif" },
+};
+
+export const RECITERS = {
+  alafasy: { label: 'Alafasy', folder: 'audio' },
+  husary: { label: 'Al-Husary', folder: 'audio-husary' },
+  minshawi: { label: 'Al-Minshawi', folder: 'audio-minshawi' },
+  abdulbasit: { label: 'Abdul Basit', folder: 'audio-abdulbasit' },
+  sudais: { label: 'As-Sudais', folder: 'audio-sudais' },
+};
+
+export const ICONS = {
+  translit: ['M5 8l6 6', 'M4 14l6-6 2-3', 'M2 5h12', 'M7 2h1', 'M22 22l-5-10-5 10', 'M14 18h6'],
+  wordTrans: ['M4 19.5A2.5 2.5 0 0 1 6.5 17H20', 'M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z'],
+  fullVerse: ['M3 6h18', 'M3 12h15', 'M3 18h12'],
+  tashkeel: ['M12 3v3', 'M18.36 5.64l-2.12 2.12', 'M5.64 5.64l2.12 2.12', 'M6 15a6 6 0 0 0 12 0'],
+  jump: ['M5 12h14', 'M13 5l7 7-7 7'],
+  sun: ['M12 3v2', 'M12 19v2', 'M4.93 4.93l1.41 1.41', 'M17.66 17.66l1.41 1.41', 'M3 12h2', 'M19 12h2', 'M4.93 19.07l1.41-1.41', 'M17.66 6.34l1.41-1.41', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'],
+  moon: 'M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z',
+  palette: [
+    'M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2v-.5a2 2 0 0 1 2-2h.5a5.5 5.5 0 0 0 5.5-5.5C22 6.48 17.52 2 12 2z',
+    'M7.5 10.5h.01',
+    'M10.5 7.5h.01',
+    'M14.5 7.5h.01',
+    'M17.5 10.5h.01',
+  ],
+  script: ['M12 20h9', 'M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z'],
+  font: ['M4 7V4h16v3', 'M9 20h6', 'M12 4v16'],
+  size: ['M3 7V5h10v2', 'M8 5v14', 'M15 11V9h6v2', 'M18 9v10'],
+  tajweed: ['M12 2a10 10 0 1 0 10 10', 'M12 12l7-7', 'M12 6v6h6'],
+  connected: ['M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71', 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'],
+  wbw: ['M3 3h7v7H3z', 'M14 3h7v7h-7z', 'M3 14h7v7H3z', 'M14 14h7v7h-7z'],
+  sliders: ['M4 21v-7', 'M4 10V3', 'M12 21v-9', 'M12 8V3', 'M20 21v-5', 'M20 12V3', 'M1 14h6', 'M9 8h6', 'M17 16h6'],
+  bookmark: 'M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z',
+  copy: ['M9 9h13v13H9z', 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'],
+  share: ['M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8', 'M16 6l-4-4-4 4', 'M12 2v13'],
+  quote: [
+    'M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z',
+    'M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z',
+  ],
+  check: 'M20 6L9 17l-5-5',
+  arrowUp: ['M12 19V5', 'M5 12l7-7 7 7'],
+  close: ['M18 6L6 18', 'M6 6l12 12'],
+  play: 'M6 4l14 8-14 8z',
+  pause: ['M6 4h4v16H6z', 'M14 4h4v16h-4z'],
+  focus: ['M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z', 'M12 6v2', 'M12 16v2', 'M6 12h2', 'M16 12h2'],
+  playFrom: ['M13 19l9-7-9-7v14z', 'M2 19l9-7-9-7v14z'],
+  stop: 'M6 6h12v12H6z',
+  repeat: ['M17 1l4 4-4 4', 'M3 11V9a4 4 0 0 1 4-4h14', 'M7 23l-4-4 4-4', 'M21 13v2a4 4 0 0 1-4 4H3'],
+  volume: ['M11 5L6 9H2v6h4l5 4V5z', 'M15.54 8.46a5 5 0 0 1 0 7.07'],
+  search: ['M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'M21 21l-4.35-4.35'],
+  info: ['M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z', 'M12 16v-4', 'M12 8h.01'],
+  download: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'M7 10l5 5 5-5', 'M12 15V3'],
+  image: ['M3 3h18v18H3z', 'M8.5 8.5a1.5 1.5 0 1 0 0 .01', 'M21 15l-5-5L5 21'],
+  dice: ['M4 4h16v16H4z', 'M9 9h.01', 'M15 9h.01', 'M9 15h.01', 'M15 15h.01'],
+  help: ['M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z', 'M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3', 'M12 17h.01'],
+  columns: ['M3 3h18v18H3z', 'M12 3v18'],
+  eye: ['M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
+  menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
+  prev: 'M15 18l-6-6 6-6',
+  next: 'M9 18l6-6-6-6',
+};
+
+export const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+export const SAJDAH_AYAHS = new Set([
+  '7:206', '13:15', '16:50', '17:109', '19:58', '22:18', '22:77',
+  '25:60', '27:26', '32:15', '38:24', '41:38', '53:62', '84:21', '96:19',
+]);
+
+export const QUICK_JUMPS = [
+  { label: 'Al-Fatihah 1:1', s: 1, n: 1 },
+  { label: 'Ayat al-Kursi 2:255', s: 2, n: 255 },
+  { label: 'Al-Kahf 18', s: 18, n: 1 },
+  { label: 'Yasin 36', s: 36, n: 1 },
+  { label: 'Ar-Rahman 55', s: 55, n: 1 },
+  { label: 'Al-Mulk 67', s: 67, n: 1 },
+];
+
+export const TOPICS = [
+  { label: 'Patience', query: 'patient' },
+  { label: 'Gratitude', query: 'grateful' },
+  { label: 'Mercy', query: 'merciful' },
+  { label: 'Forgiveness', query: 'forgiving' },
+  { label: 'Prayer', query: 'prayer' },
+  { label: 'Charity', query: 'spend' },
+  { label: 'Knowledge', query: 'knowledge' },
+  { label: 'Trust (Tawakkul)', query: 'rely upon Allah' },
+];
+
+export const QURAN_DUAS = [
+  { label: 'Good in both worlds (2:201)', s: 2, n: 201 },
+  { label: 'Do not burden us (2:286)', s: 2, n: 286 },
+  { label: 'Steadfast hearts (3:8)', s: 3, n: 8 },
+  { label: 'Forgive our sins (3:193)', s: 3, n: 193 },
+  { label: "Adam's repentance (7:23)", s: 7, n: 23 },
+  { label: 'Establish prayer (14:40)', s: 14, n: 40 },
+  { label: 'Increase knowledge (20:114)', s: 20, n: 114 },
+  { label: "Yunus's du'a (21:87)", s: 21, n: 87 },
+  { label: 'Comfort of our eyes (25:74)', s: 25, n: 74 },
+  { label: 'Forgive believers (59:10)', s: 59, n: 10 },
+];
+
+export const SUNNAH_SURAHS = [
+  { label: 'Al-Kahf (18)', s: 18, n: 1 },
+  { label: 'Al-Mulk (67)', s: 67, n: 1 },
+  { label: 'Al-Ikhlas (112)', s: 112, n: 1 },
+  { label: 'Al-Falaq (113)', s: 113, n: 1 },
+  { label: 'An-Nas (114)', s: 114, n: 1 },
+];
+
+export const CURATED_DAILY = [
+  [1, 5], [2, 152], [2, 186], [2, 255], [2, 286], [3, 139],
+  [13, 28], [14, 7], [16, 97], [24, 35], [29, 69], [39, 53],
+  [40, 60], [49, 13], [55, 13], [65, 3], [93, 5], [94, 5], [103, 1], [112, 1],
+];

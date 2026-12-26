@@ -1,207 +1,22 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { getRecitationTranslit, renderTajweedHtml, TAJWEED_LEGEND } from './tajweed';
-
-const FONT_SIZES = {
-  sm: { arabic: '1.7rem', translit: '0.78rem', trans: '0.74rem' },
-  md: { arabic: '2.2rem', translit: '0.88rem', trans: '0.82rem' },
-  lg: { arabic: '2.8rem', translit: '0.98rem', trans: '0.9rem' },
-};
-
-const SCRIPTS = {
-  uthmani: {
-    label: 'Uthmani',
-    key: 'u',
-    bismillah: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
-  },
-  indopak: {
-    label: 'IndoPak',
-    key: 'i',
-    bismillah: 'بِسۡمِ اللهِ الرَّحۡمٰنِ الرَّحِيۡمِ',
-  },
-  imlaei: {
-    label: 'Imlaei',
-    key: 'm',
-    bismillah: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-  },
-};
-
-const ARABIC_FONTS = {
-  amiri: { label: 'Amiri', family: "'Amiri', serif" },
-  scheherazade: { label: 'Scheherazade', family: "'Scheherazade New', serif" },
-  noto: { label: 'Noto Naskh', family: "'Noto Naskh Arabic', serif" },
-  nastaliq: { label: 'Nastaliq (IndoPak)', family: "'Noto Nastaliq Urdu', 'Scheherazade New', serif" },
-};
-
-function stripTashkeel(text) {
-  return String(text || '')
-    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED]/g, '')
-    .replace(/\u0671/g, '\u0627');
-}
-
-const Icon = ({ d, size = 15 }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    {Array.isArray(d) ? d.map((p, i) => <path key={i} d={p} />) : <path d={d} />}
-  </svg>
-);
-
-const ICONS = {
-  translit: ['M5 8l6 6', 'M4 14l6-6 2-3', 'M2 5h12', 'M7 2h1', 'M22 22l-5-10-5 10', 'M14 18h6'],
-  wordTrans: ['M4 19.5A2.5 2.5 0 0 1 6.5 17H20', 'M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z'],
-  fullVerse: ['M3 6h18', 'M3 12h15', 'M3 18h12'],
-  tashkeel: ['M12 3v3', 'M18.36 5.64l-2.12 2.12', 'M5.64 5.64l2.12 2.12', 'M6 15a6 6 0 0 0 12 0'],
-  jump: ['M5 12h14', 'M13 5l7 7-7 7'],
-  sun: ['M12 3v2', 'M12 19v2', 'M4.93 4.93l1.41 1.41', 'M17.66 17.66l1.41 1.41', 'M3 12h2', 'M19 12h2', 'M4.93 19.07l1.41-1.41', 'M17.66 6.34l1.41-1.41', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'],
-  moon: 'M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z',
-  palette: [
-    'M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2v-.5a2 2 0 0 1 2-2h.5a5.5 5.5 0 0 0 5.5-5.5C22 6.48 17.52 2 12 2z',
-    'M7.5 10.5h.01',
-    'M10.5 7.5h.01',
-    'M14.5 7.5h.01',
-    'M17.5 10.5h.01',
-  ],
-  script: ['M12 20h9', 'M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z'],
-  font: ['M4 7V4h16v3', 'M9 20h6', 'M12 4v16'],
-  size: ['M3 7V5h10v2', 'M8 5v14', 'M15 11V9h6v2', 'M18 9v10'],
-  tajweed: ['M12 2a10 10 0 1 0 10 10', 'M12 12l7-7', 'M12 6v6h6'],
-  connected: ['M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71', 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'],
-  wbw: ['M3 3h7v7H3z', 'M14 3h7v7h-7z', 'M3 14h7v7H3z', 'M14 14h7v7h-7z'],
-  sliders: ['M4 21v-7', 'M4 10V3', 'M12 21v-9', 'M12 8V3', 'M20 21v-5', 'M20 12V3', 'M1 14h6', 'M9 8h6', 'M17 16h6'],
-  bookmark: 'M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z',
-  copy: ['M9 9h13v13H9z', 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'],
-  quote: [
-    'M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z',
-    'M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z',
-  ],
-  check: 'M20 6L9 17l-5-5',
-  arrowUp: ['M12 19V5', 'M5 12l7-7 7 7'],
-  close: ['M18 6L6 18', 'M6 6l12 12'],
-  play: 'M6 4l14 8-14 8z',
-  pause: ['M6 4h4v16H6z', 'M14 4h4v16h-4z'],
-  focus: ['M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z', 'M12 6v2', 'M12 16v2', 'M6 12h2', 'M16 12h2'],
-  playFrom: ['M13 19l9-7-9-7v14z', 'M2 19l9-7-9-7v14z'],
-  stop: 'M6 6h12v12H6z',
-  repeat: ['M17 1l4 4-4 4', 'M3 11V9a4 4 0 0 1 4-4h14', 'M7 23l-4-4 4-4', 'M21 13v2a4 4 0 0 1-4 4H3'],
-  volume: ['M11 5L6 9H2v6h4l5 4V5z', 'M15.54 8.46a5 5 0 0 1 0 7.07'],
-  search: ['M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'M21 21l-4.35-4.35'],
-  info: ['M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z', 'M12 16v-4', 'M12 8h.01'],
-  download: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'M7 10l5 5 5-5', 'M12 15V3'],
-  image: ['M3 3h18v18H3z', 'M8.5 8.5a1.5 1.5 0 1 0 0 .01', 'M21 15l-5-5L5 21'],
-  dice: ['M4 4h16v16H4z', 'M9 9h.01', 'M15 9h.01', 'M9 15h.01', 'M15 15h.01'],
-  help: ['M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z', 'M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3', 'M12 17h.01'],
-  columns: ['M3 3h18v18H3z', 'M12 3v18'],
-  eye: ['M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
-  menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
-  prev: 'M15 18l-6-6 6-6',
-  next: 'M9 18l6-6-6-6',
-};
-
-const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-const SAJDAH_AYAHS = new Set([
-  '7:206',
-  '13:15',
-  '16:50',
-  '17:109',
-  '19:58',
-  '22:18',
-  '22:77',
-  '25:60',
-  '27:26',
-  '32:15',
-  '38:24',
-  '41:38',
-  '53:62',
-  '84:21',
-  '96:19',
-]);
-
-const QUICK_JUMPS = [
-  { label: 'Al-Fatihah 1:1', s: 1, n: 1 },
-  { label: 'Ayat al-Kursi 2:255', s: 2, n: 255 },
-  { label: 'Al-Kahf 18', s: 18, n: 1 },
-  { label: 'Yasin 36', s: 36, n: 1 },
-  { label: 'Ar-Rahman 55', s: 55, n: 1 },
-  { label: 'Al-Mulk 67', s: 67, n: 1 },
-];
-
-const TOPICS = [
-  { label: 'Patience', query: 'patient' },
-  { label: 'Gratitude', query: 'grateful' },
-  { label: 'Mercy', query: 'merciful' },
-  { label: 'Forgiveness', query: 'forgiving' },
-  { label: 'Prayer', query: 'prayer' },
-  { label: 'Charity', query: 'spend' },
-  { label: 'Knowledge', query: 'knowledge' },
-  { label: 'Trust (Tawakkul)', query: 'rely upon Allah' },
-];
-
-const QURAN_DUAS = [
-  { label: 'Good in both worlds (2:201)', s: 2, n: 201 },
-  { label: 'Do not burden us (2:286)', s: 2, n: 286 },
-  { label: 'Steadfast hearts (3:8)', s: 3, n: 8 },
-  { label: 'Forgive our sins (3:193)', s: 3, n: 193 },
-  { label: "Adam's repentance (7:23)", s: 7, n: 23 },
-  { label: 'Establish prayer (14:40)', s: 14, n: 40 },
-  { label: 'Increase knowledge (20:114)', s: 20, n: 114 },
-  { label: "Yunus's du'a (21:87)", s: 21, n: 87 },
-  { label: 'Comfort of our eyes (25:74)', s: 25, n: 74 },
-  { label: 'Forgive believers (59:10)', s: 59, n: 10 },
-];
-
-const SUNNAH_SURAHS = [
-  { label: 'Al-Kahf (18)', s: 18, n: 1 },
-  { label: 'Al-Mulk (67)', s: 67, n: 1 },
-  { label: 'Al-Ikhlas (112)', s: 112, n: 1 },
-  { label: 'Al-Falaq (113)', s: 113, n: 1 },
-  { label: 'An-Nas (114)', s: 114, n: 1 },
-];
-
-const RECITERS = {
-  alafasy: { label: 'Alafasy', folder: 'audio' },
-  husary: { label: 'Al-Husary', folder: 'audio-husary' },
-  minshawi: { label: 'Al-Minshawi', folder: 'audio-minshawi' },
-  abdulbasit: { label: 'Abdul Basit', folder: 'audio-abdulbasit' },
-  sudais: { label: 'As-Sudais', folder: 'audio-sudais' },
-};
-
-const CURATED_DAILY = [
-  [1, 5],
-  [2, 152],
-  [2, 186],
-  [2, 255],
-  [2, 286],
-  [3, 139],
-  [13, 28],
-  [14, 7],
-  [16, 97],
-  [24, 35],
-  [29, 69],
-  [39, 53],
-  [55, 13],
-  [65, 3],
-  [94, 5],
-  [103, 1],
-];
-
-function pad3(n) {
-  return String(n).padStart(3, '0');
-}
-
-function toArabicNum(n) {
-  return String(n)
-    .split('')
-    .map((d) => ARABIC_DIGITS[Number(d)] ?? d)
-    .join('');
-}
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getRecitationTranslit, renderTajweedHtml } from './tajweed';
+import {
+  ARABIC_FONTS,
+  CURATED_DAILY,
+  ICONS,
+  RECITERS,
+  SAJDAH_AYAHS,
+  SCRIPTS,
+} from './constants';
+import { pad3, resolveTafsirText, stripTashkeel, toArabicDigits } from './utils/arabic';
+import { downloadAyahCard } from './utils/shareCard';
+import { Icon } from './components/Icon';
+import { VerseCard } from './components/VerseCard';
+import { OptionsPanel } from './components/OptionsPanel';
+import { Sidebar } from './components/Sidebar';
+import { SearchModal } from './components/SearchModal';
+import { HelpModal } from './components/HelpModal';
+import { MiniPlayer } from './components/MiniPlayer';
 
 function getInitialRoute() {
   const hash = window.location.hash.replace(/^#/, '');
@@ -250,7 +65,7 @@ export default function App() {
   );
   const [optionsOpen, setOptionsOpen] = useState(() => localStorage.getItem('quran_opts') === '1');
   const [bookmarksOpen, setBookmarksOpen] = useState(false);
-  const [ayahJump, setAyahJump] = useState('');
+  const [openShareAyah, setOpenShareAyah] = useState(null);
 
   const [showTranslit, setShowTranslit] = useState(true);
   const [showWordTrans, setShowWordTrans] = useState(true);
@@ -562,6 +377,11 @@ export default function App() {
         setSurahId((id) => (id > 1 ? id - 1 : id));
       } else if (e.key === 'ArrowRight') {
         setSurahId((id) => (id < 114 ? id + 1 : id));
+      } else if (e.key === ' ' && playingKey) {
+        if (tag !== 'BUTTON' && tag !== 'A') {
+          e.preventDefault();
+          togglePauseAudio();
+        }
       } else if (e.key === '/') {
         e.preventDefault();
         setSidebarOpen(true);
@@ -577,13 +397,34 @@ export default function App() {
       } else if (e.key === 'Escape') {
         setHelpOpen(false);
         setSearchOpen(false);
+        setBookmarksOpen(false);
+        setOpenShareAyah(null);
         setInspectedWord(null);
         if (window.innerWidth <= 900) setSidebarOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [searchIndex]);
+  }, [searchIndex, playingKey]);
+
+  useEffect(() => {
+    const onDocClick = (e) => {
+      if (!e.target?.closest?.('[data-popover="bookmarks"]')) {
+        setBookmarksOpen(false);
+      }
+      if (!e.target?.closest?.('[data-popover="share"]')) {
+        setOpenShareAyah(null);
+      }
+      if (
+        !e.target?.closest?.('.word-lookup-bar') &&
+        !e.target?.closest?.('.inline-word')
+      ) {
+        setInspectedWord(null);
+      }
+    };
+    document.addEventListener('click', onDocClick);
+    return () => document.removeEventListener('click', onDocClick);
+  }, []);
 
   useEffect(() => {
     fetch('./data/chapters.json')
@@ -633,7 +474,6 @@ export default function App() {
     }
     const targetAyah = pendingAyahRef.current;
     pendingAyahRef.current = null;
-    setAyahJump(targetAyah ? String(targetAyah) : '');
 
     const cached = surahCacheRef.current.get(surahId);
     if (cached) {
@@ -787,82 +627,13 @@ export default function App() {
     });
   }
 
-  function handleDownloadAyahCard(verse) {
-    const arabicLine = verse.w
-      .map((w) => {
-        const raw = w[activeScript.key] || w.a || '';
-        return showTashkeel ? raw : stripTashkeel(raw);
-      })
-      .join(' ');
-    const trText = verse.tr || '';
-    const chName = chapterMap.get(surahId)?.name || `Surah ${surahId}`;
-
-    const canvas = document.createElement('canvas');
-    canvas.width = 1200;
-    canvas.height = 675;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    ctx.fillStyle = '#111315';
-    ctx.fillRect(0, 0, 1200, 675);
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(28, 28, 1144, 619);
-
-    ctx.fillStyle = '#f59e0b';
-    ctx.font = '600 22px "IBM Plex Sans", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`QUR'AN · ${chName.toUpperCase()} ${surahId}:${verse.n}`, 600, 86);
-
-    const wrapLines = (text, maxWidth, font) => {
-      ctx.font = font;
-      const words = text.split(' ');
-      const lines = [];
-      let cur = '';
-      for (const word of words) {
-        const test = cur ? `${cur} ${word}` : word;
-        if (ctx.measureText(test).width > maxWidth && cur) {
-          lines.push(cur);
-          cur = word;
-        } else {
-          cur = test;
-        }
-      }
-      if (cur) lines.push(cur);
-      return lines;
-    };
-
-    const arFont = '700 44px "Scheherazade New", "Amiri", serif';
-    const arLines = wrapLines(arabicLine, 1020, arFont).slice(0, 4);
-    ctx.fillStyle = '#f3f4f6';
-    ctx.font = arFont;
-    ctx.direction = 'rtl';
-    let y = 175;
-    for (const line of arLines) {
-      ctx.fillText(line, 600, y);
-      y += 68;
-    }
-
-    ctx.direction = 'ltr';
-    const enFont = '400 26px "Newsreader", Georgia, serif';
-    const enLines = wrapLines(trText, 980, enFont).slice(0, 4);
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = enFont;
-    y += 28;
-    for (const line of enLines) {
-      ctx.fillText(line, 600, y);
-      y += 38;
-    }
-
-    ctx.fillStyle = '#6b7280';
-    ctx.font = '500 18px "IBM Plex Sans", sans-serif';
-    ctx.fillText('mushaf.ca', 600, 616);
-
-    const link = document.createElement('a');
-    link.download = `mushaf-${surahId}-${verse.n}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-  }
+  const handleDownloadAyahCard = useCallback(
+    (verse) => {
+      const chName = chapterMap.get(surahId)?.name || `Surah ${surahId}`;
+      downloadAyahCard({ verse, surahId, chName, activeScript, showTashkeel });
+    },
+    [chapterMap, surahId, activeScript, showTashkeel]
+  );
 
   function handleRandomAyah() {
     if (searchIndex && searchIndex.length > 0) {
@@ -992,11 +763,29 @@ export default function App() {
     });
   }
 
-  function formatSec(sec) {
-    const s = Math.max(0, Math.floor(sec || 0));
-    const m = Math.floor(s / 60);
-    const rem = s % 60;
-    return `${m}:${String(rem).padStart(2, '0')}`;
+  function handleResetDefaults() {
+    setTheme('dark');
+    setWordByWord(false);
+    setShowVerseTrans(true);
+    setShowTashkeel(true);
+    setShowTajweed(true);
+    setShowTranslit(true);
+    setConnectedTranslit(true);
+    setShowWordTrans(true);
+    setPageMode(false);
+    setSplitView(false);
+    setFocusMode(false);
+    setScriptType('uthmani');
+    setArabicFont('scheherazade');
+    setArabicRem(2.8);
+    setArabicLineHeight(2.1);
+    setTranslationSource('saheeh');
+    setTafsirSource('169');
+    setReciter('alafasy');
+    setPlaybackRate(1);
+    setLoopAyah(false);
+    setAutoAdvance(false);
+    setSleepMode('off');
   }
 
   function playAudio(key, url) {
@@ -1376,24 +1165,6 @@ export default function App() {
     }
   }
 
-  function resolveTafsirText(map, ayahNum, source) {
-    const keys = Object.keys(map || {});
-    if (keys.length === 0) return null;
-    if (map[ayahNum]) return map[ayahNum];
-    const nums = keys
-      .map(Number)
-      .filter((n) => !Number.isNaN(n))
-      .sort((a, b) => a - b);
-    if (nums.length === 0) return 'No tafsīr entry found for this surah.';
-    const match =
-      source === '817'
-        ? nums.find((n) => n >= ayahNum) ?? nums[nums.length - 1]
-        : [...nums].reverse().find((n) => n <= ayahNum) ?? nums[0];
-    return map[match]
-      ? `(Grouped commentary — ayah ${match})\n\n${map[match]}`
-      : 'No tafsīr entry found for this ayah.';
-  }
-
   async function handleToggleTafsir(ayahNum) {
     if (openTafsirAyah === ayahNum) {
       setOpenTafsirAyah(null);
@@ -1426,17 +1197,17 @@ export default function App() {
     }
   }
 
-  function handleJumpToAyah(e) {
-    e.preventDefault();
-    const num = Number(ayahJump);
-    if (!Number.isInteger(num) || num < 1 || num > verses.length) return;
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        const el = document.getElementById(`ayah-${surahId}-${num}`);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 40);
-    });
-  }
+  const handleToggleTafsirCb = useCallback((ayahNum) => {
+    if (ayahNum === null) {
+      setOpenTafsirAyah(null);
+      return;
+    }
+    handleToggleTafsir(ayahNum);
+  }, [surahId, openTafsirAyah]);
+
+  const handleToggleShare = useCallback((ayahNum) => {
+    setOpenShareAyah((prev) => (prev === ayahNum ? null : ayahNum));
+  }, []);
 
   return (
     <div
@@ -1447,181 +1218,25 @@ export default function App() {
       <div className="reading-progress-track" aria-hidden="true">
         <div className="reading-progress-bar" style={{ width: `${scrollProgress}%` }} />
       </div>
-      {sidebarOpen && (
-        <div
-          className="sidebar-backdrop"
-          onClick={() => setSidebarOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-
-      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Surah navigation">
-        <div className="sidebar-top">
-          <div className="sidebar-brand">
-            <span className="sidebar-arabic" lang="ar" dir="rtl">
-              الْقُرْآنُ الْكَرِيمُ
-            </span>
-            <span className="sidebar-sub">
-              114 Surahs · 30 Juz · 604 Pages · {readSurahs.size}/114 read
-            </span>
-          </div>
-          <div className="sidebar-tabs sidebar-tabs-3" role="tablist" aria-label="Navigation mode">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={navMode === 'surahs'}
-              className={`sidebar-tab ${navMode === 'surahs' ? 'active' : ''}`}
-              title="Browse by Surah (1–114)"
-              onClick={() => setNavMode('surahs')}
-            >
-              Surahs
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={navMode === 'juz'}
-              className={`sidebar-tab ${navMode === 'juz' ? 'active' : ''}`}
-              title="Browse by Juz tree (1–30) with surah ayah ranges"
-              onClick={() => setNavMode('juz')}
-            >
-              Juz (30)
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={navMode === 'pages'}
-              className={`sidebar-tab ${navMode === 'pages' ? 'active' : ''}`}
-              title="Browse by Madani Mushaf Page (1–604)"
-              onClick={() => setNavMode('pages')}
-            >
-              Pages
-            </button>
-          </div>
-          <input
-            ref={searchInputRef}
-            type="search"
-            className="search-input"
-            placeholder={
-              navMode === 'pages'
-                ? 'Filter page # (1–604) or surah...'
-                : navMode === 'juz'
-                  ? 'Filter Juz or surah name...'
-                  : 'Search surah (name, #, meaning)...'
-            }
-            title="Filter surahs or Juz by number, name, or meaning"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Search surahs or Juz"
-          />
-        </div>
-
-        <nav className="surah-list">
-          {navMode === 'surahs'
-            ? filteredChapters.map((ch) => (
-                <button
-                  key={ch.id}
-                  type="button"
-                  className={`surah-item ${ch.id === surahId ? 'active' : ''}`}
-                  title={`Open Surah ${ch.id}: ${ch.name} (${ch.meaning}) — ${ch.versesCount} ayat`}
-                  onClick={() => handleSelectSurah(ch.id)}
-                >
-                  <span className="surah-num">{ch.id}</span>
-                  <span className="surah-meta">
-                    <span className="surah-en">
-                      {ch.name}
-                      {readSurahs.has(ch.id) && <span className="read-check" title="Marked read">✓</span>}
-                    </span>
-                    <span className="surah-meaning">
-                      {ch.meaning} · {ch.versesCount} ayat
-                    </span>
-                  </span>
-                  <span className="surah-ar" lang="ar" dir="rtl">
-                    {ch.arabic}
-                  </span>
-                </button>
-              ))
-            : filteredJuzs.map((j) => {
-                const isOpen = Boolean(search.trim()) || expandedJuz.has(j.id);
-                const firstCh = chapterMap.get(j.ranges[0]?.s);
-                const lastRange = j.ranges[j.ranges.length - 1];
-                const lastCh = chapterMap.get(lastRange?.s);
-                const summary =
-                  firstCh && lastCh
-                    ? firstCh.id === lastCh.id
-                      ? `${firstCh.name} ${j.ranges[0].from}–${lastRange.to}`
-                      : `${firstCh.name} → ${lastCh.name}`
-                    : '';
-                return (
-                  <div key={j.id} className="juz-group">
-                    <button
-                      type="button"
-                      className={`juz-header ${isOpen ? 'open' : ''}`}
-                      title={`Expand/collapse Juz ${j.id}`}
-                      onClick={() => toggleJuzExpand(j.id)}
-                    >
-                      <span className="juz-chevron">{isOpen ? '▾' : '▸'}</span>
-                      <span className="surah-num">{j.id}</span>
-                      <span className="surah-meta">
-                        <span className="surah-en">Juz {j.id}</span>
-                        <span className="surah-meaning">{summary}</span>
-                      </span>
-                    </button>
-                    {isOpen && (
-                      <div className="juz-children">
-                        {j.ranges.map((r) => {
-                          const ch = chapterMap.get(r.s);
-                          if (!ch) return null;
-                          const isCurrent = ch.id === surahId;
-                          return (
-                            <button
-                              key={`${j.id}-${r.s}-${r.from}`}
-                              type="button"
-                              className={`juz-child ${isCurrent ? 'active' : ''}`}
-                              title={`Jump to ${ch.name} (${r.s}:${r.from}–${r.to})`}
-                              onClick={() => handleSelectSurah(r.s, r.from)}
-                            >
-                              <span className="juz-child-name">
-                                {r.s}. {ch.name}
-                              </span>
-                              <span className="juz-child-range">
-                                {r.from}–{r.to}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-          {navMode === 'pages' &&
-            filteredPages.map((p) => {
-              const firstRange = p.ranges[0];
-              const summary = p.ranges
-                .map((r) => {
-                  const ch = chapterMap.get(r.s);
-                  return ch ? `${ch.name} ${r.from}–${r.to}` : `${r.s}:${r.from}–${r.to}`;
-                })
-                .join(' · ');
-              const isActive = p.ranges.some((r) => r.s === surahId);
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  className={`surah-item ${isActive ? 'active' : ''}`}
-                  title={`Jump to Mushaf Page ${p.id}: ${summary}`}
-                  onClick={() => firstRange && handleSelectSurah(firstRange.s, firstRange.from, p.id)}
-                >
-                  <span className="surah-num">{p.id}</span>
-                  <span className="surah-meta">
-                    <span className="surah-en">Page {p.id}</span>
-                    <span className="surah-meaning">{summary}</span>
-                  </span>
-                </button>
-              );
-            })}
-        </nav>
-      </aside>
+      <Sidebar
+        sidebarOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        readCount={readSurahs.size}
+        navMode={navMode}
+        onChangeNavMode={setNavMode}
+        searchInputRef={searchInputRef}
+        search={search}
+        onChangeSearch={setSearch}
+        filteredChapters={filteredChapters}
+        filteredJuzs={filteredJuzs}
+        filteredPages={filteredPages}
+        chapterMap={chapterMap}
+        surahId={surahId}
+        readSurahs={readSurahs}
+        expandedJuz={expandedJuz}
+        onToggleJuzExpand={toggleJuzExpand}
+        onSelectSurah={handleSelectSurah}
+      />
 
       <div className="main-area">
         <div className="container">
@@ -1664,12 +1279,15 @@ export default function App() {
                 <Icon d={ICONS.help} size={14} />
               </button>
               {bookmarks.length > 0 && (
-                <div className="bookmarks-dropdown-wrap">
+                <div className="bookmarks-dropdown-wrap" data-popover="bookmarks">
                   <button
                     type="button"
                     className={`toggle-btn bookmark-resume ${bookmarksOpen ? 'active' : ''}`}
                     title="View saved ayah bookmarks"
-                    onClick={() => setBookmarksOpen((o) => !o)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setBookmarksOpen((o) => !o);
+                    }}
                   >
                     <Icon d={ICONS.bookmark} size={14} />
                     <span>Bookmarks ({bookmarks.length})</span>
@@ -1707,25 +1325,6 @@ export default function App() {
             </div>
 
             <div className="nav-arrows">
-              {verses.length > 10 && (
-                <form className="jump-form" onSubmit={handleJumpToAyah}>
-                  <input
-                    type="number"
-                    min={1}
-                    max={verses.length}
-                    className="jump-input"
-                    placeholder={`1–${verses.length}`}
-                    title={`Enter an ayah number (1–${verses.length}) to jump to`}
-                    value={ayahJump}
-                    onChange={(e) => setAyahJump(e.target.value)}
-                    aria-label={`Jump to ayah 1 to ${verses.length}`}
-                  />
-                  <button type="submit" className="pill-btn" title="Scroll directly to the entered ayah">
-                    <Icon d={ICONS.jump} size={14} />
-                    <span>Go</span>
-                  </button>
-                </form>
-              )}
               <label className="theme-select-pill" title="Choose color theme (Dark, Sepia, or Light)">
                 <Icon d={ICONS.palette} size={14} />
                 <select
@@ -1762,340 +1361,66 @@ export default function App() {
             </div>
           </div>
 
-          {optionsOpen && (
-            <section className="toolbar options-panel" aria-label="Display controls">
-              <div className="options-section">
-                <span className="options-heading">Reading &amp; Study</span>
-                <div className="toolbar-group">
-                  <button
-                    type="button"
-                    className={`toggle-btn ${wordByWord ? 'active' : ''}`}
-                    title="Toggle between word-by-word cards and continuous Arabic reading text"
-                    onClick={() => setWordByWord((w) => !w)}
-                  >
-                    <Icon d={ICONS.wbw} />
-                    <span>Word-by-Word</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`toggle-btn ${showVerseTrans ? 'active' : ''}`}
-                    title="Show or hide full-verse Saheeh International translation"
-                    onClick={() => setShowVerseTrans((v) => !v)}
-                  >
-                    <Icon d={ICONS.fullVerse} />
-                    <span>Full Verse</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`toggle-btn ${showTashkeel ? 'active' : ''}`}
-                    title="Toggle Arabic vowel marks and diacritics (tashkeel)"
-                    onClick={() => setShowTashkeel((t) => !t)}
-                  >
-                    <Icon d={ICONS.tashkeel} />
-                    <span>Tashkeel</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`toggle-btn ${showTajweed ? 'active' : ''}`}
-                    title="Color-code Tajweed rules (Idgham, Ghunnah, Ikhfa, Qalqalah, Madd, Silent letters) on Uthmani script"
-                    onClick={() => {
-                      setShowTajweed((t) => {
-                        const next = !t;
-                        if (next && scriptType !== 'uthmani') setScriptType('uthmani');
-                        if (next && !showTashkeel) setShowTashkeel(true);
-                        return next;
-                      });
-                    }}
-                  >
-                    <Icon d={ICONS.tajweed} />
-                    <span>Tajweed</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`toggle-btn ${showTranslit ? 'active' : ''}`}
-                    title="Show or hide transliteration (under each word in Word-by-Word mode, or full line in Continuous mode)"
-                    onClick={() => setShowTranslit((v) => !v)}
-                  >
-                    <Icon d={ICONS.translit} />
-                    <span>Transliteration</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`toggle-btn ${connectedTranslit ? 'active' : ''}`}
-                    title="Adjust transliteration for connected recitation (Idgham/Iqlab across words + Waqf pause at ayah end)"
-                    onClick={() => setConnectedTranslit((c) => !c)}
-                  >
-                    <Icon d={ICONS.connected} />
-                    <span>Connected</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`toggle-btn ${pageMode ? 'active' : ''}`}
-                    title="Show one Madani Mushaf page (1–604) at a time with Prev/Next page buttons"
-                    onClick={() => setPageMode((p) => !p)}
-                  >
-                    <span>Page Mode</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`toggle-btn ${splitView ? 'active' : ''}`}
-                    title="Side-by-side 2-column layout on desktop (Arabic right, Translation left)"
-                    onClick={() => setSplitView((s) => !s)}
-                  >
-                    <Icon d={ICONS.columns} size={14} />
-                    <span>Split View</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`toggle-btn ${focusMode ? 'active' : ''}`}
-                    title="Dim inactive ayat for distraction-free focus (f)"
-                    onClick={() => setFocusMode((f) => !f)}
-                  >
-                    <Icon d={ICONS.eye} size={14} />
-                    <span>Focus</span>
-                  </button>
-                </div>
-              </div>
-
-              {wordByWord && (
-                <div className="options-section">
-                  <span className="options-heading">Word Card Layers</span>
-                  <div className="toolbar-group">
-                    <button
-                      type="button"
-                      className={`toggle-btn ${showWordTrans ? 'active' : ''}`}
-                      title="Show or hide word-by-word English meaning"
-                      onClick={() => setShowWordTrans((v) => !v)}
-                    >
-                      <Icon d={ICONS.wordTrans} />
-                      <span>Word Meaning</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              <div className="options-section">
-                <span className="options-heading">Mushaf Typography</span>
-                <div className="toolbar-group">
-                  <label className="select-wrap" title="Choose Arabic orthography / mushaf script">
-                    <Icon d={ICONS.script} size={14} />
-                    <span className="toolbar-label">Script</span>
-                    <select
-                      className="mushaf-select"
-                      title="Choose Arabic script: Uthmani (Madani), IndoPak (15/16-line), or Imlaei"
-                      value={scriptType}
-                      onChange={(e) => {
-                        const next = e.target.value;
-                        setScriptType(next);
-                        if (next === 'indopak') setArabicFont('nastaliq');
-                        else if (arabicFont === 'nastaliq') setArabicFont('scheherazade');
-                      }}
-                      aria-label="Arabic script"
-                    >
-                      {Object.entries(SCRIPTS).map(([id, cfg]) => (
-                        <option key={id} value={id}>
-                          {cfg.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="select-wrap" title="Choose Arabic typeface">
-                    <Icon d={ICONS.font} size={14} />
-                    <span className="toolbar-label">Font</span>
-                    <select
-                      className="mushaf-select"
-                      title="Choose Arabic font family (Amiri, Scheherazade New, or Noto Naskh)"
-                      value={arabicFont}
-                      onChange={(e) => setArabicFont(e.target.value)}
-                      aria-label="Arabic font family"
-                    >
-                      {Object.entries(ARABIC_FONTS).map(([id, cfg]) => (
-                        <option key={id} value={id}>
-                          {cfg.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="select-wrap" title="Adjust Arabic font size">
-                    <Icon d={ICONS.size} size={14} />
-                    <span className="toolbar-label">Size ({arabicRem}rem)</span>
-                    <input
-                      type="range"
-                      min="1.5"
-                      max="3.6"
-                      step="0.1"
-                      className="range-slider"
-                      value={arabicRem}
-                      onChange={(e) => setArabicRem(Number(e.target.value))}
-                      aria-label="Arabic font size"
-                    />
-                  </label>
-
-                  <label className="select-wrap" title="Adjust Arabic line spacing">
-                    <span className="toolbar-label">Spacing ({arabicLineHeight})</span>
-                    <input
-                      type="range"
-                      min="1.6"
-                      max="2.8"
-                      step="0.1"
-                      className="range-slider"
-                      value={arabicLineHeight}
-                      onChange={(e) => setArabicLineHeight(Number(e.target.value))}
-                      aria-label="Arabic line spacing"
-                    />
-                  </label>
-                </div>
-
-                {showTajweed && scriptType === 'uthmani' && showTashkeel && (
-                  <div className="tajweed-legend" aria-label="Tajweed color legend">
-                    {TAJWEED_LEGEND.map((item) => (
-                      <span key={item.cls} className="legend-item">
-                        <span className={`legend-dot ${item.cls}`} />
-                        <span>{item.label}</span>
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="options-section">
-                <span className="options-heading">Translation &amp; Tafsīr</span>
-                <div className="toolbar-group">
-                  <label className="select-wrap" title="Choose English translation">
-                    <Icon d={ICONS.fullVerse} size={14} />
-                    <span className="toolbar-label">Translation</span>
-                    <select
-                      className="mushaf-select"
-                      title="Choose English translation: Saheeh International, M.A.S. Abdel Haleem, or Both"
-                      value={translationSource}
-                      onChange={(e) => setTranslationSource(e.target.value)}
-                      aria-label="English translation"
-                    >
-                      <option value="saheeh">Saheeh Intl</option>
-                      <option value="haleem">Abdel Haleem</option>
-                      <option value="both">Both</option>
-                    </select>
-                  </label>
-
-                  <label className="select-wrap" title="Choose Tafsīr commentary source">
-                    <span className="toolbar-label">Tafsīr</span>
-                    <select
-                      className="mushaf-select"
-                      value={tafsirSource}
-                      onChange={(e) => setTafsirSource(e.target.value)}
-                      aria-label="Tafsīr source"
-                    >
-                      <option value="169">Ibn Kathīr</option>
-                      <option value="817">Tazkirul Quran</option>
-                    </select>
-                  </label>
-                </div>
-              </div>
-
-              <div className="options-section">
-                <span className="options-heading">Audio &amp; Memorization (Hifz)</span>
-                <div className="options-stack">
-                  <div className="options-subrow">
-                    <span className="options-sublabel">Voice</span>
-                    <label className="select-wrap" title="Choose Qur'an reciter">
-                      <Icon d={ICONS.volume} size={14} />
-                      <span className="toolbar-label">Reciter</span>
-                      <select
-                        className="mushaf-select"
-                        title="Choose reciter: Alafasy, Al-Husary, Al-Minshawi, Abdul Basit, or As-Sudais"
-                        value={reciter}
-                        onChange={(e) => setReciter(e.target.value)}
-                        aria-label="Reciter"
-                      >
-                        <option value="alafasy">Alafasy</option>
-                        <option value="husary">Al-Husary</option>
-                        <option value="minshawi">Al-Minshawi</option>
-                        <option value="abdulbasit">Abdul Basit</option>
-                        <option value="sudais">As-Sudais</option>
-                      </select>
-                    </label>
-
-                    <label className="select-wrap" title="Adjust audio playback speed">
-                      <span className="toolbar-label">Speed</span>
-                      <select
-                        className="mushaf-select"
-                        title="Adjust audio playback speed"
-                        value={playbackRate}
-                        onChange={(e) => setPlaybackRate(Number(e.target.value))}
-                        aria-label="Playback speed"
-                      >
-                        <option value={0.75}>0.75x</option>
-                        <option value={1}>1x</option>
-                        <option value={1.25}>1.25x</option>
-                      </select>
-                    </label>
-                  </div>
-
-                  <div className="options-subrow">
-                    <span className="options-sublabel">Playback</span>
-                    <button
-                      type="button"
-                      className={`toggle-btn ${loopAyah ? 'active' : ''}`}
-                      title="Loop the current ayah repeatedly for memorization (Hifz)"
-                      onClick={() => setLoopAyah((l) => !l)}
-                    >
-                      <Icon d={ICONS.repeat} size={14} />
-                      <span>Loop Ayah</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`toggle-btn ${autoAdvance ? 'active' : ''}`}
-                      title="Automatically continue to the next surah when Play Full Surah finishes"
-                      onClick={() => setAutoAdvance((a) => !a)}
-                    >
-                      <span>Auto-Next</span>
-                    </button>
-                    <label className="select-wrap" title="Audio sleep timer">
-                      <span className="toolbar-label">Sleep</span>
-                      <select
-                        className="mushaf-select"
-                        value={sleepMode}
-                        onChange={(e) => setSleepMode(e.target.value)}
-                        aria-label="Sleep timer"
-                      >
-                        <option value="off">Off</option>
-                        <option value="15">15 min</option>
-                        <option value="30">30 min</option>
-                        <option value="surah">End of Surah</option>
-                      </select>
-                    </label>
-                  </div>
-                </div>
-              </div>
-
-              <div className="options-section">
-                <span className="options-heading">Offline Access (Text, Tafsīr &amp; Fonts)</span>
-                <div className="toolbar-group">
-                  <button
-                    type="button"
-                    className={`toggle-btn ${offlineStatus === 'ready' ? 'active' : ''}`}
-                    disabled={offlineStatus === 'downloading'}
-                    title="Cache all 114 surahs, Tafsīr, Context, Search, and Arabic fonts locally (~33 MB). Audio MP3s still require internet."
-                    onClick={handleDownloadOffline}
-                  >
-                    <Icon
-                      d={offlineStatus === 'ready' ? ICONS.check : ICONS.download}
-                      size={14}
-                    />
-                    <span>
-                      {offlineStatus === 'downloading'
-                        ? `Caching ${offlineProgress.done}/${offlineProgress.total}...`
-                        : offlineStatus === 'ready'
-                          ? 'Offline Ready (~33 MB cached)'
-                          : 'Download All for Offline (~33 MB)'}
-                    </span>
-                  </button>
-                </div>
-              </div>
-            </section>
-          )}
+          <OptionsPanel
+            open={optionsOpen}
+            wordByWord={wordByWord}
+            onToggleWordByWord={() => setWordByWord((w) => !w)}
+            showVerseTrans={showVerseTrans}
+            onToggleVerseTrans={() => setShowVerseTrans((v) => !v)}
+            showTashkeel={showTashkeel}
+            onToggleTashkeel={() => setShowTashkeel((t) => !t)}
+            showTajweed={showTajweed}
+            onToggleTajweed={() => {
+              setShowTajweed((t) => {
+                const next = !t;
+                if (next && scriptType !== 'uthmani') setScriptType('uthmani');
+                if (next && !showTashkeel) setShowTashkeel(true);
+                return next;
+              });
+            }}
+            showTranslit={showTranslit}
+            onToggleTranslit={() => setShowTranslit((v) => !v)}
+            connectedTranslit={connectedTranslit}
+            onToggleConnectedTranslit={() => setConnectedTranslit((c) => !c)}
+            pageMode={pageMode}
+            onTogglePageMode={() => setPageMode((p) => !p)}
+            splitView={splitView}
+            onToggleSplitView={() => setSplitView((s) => !s)}
+            focusMode={focusMode}
+            onToggleFocusMode={() => setFocusMode((f) => !f)}
+            showWordTrans={showWordTrans}
+            onToggleWordTrans={() => setShowWordTrans((v) => !v)}
+            scriptType={scriptType}
+            onChangeScript={(next) => {
+              setScriptType(next);
+              if (next === 'indopak') setArabicFont('nastaliq');
+              else if (arabicFont === 'nastaliq') setArabicFont('scheherazade');
+            }}
+            arabicFont={arabicFont}
+            onChangeArabicFont={setArabicFont}
+            arabicRem={arabicRem}
+            onChangeArabicRem={setArabicRem}
+            arabicLineHeight={arabicLineHeight}
+            onChangeArabicLineHeight={setArabicLineHeight}
+            translationSource={translationSource}
+            onChangeTranslationSource={setTranslationSource}
+            tafsirSource={tafsirSource}
+            onChangeTafsirSource={setTafsirSource}
+            reciter={reciter}
+            onChangeReciter={setReciter}
+            playbackRate={playbackRate}
+            onChangePlaybackRate={setPlaybackRate}
+            loopAyah={loopAyah}
+            onToggleLoopAyah={() => setLoopAyah((l) => !l)}
+            autoAdvance={autoAdvance}
+            onToggleAutoAdvance={() => setAutoAdvance((a) => !a)}
+            sleepMode={sleepMode}
+            onChangeSleepMode={setSleepMode}
+            offlineStatus={offlineStatus}
+            offlineProgress={offlineProgress}
+            onDownloadOffline={handleDownloadOffline}
+            onResetDefaults={handleResetDefaults}
+          />
 
           <header className="hero">
             {currentChapter && (
@@ -2298,7 +1623,7 @@ export default function App() {
                             );
                           })}
                           <span className="mushaf-ayah-marker" title={`Ayah ${surahId}:${verse.n}`}>
-                            ﴿{toArabicNum(verse.n)}﴾
+                            ﴿{toArabicDigits(verse.n)}﴾
                           </span>{' '}
                         </span>
                       );
@@ -2308,374 +1633,78 @@ export default function App() {
               ) : (
                 <main className="verses-list">
                   {displayedVerses.map((verse) => {
-                    const isPlayingVerse =
-                      activeAudioWord?.s === surahId && activeAudioWord?.n === verse.n;
-                    const rubNum = rubsMap[`${surahId}:${verse.n}`];
+                    const isPlayingThisAyah =
+                      playingKey === `ayah:${surahId}:${verse.n}` ||
+                      playingKey === `surah:${surahId}:${verse.n}`;
+                    const activeWordPos =
+                      activeAudioWord?.s === surahId && activeAudioWord?.n === verse.n
+                        ? activeAudioWord.pos
+                        : null;
+                    const inspectedWordPos =
+                      inspectedWord?.surah === surahId && inspectedWord?.ayah === verse.n
+                        ? inspectedWord.wordPos
+                        : null;
+                    const activeWordTileIdx =
+                      activeWordKey && activeWordKey.startsWith(`${surahId}-${verse.n}-`)
+                        ? Number(activeWordKey.split('-')[2])
+                        : null;
+                    const copiedMode =
+                      copiedAyah === verse.n
+                        ? 'plain'
+                        : copiedAyah === `md:${verse.n}`
+                          ? 'md'
+                          : null;
+                    const tafsirText =
+                      openTafsirAyah === verse.n
+                        ? resolveTafsirText(
+                            tafsirSource === '817' ? tafsir817Map : tafsirMap,
+                            verse.n,
+                            tafsirSource
+                          )
+                        : null;
                     return (
-                    <article
-                      key={verse.n}
-                      id={`ayah-${surahId}-${verse.n}`}
-                      className={`verse-card ${splitView && !wordByWord ? 'split-view' : ''} ${
-                        isPlayingVerse ? 'playing-card' : ''
-                      }`}
-                    >
-                      <div className="verse-header">
-                        <div className="verse-meta-left">
-                          <span className="verse-ref">
-                            {surahId}:{verse.n} · Juz {verse.j} · p. {verse.p}
-                          </span>
-                          {rubNum && (
-                            <span
-                              className="rub-badge"
-                              title={`Rub' el-Hizb ${rubNum} (Hizb ${Math.ceil(rubNum / 4)})`}
-                            >
-                              ۞ Hizb {Math.ceil(rubNum / 4)}
-                            </span>
-                          )}
-                          {SAJDAH_AYAHS.has(`${surahId}:${verse.n}`) && (
-                            <span
-                              className="sajdah-badge"
-                              title="Ayah of Prostration (Sajdah al-Tilawah)"
-                            >
-                              ۩ Sajdah
-                            </span>
-                          )}
-                        </div>
-                        <div className="verse-actions">
-                          <button
-                            type="button"
-                            className={`icon-action-btn ${
-                              playingKey === `ayah:${surahId}:${verse.n}` ? 'active' : ''
-                            }`}
-                            title={
-                              playingKey === `ayah:${surahId}:${verse.n}`
-                                ? 'Stop recitation'
-                                : 'Play this ayah with word-synced highlighting'
-                            }
-                            onClick={() => playSyncedAyah(surahId, verse.n)}
-                          >
-                            <Icon
-                              d={
-                                playingKey === `ayah:${surahId}:${verse.n}`
-                                  ? ICONS.stop
-                                  : ICONS.play
-                              }
-                              size={13}
-                            />
-                          </button>
-                          <button
-                            type="button"
-                            className={`icon-action-btn ${
-                              playingKey === `surah:${surahId}:${verse.n}` ? 'active' : ''
-                            }`}
-                            title={
-                              playingKey === `surah:${surahId}:${verse.n}`
-                                ? 'Stop continuous playback'
-                                : 'Play continuously from this ayah onward'
-                            }
-                            onClick={() => playFullSurah(surahId, verse.n)}
-                          >
-                            <Icon
-                              d={
-                                playingKey === `surah:${surahId}:${verse.n}`
-                                  ? ICONS.stop
-                                  : ICONS.playFrom
-                              }
-                              size={13}
-                            />
-                          </button>
-                          <button
-                            type="button"
-                            className={`icon-action-btn ${
-                              openTafsirAyah === verse.n ? 'active' : ''
-                            }`}
-                            title="Read Tafsīr Ibn Kathīr for this ayah"
-                            onClick={() => handleToggleTafsir(verse.n)}
-                          >
-                            <Icon d={ICONS.wordTrans} size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            className={`icon-action-btn ${
-                              copiedAyah === verse.n ? 'active' : ''
-                            }`}
-                            title="Copy ayah Arabic and translation"
-                            onClick={() => handleCopyAyah(verse, false)}
-                          >
-                            <Icon d={copiedAyah === verse.n ? ICONS.check : ICONS.copy} size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            className={`icon-action-btn ${
-                              copiedAyah === `md:${verse.n}` ? 'active' : ''
-                            }`}
-                            title="Copy formatted quote with mushaf.ca link (Markdown)"
-                            aria-label="Copy formatted quote with link"
-                            onClick={() => handleCopyAyah(verse, true)}
-                          >
-                            <Icon
-                              d={copiedAyah === `md:${verse.n}` ? ICONS.check : ICONS.quote}
-                              size={14}
-                            />
-                          </button>
-                          <button
-                            type="button"
-                            className="icon-action-btn"
-                            title="Download shareable PNG quote card"
-                            onClick={() => handleDownloadAyahCard(verse)}
-                          >
-                            <Icon d={ICONS.image} size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            className={`icon-action-btn ${
-                              bookmarks.some((b) => b.id === `${surahId}:${verse.n}`)
-                                ? 'active'
-                                : ''
-                            }`}
-                            title={
-                              bookmarks.some((b) => b.id === `${surahId}:${verse.n}`)
-                                ? 'Remove bookmark'
-                                : 'Bookmark this ayah'
-                            }
-                            onClick={() => handleToggleBookmark(verse.n)}
-                          >
-                            <Icon d={ICONS.bookmark} size={14} />
-                          </button>
-                          <span
-                            className="verse-ayah-end"
-                            dir="rtl"
-                            lang="ar"
-                            title={`Ayah ${verse.n}`}
-                            style={{ fontFamily: activeFontFamily }}
-                          >
-                            ﴿{toArabicNum(verse.n)}﴾
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="verse-content-grid">
-                      <div className="verse-arabic-col">
-                      {wordByWord ? (
-                        <div className="words-row" dir="rtl">
-                          {verse.w.map((word, idx) => {
-                            const key = `${surahId}-${verse.n}-${idx}`;
-                            const isActive = activeWordKey === key;
-                            const isSpoken =
-                              activeAudioWord?.s === surahId &&
-                              activeAudioWord?.n === verse.n &&
-                              activeAudioWord?.pos === idx + 1;
-                            const useTajweed =
-                              showTajweed && scriptType === 'uthmani' && showTashkeel && word.tj;
-                            const rawArabic = word[activeScript.key] || word.a || '';
-                            const arabicText = showTashkeel ? rawArabic : stripTashkeel(rawArabic);
-                            const translitInfo = connectedTranslit
-                              ? getRecitationTranslit(verse.w, idx)
-                              : { text: word.r || '', adjusted: false, note: '' };
-                            const tooltip = [
-                              translitInfo.text,
-                              word.t,
-                              word.rt ? `Root: ${word.rt.split('').join(' ')}` : '',
-                              translitInfo.adjusted
-                                ? `(written: ${word.r} · ${translitInfo.note})`
-                                : '',
-                            ]
-                              .filter(Boolean)
-                              .join(' — ');
-                            return (
-                              <button
-                                key={key}
-                                type="button"
-                                className={`word-tile ${isActive ? 'selected' : ''} ${
-                                  isSpoken ? 'audio-active' : ''
-                                }`}
-                                title={tooltip}
-                                onClick={() => setActiveWordKey(isActive ? null : key)}
-                              >
-                                {useTajweed ? (
-                                  <span
-                                    className="word-arabic"
-                                    lang="ar"
-                                    style={{ fontSize: scale.arabic, fontFamily: activeFontFamily }}
-                                    dangerouslySetInnerHTML={{ __html: renderTajweedHtml(word.tj) }}
-                                  />
-                                ) : (
-                                  <span
-                                    className="word-arabic"
-                                    lang="ar"
-                                    style={{ fontSize: scale.arabic, fontFamily: activeFontFamily }}
-                                  >
-                                    {arabicText}
-                                  </span>
-                                )}
-
-                                {showTranslit && translitInfo.text && (
-                                  <span
-                                    className={`word-translit ${translitInfo.adjusted ? 'adjusted' : ''}`}
-                                    dir="ltr"
-                                    style={{ fontSize: scale.translit }}
-                                  >
-                                    {translitInfo.text}
-                                  </span>
-                                )}
-
-                                {showWordTrans && word.t && (
-                                  <span
-                                    className="word-translation"
-                                    dir="ltr"
-                                    style={{ fontSize: scale.trans }}
-                                  >
-                                    {word.t}
-                                  </span>
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <p
-                          className="verse-continuous-arabic"
-                          dir="rtl"
-                          lang="ar"
-                          style={{
-                            fontSize: scale.arabic,
-                            fontFamily: activeFontFamily,
-                            lineHeight: arabicLineHeight,
-                          }}
-                        >
-                          {verse.w.map((word, idx) => {
-                            const useTajweed =
-                              showTajweed && scriptType === 'uthmani' && showTashkeel && word.tj;
-                            const rawArabic = word[activeScript.key] || word.a || '';
-                            const arabicText = showTashkeel ? rawArabic : stripTashkeel(rawArabic);
-                            const wKey = `${surahId}-${verse.n}-${idx}`;
-                            const isInspected = inspectedWord?.key === wKey;
-                            const isSpoken =
-                              activeAudioWord?.s === surahId &&
-                              activeAudioWord?.n === verse.n &&
-                              activeAudioWord?.pos === idx + 1;
-                            return (
-                              <React.Fragment key={idx}>
-                                <span
-                                  className={`inline-word ${isInspected ? 'inspected' : ''} ${
-                                    isSpoken ? 'audio-active' : ''
-                                  }`}
-                                  role="button"
-                                  tabIndex={0}
-                                  title="Click to inspect word transliteration & meaning"
-                                  onClick={(e) => handleInspectInlineWord(verse, idx, e)}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                      e.preventDefault();
-                                      handleInspectInlineWord(verse, idx, e);
-                                    }
-                                  }}
-                                >
-                                  {useTajweed ? (
-                                    <span
-                                      dangerouslySetInnerHTML={{ __html: renderTajweedHtml(word.tj) }}
-                                    />
-                                  ) : (
-                                    arabicText
-                                  )}
-                                </span>{' '}
-                              </React.Fragment>
-                            );
-                          })}
-                        </p>
-                      )}
-                      </div>
-
-                      <div className="verse-translation-col">
-                      {!wordByWord && showTranslit && (
-                        <p className="verse-continuous-translit" dir="ltr">
-                          {verse.w
-                            .map((_, idx) =>
-                              connectedTranslit
-                                ? getRecitationTranslit(verse.w, idx).text
-                                : verse.w[idx].r || ''
-                            )
-                            .filter(Boolean)
-                            .join(' ')}
-                        </p>
-                      )}
-
-                      {showVerseTrans && (verse.tr || tr85Map[verse.n]) && (
-                        <div className="verse-full-translation">
-                          {(translationSource === 'saheeh' || translationSource === 'both') &&
-                            verse.tr && (
-                              <p className="tr-line">
-                                <span className="verse-num-inline">{verse.n}.</span> {verse.tr}
-                                {translationSource === 'both' && (
-                                  <span className="tr-tag">Saheeh Intl</span>
-                                )}
-                              </p>
-                            )}
-                          {(translationSource === 'haleem' || translationSource === 'both') &&
-                            tr85Map[verse.n] && (
-                              <p className="tr-line">
-                                <span className="verse-num-inline">{verse.n}.</span>{' '}
-                                {tr85Map[verse.n]}
-                                {translationSource === 'both' && (
-                                  <span className="tr-tag">Abdel Haleem</span>
-                                )}
-                              </p>
-                            )}
-                        </div>
-                      )}
-
-                      {openTafsirAyah === verse.n && (
-                        <div className="ayah-tafsir-box">
-                          <div className="ayah-tafsir-header">
-                            <span className="options-heading">
-                              {tafsirSource === '817'
-                                ? 'Tazkirul Quran'
-                                : 'Tafsīr Ibn Kathīr (Abridged)'}{' '}
-                              · {surahId}:{verse.n}
-                            </span>
-                            <div className="toolbar-group">
-                              <button
-                                type="button"
-                                className={`pill-btn ${tafsirSource === '169' ? 'active' : ''}`}
-                                onClick={() => setTafsirSource('169')}
-                              >
-                                Ibn Kathīr
-                              </button>
-                              <button
-                                type="button"
-                                className={`pill-btn ${tafsirSource === '817' ? 'active' : ''}`}
-                                onClick={() => setTafsirSource('817')}
-                              >
-                                Tazkirul
-                              </button>
-                              <button
-                                type="button"
-                                className="icon-action-btn"
-                                title="Close tafsīr"
-                                onClick={() => setOpenTafsirAyah(null)}
-                              >
-                                <Icon d={ICONS.close} size={14} />
-                              </button>
-                            </div>
-                          </div>
-                          <div className="ayah-tafsir-body">
-                            {(
-                              resolveTafsirText(
-                                tafsirSource === '817' ? tafsir817Map : tafsirMap,
-                                verse.n,
-                                tafsirSource
-                              ) || 'Loading tafsīr...'
-                            )
-                              .split(/\n\n+/)
-                              .map((para, i) => (
-                                <p key={i}>{para}</p>
-                              ))}
-                          </div>
-                        </div>
-                      )}
-                      </div>
-                      </div>
-                    </article>
+                      <VerseCard
+                        key={verse.n}
+                        verse={verse}
+                        surahId={surahId}
+                        rubNum={rubsMap[`${surahId}:${verse.n}`]}
+                        isSajdah={SAJDAH_AYAHS.has(`${surahId}:${verse.n}`)}
+                        splitView={splitView}
+                        wordByWord={wordByWord}
+                        showTajweed={showTajweed}
+                        scriptType={scriptType}
+                        activeScriptKey={activeScript.key}
+                        showTashkeel={showTashkeel}
+                        connectedTranslit={connectedTranslit}
+                        showTranslit={showTranslit}
+                        showWordTrans={showWordTrans}
+                        showVerseTrans={showVerseTrans}
+                        translationSource={translationSource}
+                        tr85Text={tr85Map[verse.n]}
+                        scale={scale}
+                        activeFontFamily={activeFontFamily}
+                        arabicLineHeight={arabicLineHeight}
+                        isPlayingThisAyah={isPlayingThisAyah}
+                        activeWordPos={activeWordPos}
+                        inspectedWordPos={inspectedWordPos}
+                        activeWordTileIdx={activeWordTileIdx}
+                        isTafsirOpen={openTafsirAyah === verse.n}
+                        tafsirSource={tafsirSource}
+                        tafsirText={tafsirText}
+                        copiedMode={copiedMode}
+                        isBookmarked={bookmarks.some((b) => b.id === `${surahId}:${verse.n}`)}
+                        isShareOpen={openShareAyah === verse.n}
+                        onToggleShare={handleToggleShare}
+                        onPlayAyah={playSyncedAyah}
+                        onPlayFromHere={playFullSurah}
+                        onToggleTafsir={handleToggleTafsirCb}
+                        onSetTafsirSource={setTafsirSource}
+                        onCopyAyah={handleCopyAyah}
+                        onDownloadCard={handleDownloadAyahCard}
+                        onToggleBookmark={handleToggleBookmark}
+                        onInspectInlineWord={handleInspectInlineWord}
+                        onSelectWordTile={setActiveWordKey}
+                      />
                     );
                   })}
                 </main>
@@ -2745,179 +1774,20 @@ export default function App() {
         </div>
       </div>
 
-      {searchOpen && (
-        <div className="search-modal-backdrop" onClick={() => setSearchOpen(false)}>
-          <div
-            className="search-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Search full Qur'an"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="search-modal-header">
-              <Icon d={ICONS.search} size={16} />
-              <input
-                ref={fullSearchInputRef}
-                type="search"
-                className="search-modal-input"
-                placeholder="Search any English word, phrase, or Arabic text across 6,236 ayat..."
-                value={fullQuery}
-                onChange={(e) => setFullQuery(e.target.value)}
-                autoFocus
-              />
-              <button
-                type="button"
-                className="icon-action-btn"
-                title="Close search (Esc)"
-                onClick={() => setSearchOpen(false)}
-              >
-                <Icon d={ICONS.close} size={15} />
-              </button>
-            </div>
-            <div className="search-modal-results">
-              {directJumpMatch && (
-                <button
-                  type="button"
-                  className="search-result-item search-direct-jump"
-                  onClick={() => {
-                    setSearchOpen(false);
-                    handleSelectSurah(directJumpMatch.s, directJumpMatch.n);
-                  }}
-                >
-                  <span className="verse-ref">
-                    Jump to {directJumpMatch.s}:{directJumpMatch.n}
-                  </span>{' '}
-                  <strong>
-                    {directJumpMatch.ch.name} ({directJumpMatch.ch.meaning})
-                  </strong>
-                </button>
-              )}
-              {searchLoading && <div className="search-empty">Loading 6,236 ayat index...</div>}
-              {!searchLoading && fullQuery.trim().length < 2 && !directJumpMatch && (
-                <div className="search-quick-wrap">
-                  <div className="search-daily-row">
-                    <button
-                      type="button"
-                      className="pill-btn active"
-                      onClick={() => {
-                        setSearchOpen(false);
-                        handleSelectSurah(dailyAyah.s, dailyAyah.n);
-                      }}
-                    >
-                      Ayah of the Day: {dailyAyah.ch?.name || `Surah ${dailyAyah.s}`}{' '}
-                      {dailyAyah.s}:{dailyAyah.n}
-                    </button>
-                    <button
-                      type="button"
-                      className="pill-btn"
-                      title="Jump to a random ayah"
-                      onClick={handleRandomAyah}
-                    >
-                      <Icon d={ICONS.dice} size={13} />
-                      <span>Random Ayah</span>
-                    </button>
-                  </div>
-
-                  <div className="search-section-label">Quick Jumps</div>
-                  <div className="quick-jump-chips">
-                    {QUICK_JUMPS.map((qj) => (
-                      <button
-                        key={qj.label}
-                        type="button"
-                        className="pill-btn"
-                        onClick={() => {
-                          setSearchOpen(false);
-                          handleSelectSurah(qj.s, qj.n);
-                        }}
-                      >
-                        {qj.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="search-section-label">Topics</div>
-                  <div className="quick-jump-chips">
-                    {TOPICS.map((t) => (
-                      <button
-                        key={t.label}
-                        type="button"
-                        className="pill-btn"
-                        onClick={() => setFullQuery(t.query)}
-                      >
-                        {t.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="search-section-label">Qur'anic Du'as (Rabbana)</div>
-                  <div className="quick-jump-chips">
-                    {QURAN_DUAS.map((d) => (
-                      <button
-                        key={d.label}
-                        type="button"
-                        className="pill-btn"
-                        onClick={() => {
-                          setSearchOpen(false);
-                          handleSelectSurah(d.s, d.n);
-                        }}
-                      >
-                        {d.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="search-section-label">Sunnah Surahs</div>
-                  <div className="quick-jump-chips">
-                    {SUNNAH_SURAHS.map((ss) => (
-                      <button
-                        key={ss.label}
-                        type="button"
-                        className="pill-btn"
-                        onClick={() => {
-                          setSearchOpen(false);
-                          handleSelectSurah(ss.s, ss.n);
-                        }}
-                      >
-                        {ss.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {!searchLoading &&
-                fullQuery.trim().length >= 2 &&
-                !directJumpMatch &&
-                fullSearchResults.length === 0 && (
-                  <div className="search-empty">No matching ayat found.</div>
-                )}
-              {fullSearchResults.map((res) => {
-                const ch = chapterMap.get(res.s);
-                return (
-                  <button
-                    key={`${res.s}:${res.n}`}
-                    type="button"
-                    className="search-result-item"
-                    onClick={() => {
-                      setSearchOpen(false);
-                      handleSelectSurah(res.s, res.n);
-                    }}
-                  >
-                    <div className="search-result-top">
-                      <span className="verse-ref">
-                        {res.s}:{res.n} · {ch?.name}
-                      </span>
-                    </div>
-                    <div className="search-result-ar" dir="rtl" lang="ar">
-                      {res.ar}
-                    </div>
-                    <div className="search-result-tr">{res.tr}</div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
+      <SearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        fullSearchInputRef={fullSearchInputRef}
+        fullQuery={fullQuery}
+        onChangeQuery={setFullQuery}
+        directJumpMatch={directJumpMatch}
+        searchLoading={searchLoading}
+        dailyAyah={dailyAyah}
+        onRandomAyah={handleRandomAyah}
+        fullSearchResults={fullSearchResults}
+        chapterMap={chapterMap}
+        onSelectSurah={handleSelectSurah}
+      />
 
       {inspectedWord && (
         <div
@@ -2989,242 +1859,38 @@ export default function App() {
         </div>
       )}
 
-      {helpOpen && (
-        <div className="search-modal-backdrop" onClick={() => setHelpOpen(false)}>
-          <div
-            className="search-modal help-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Tajweed & Quick Guide"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="search-modal-header">
-              <Icon d={ICONS.help} size={16} />
-              <strong style={{ flex: 1 }}>Tajweed &amp; Quick Guide</strong>
-              <button
-                type="button"
-                className="icon-action-btn"
-                title="Close guide (Esc)"
-                onClick={() => setHelpOpen(false)}
-              >
-                <Icon d={ICONS.close} size={15} />
-              </button>
-            </div>
-            <div className="help-modal-body">
-              <div className="help-block">
-                <h3>Tajweed Color Guide (Uthmani)</h3>
-                <ul className="tajweed-guide-list">
-                  <li className="tajweed-guide-item">
-                    <div>
-                      <strong className="tj-idgham_wo_ghunnah">Green — Idgham (Merge):</strong>{' '}
-                      Nun sakinah or tanwīn merges into the following letter (<code>ي ر م ل و ن</code>).
-                      Without ghunnah on <code>ل / ر</code>; with a 2-beat nasal hum on <code>ي ن م و</code>.
-                    </div>
-                    <div className="tajweed-guide-example">
-                      <span className="tajweed-cue">
-                        <strong>2:2</strong> · <code>hudan</code> + <code>lil...</code> → <em>hudal-lil-muttaqīn</em> (tanwīn merges into ل)
-                      </span>
-                      <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
-                        هُ<span className="tj-idgham_wo_ghunnah">دًى لِّ</span>لْمُتَّقِينَ
-                      </span>
-                    </div>
-                  </li>
-                  <li className="tajweed-guide-item">
-                    <div>
-                      <strong className="tj-ghunnah">Orange — Ghunnah / Iqlab:</strong>{' '}
-                      Hold a 2-beat nasal hum on doubled <code>نّ / مّ</code>, or shift <code>n → m</code> when
-                      followed by <code>ب</code> (Iqlab).
-                    </div>
-                    <div className="tajweed-guide-example">
-                      <span className="tajweed-cue">
-                        <strong>114:1</strong> · <em>birabbin-nās</em> (2-beat nasal on نّ) ·{' '}
-                        <strong>Iqlab:</strong> <code>min baʿdi</code> → <em>mim-baʿdi</em>
-                      </span>
-                      <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
-                        بِرَبِّ ال<span className="tj-ghunnah">نَّ</span>اسِ ·{' '}
-                        مِ<span className="tj-iqlab">نۢ بَ</span>عْدِ
-                      </span>
-                    </div>
-                  </li>
-                  <li className="tajweed-guide-item">
-                    <div>
-                      <strong className="tj-ikhafa">Emerald — Ikhfa (Concealed Nasal):</strong>{' '}
-                      Hide the <code>n</code> halfway before 15 letters (e.g. <code>ت ث ج د ذ ز س ش ص ض ط ظ ف ق ك</code>)
-                      with a soft 2-beat nasal sound.
-                    </div>
-                    <div className="tajweed-guide-example">
-                      <span className="tajweed-cue">
-                        <strong>113:2</strong> · <em>min-sharri</em> (tongue hovers near ش without touching ن)
-                      </span>
-                      <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
-                        مِ<span className="tj-ikhafa">ن شَ</span>رِّ مَا خَلَقَ
-                      </span>
-                    </div>
-                  </li>
-                  <li className="tajweed-guide-item">
-                    <div>
-                      <strong className="tj-qalaqah">Blue — Qalqalah (Echo Bounce):</strong>{' '}
-                      Crisp echoing release on <code>ق ط ب ج د</code> whenever they carry sukūn or when pausing at an ayah end.
-                    </div>
-                    <div className="tajweed-guide-example">
-                      <span className="tajweed-cue">
-                        <strong>112:1</strong> · <em>qul huwallāhu aḥad(ə)</em> (crisp bounce on د when stopping)
-                      </span>
-                      <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
-                        قُلْ هُوَ اللَّهُ أَحَ<span className="tj-qalaqah">دٌ</span>
-                      </span>
-                    </div>
-                  </li>
-                  <li className="tajweed-guide-item">
-                    <div>
-                      <strong className="tj-madda_normal">Purple / Red — Madd (Elongation):</strong>{' '}
-                      Stretch vowel sounds for <strong>2</strong> counts (natural), <strong>4–5</strong> counts (before hamzah),
-                      or <strong>6</strong> counts (necessary, before shaddah/sukūn).
-                    </div>
-                    <div className="tajweed-guide-example">
-                      <span className="tajweed-cue">
-                        <strong>1:7</strong> · <em>walāḍ-ḍāāāllīn</em> (stretch 6 counts before لِّ)
-                      </span>
-                      <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
-                        وَلَا ال<span className="tj-madda_necessary">ضَّآ</span>لِّينَ
-                      </span>
-                    </div>
-                  </li>
-                  <li className="tajweed-guide-item">
-                    <div>
-                      <strong className="tj-ham_wasl">Muted — Wasl / Silent:</strong>{' '}
-                      Connecting alif (<code>ٱ</code>) or silent letters are skipped when reading continuously across words.
-                    </div>
-                    <div className="tajweed-guide-example">
-                      <span className="tajweed-cue">
-                        <strong>1:1</strong> · <em>bismillāhi</em> (ٱ is silent between مِ and لَّ)
-                      </span>
-                      <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
-                        بِسْمِ <span className="tj-ham_wasl">ٱ</span>للَّهِ
-                      </span>
-                    </div>
-                  </li>
-                </ul>
-              </div>
-              <div className="help-block">
-                <h3>Reader Tips</h3>
-                <ul>
-                  <li>
-                    Click any Arabic word in Continuous mode for an anchored popup with its root,
-                    meaning, and pronunciation audio.
-                  </li>
-                  <li>
-                    Use <strong>Options ▾ → Download All for Offline (~33 MB)</strong> to cache all
-                    surahs, Tafsīr, search, and fonts.
-                  </li>
-                  <li>
-                    Shortcuts: <code>←/→</code> surah · <code>Ctrl+K</code> search ·{' '}
-                    <code>/</code> filter · <code>w</code> word-by-word · <code>o</code> options ·{' '}
-                    <code>f</code> focus · <code>?</code> guide.
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <HelpModal
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        activeFontFamily={activeFontFamily}
+      />
 
-      {playingKey && (
-        <div className="mini-player-bar" role="status" aria-live="polite">
-          <button
-            type="button"
-            className={`icon-action-btn ${!audioPaused ? 'active' : ''}`}
-            title={audioPaused ? 'Resume audio playback' : 'Pause audio playback'}
-            aria-label={audioPaused ? 'Resume audio playback' : 'Pause audio playback'}
-            onClick={togglePauseAudio}
-          >
-            <Icon d={audioPaused ? ICONS.play : ICONS.pause} size={13} />
-          </button>
-          <span className="mini-player-label">
-            {RECITERS[reciter]?.label || 'Alafasy'} ·{' '}
-            {activeAudioWord
-              ? `${activeAudioWord.s}:${activeAudioWord.n}`
-              : playingKey.replace(/^(ayah|surah|word):/, '')}
-            {audioPaused ? ' (Paused)' : ''}
-          </span>
-          <button
-            type="button"
-            className="pill-btn"
-            title="Scroll current recited word/ayah into view"
-            aria-label="Focus current recited word"
-            onClick={focusActiveAudio}
-          >
-            <Icon d={ICONS.focus} size={13} />
-            <span>Focus</span>
-          </button>
-          {audioProgress.duration > 0 && (
-            <>
-              <button
-                type="button"
-                className="pill-btn"
-                title="Rewind 10 seconds"
-                onClick={() => {
-                  if (audioRef.current) {
-                    audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - 10);
-                  }
-                }}
-              >
-                -10s
-              </button>
-              <input
-                type="range"
-                min={0}
-                max={audioProgress.duration}
-                step={0.5}
-                value={Math.min(audioProgress.current, audioProgress.duration)}
-                className="mini-scrubber"
-                title="Seek audio position"
-                onChange={(e) => {
-                  const val = Number(e.target.value);
-                  if (audioRef.current) audioRef.current.currentTime = val;
-                  setAudioProgress((p) => ({ ...p, current: val }));
-                }}
-              />
-              <span className="mini-time">
-                {formatSec(audioProgress.current)}/{formatSec(audioProgress.duration)}
-              </span>
-            </>
-          )}
-          {sleepMode !== 'off' && (
-            <span className="mini-time" title="Sleep timer active">
-              ⏱{sleepMode === 'surah' ? 'End' : `${sleepMode}m`}
-            </span>
-          )}
-          <button
-            type="button"
-            className="pill-btn"
-            title="Cycle playback speed (0.75x / 1x / 1.25x)"
-            onClick={() =>
-              setPlaybackRate((r) => (r === 1 ? 1.25 : r === 1.25 ? 0.75 : 1))
-            }
-          >
-            {playbackRate}x
-          </button>
-          {playingKey.startsWith('ayah:') && (
-            <button
-              type="button"
-              className={`pill-btn ${loopAyah ? 'active' : ''}`}
-              title="Toggle loop on current ayah"
-              onClick={() => setLoopAyah((l) => !l)}
-            >
-              Loop
-            </button>
-          )}
-          <button
-            type="button"
-            className="icon-action-btn active"
-            title="Stop audio playback"
-            onClick={stopAudio}
-          >
-            <Icon d={ICONS.stop} size={13} />
-          </button>
-        </div>
-      )}
+      <MiniPlayer
+        playingKey={playingKey}
+        audioPaused={audioPaused}
+        reciter={reciter}
+        activeAudioWord={activeAudioWord}
+        audioProgress={audioProgress}
+        sleepMode={sleepMode}
+        playbackRate={playbackRate}
+        loopAyah={loopAyah}
+        onTogglePause={togglePauseAudio}
+        onFocusActive={focusActiveAudio}
+        onRewind10={() => {
+          if (audioRef.current) {
+            audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - 10);
+          }
+        }}
+        onSeek={(val) => {
+          if (audioRef.current) audioRef.current.currentTime = val;
+          setAudioProgress((p) => ({ ...p, current: val }));
+        }}
+        onCycleSpeed={() =>
+          setPlaybackRate((r) => (r === 1 ? 1.25 : r === 1.25 ? 0.75 : 1))
+        }
+        onToggleLoop={() => setLoopAyah((l) => !l)}
+        onStop={stopAudio}
+      />
 
       {showBackToTop && (
         <button

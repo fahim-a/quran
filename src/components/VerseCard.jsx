@@ -1,0 +1,379 @@
+import React from 'react';
+import { ICONS } from '../constants';
+import { getRecitationTranslit, renderTajweedHtml } from '../tajweed';
+import { stripTashkeel, toArabicDigits } from '../utils/arabic';
+import { Icon } from './Icon';
+
+export const VerseCard = React.memo(function VerseCard({
+  verse,
+  surahId,
+  rubNum,
+  isSajdah,
+  splitView,
+  wordByWord,
+  showTajweed,
+  scriptType,
+  activeScriptKey,
+  showTashkeel,
+  connectedTranslit,
+  showTranslit,
+  showWordTrans,
+  showVerseTrans,
+  translationSource,
+  tr85Text,
+  scale,
+  activeFontFamily,
+  arabicLineHeight,
+  isPlayingThisAyah,
+  activeWordPos,
+  inspectedWordPos,
+  activeWordTileIdx,
+  isTafsirOpen,
+  tafsirSource,
+  tafsirText,
+  copiedMode,
+  isBookmarked,
+  isShareOpen,
+  onToggleShare,
+  onPlayAyah,
+  onPlayFromHere,
+  onToggleTafsir,
+  onSetTafsirSource,
+  onCopyAyah,
+  onDownloadCard,
+  onToggleBookmark,
+  onInspectInlineWord,
+  onSelectWordTile,
+}) {
+  const isPlayingVerse = activeWordPos !== null;
+
+  return (
+    <article
+      id={`ayah-${surahId}-${verse.n}`}
+      className={`verse-card ${splitView && !wordByWord ? 'split-view' : ''} ${
+        isPlayingVerse ? 'playing-card' : ''
+      }`}
+    >
+      <div className="verse-header">
+        <div className="verse-meta-left">
+          <span className="verse-ref">
+            {surahId}:{verse.n} · Juz {verse.j} · p. {verse.p}
+          </span>
+          {rubNum && (
+            <span
+              className="rub-badge"
+              title={`Rub' el-Hizb ${rubNum} (Hizb ${Math.ceil(rubNum / 4)})`}
+            >
+              ۞ Hizb {Math.ceil(rubNum / 4)}
+            </span>
+          )}
+          {isSajdah && (
+            <span className="sajdah-badge" title="Ayah of Prostration (Sajdah al-Tilawah)">
+              ۩ Sajdah
+            </span>
+          )}
+        </div>
+        <div className="verse-actions">
+          <button
+            type="button"
+            className={`icon-action-btn ${isPlayingThisAyah ? 'active' : ''}`}
+            title={
+              isPlayingThisAyah
+                ? 'Stop recitation'
+                : 'Play this ayah with word-synced highlighting'
+            }
+            onClick={() => onPlayAyah(surahId, verse.n)}
+          >
+            <Icon d={isPlayingThisAyah ? ICONS.stop : ICONS.play} size={13} />
+          </button>
+          <button
+            type="button"
+            className={`icon-action-btn ${isPlayingThisAyah ? 'active' : ''}`}
+            title={
+              isPlayingThisAyah
+                ? 'Stop continuous playback'
+                : 'Play continuously from this ayah onward'
+            }
+            onClick={() => onPlayFromHere(surahId, verse.n)}
+          >
+            <Icon d={isPlayingThisAyah ? ICONS.stop : ICONS.playFrom} size={13} />
+          </button>
+          <button
+            type="button"
+            className={`icon-action-btn ${isTafsirOpen ? 'active' : ''}`}
+            title="Read Tafsīr for this ayah"
+            onClick={() => onToggleTafsir(verse.n)}
+          >
+            <Icon d={ICONS.wordTrans} size={14} />
+          </button>
+
+          <div className="share-menu-wrap" data-popover="share">
+            <button
+              type="button"
+              className={`icon-action-btn ${copiedMode || isShareOpen ? 'active' : ''}`}
+              title="Copy text, quote link, or PNG card"
+              aria-expanded={isShareOpen}
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleShare(verse.n);
+              }}
+            >
+              <Icon d={copiedMode ? ICONS.check : ICONS.share} size={14} />
+            </button>
+            {isShareOpen && (
+              <div className="share-popover" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  className="share-popover-item"
+                  onClick={() => {
+                    onCopyAyah(verse, false);
+                    onToggleShare(null);
+                  }}
+                >
+                  <Icon d={ICONS.copy} size={13} />
+                  <span>Copy Text</span>
+                </button>
+                <button
+                  type="button"
+                  className="share-popover-item"
+                  onClick={() => {
+                    onCopyAyah(verse, true);
+                    onToggleShare(null);
+                  }}
+                >
+                  <Icon d={ICONS.quote} size={13} />
+                  <span>Copy Quote + Link</span>
+                </button>
+                <button
+                  type="button"
+                  className="share-popover-item"
+                  onClick={() => {
+                    onDownloadCard(verse);
+                    onToggleShare(null);
+                  }}
+                >
+                  <Icon d={ICONS.image} size={13} />
+                  <span>Download PNG Card</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className={`icon-action-btn ${isBookmarked ? 'active' : ''}`}
+            title={isBookmarked ? 'Remove bookmark' : 'Bookmark this ayah'}
+            onClick={() => onToggleBookmark(verse.n)}
+          >
+            <Icon d={ICONS.bookmark} size={14} />
+          </button>
+          <span
+            className="verse-ayah-end"
+            dir="rtl"
+            lang="ar"
+            title={`Ayah ${verse.n}`}
+            style={{ fontFamily: activeFontFamily }}
+          >
+            ﴿{toArabicDigits(verse.n)}﴾
+          </span>
+        </div>
+      </div>
+
+      <div className="verse-content-grid">
+        <div className="verse-arabic-col">
+          {wordByWord ? (
+            <div className="words-row" dir="rtl">
+              {verse.w.map((word, idx) => {
+                const key = `${surahId}-${verse.n}-${idx}`;
+                const isActive = activeWordTileIdx === idx;
+                const isSpoken = activeWordPos === idx + 1;
+                const useTajweed =
+                  showTajweed && scriptType === 'uthmani' && showTashkeel && word.tj;
+                const rawArabic = word[activeScriptKey] || word.a || '';
+                const arabicText = showTashkeel ? rawArabic : stripTashkeel(rawArabic);
+                const translitInfo = connectedTranslit
+                  ? getRecitationTranslit(verse.w, idx)
+                  : { text: word.r || '', adjusted: false, note: '' };
+                const tooltip = [
+                  translitInfo.text,
+                  word.t,
+                  word.rt ? `Root: ${word.rt.split('').join(' ')}` : '',
+                  translitInfo.adjusted ? `(written: ${word.r} · ${translitInfo.note})` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' — ');
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`word-tile ${isActive ? 'selected' : ''} ${
+                      isSpoken ? 'audio-active' : ''
+                    }`}
+                    title={tooltip}
+                    onClick={() => onSelectWordTile(isActive ? null : key)}
+                  >
+                    {useTajweed ? (
+                      <span
+                        className="word-arabic"
+                        lang="ar"
+                        style={{ fontSize: scale.arabic, fontFamily: activeFontFamily }}
+                        dangerouslySetInnerHTML={{ __html: renderTajweedHtml(word.tj) }}
+                      />
+                    ) : (
+                      <span
+                        className="word-arabic"
+                        lang="ar"
+                        style={{ fontSize: scale.arabic, fontFamily: activeFontFamily }}
+                      >
+                        {arabicText}
+                      </span>
+                    )}
+
+                    {showTranslit && translitInfo.text && (
+                      <span
+                        className={`word-translit ${translitInfo.adjusted ? 'adjusted' : ''}`}
+                        dir="ltr"
+                        style={{ fontSize: scale.translit }}
+                      >
+                        {translitInfo.text}
+                      </span>
+                    )}
+
+                    {showWordTrans && word.t && (
+                      <span
+                        className="word-translation"
+                        dir="ltr"
+                        style={{ fontSize: scale.trans }}
+                      >
+                        {word.t}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p
+              className="verse-continuous-arabic"
+              dir="rtl"
+              lang="ar"
+              style={{
+                fontSize: scale.arabic,
+                fontFamily: activeFontFamily,
+                lineHeight: arabicLineHeight,
+              }}
+            >
+              {verse.w.map((word, idx) => {
+                const useTajweed =
+                  showTajweed && scriptType === 'uthmani' && showTashkeel && word.tj;
+                const rawArabic = word[activeScriptKey] || word.a || '';
+                const arabicText = showTashkeel ? rawArabic : stripTashkeel(rawArabic);
+                const isInspected = inspectedWordPos === idx + 1;
+                const isSpoken = activeWordPos === idx + 1;
+                return (
+                  <React.Fragment key={idx}>
+                    <span
+                      className={`inline-word ${isInspected ? 'inspected' : ''} ${
+                        isSpoken ? 'audio-active' : ''
+                      }`}
+                      role="button"
+                      tabIndex={0}
+                      title="Click to inspect word transliteration & meaning"
+                      onClick={(e) => onInspectInlineWord(verse, idx, e)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onInspectInlineWord(verse, idx, e);
+                        }
+                      }}
+                    >
+                      {useTajweed ? (
+                        <span dangerouslySetInnerHTML={{ __html: renderTajweedHtml(word.tj) }} />
+                      ) : (
+                        arabicText
+                      )}
+                    </span>{' '}
+                  </React.Fragment>
+                );
+              })}
+            </p>
+          )}
+        </div>
+
+        <div className="verse-translation-col">
+          {!wordByWord && showTranslit && (
+            <p className="verse-continuous-translit" dir="ltr">
+              {verse.w
+                .map((_, idx) =>
+                  connectedTranslit
+                    ? getRecitationTranslit(verse.w, idx).text
+                    : verse.w[idx].r || ''
+                )
+                .filter(Boolean)
+                .join(' ')}
+            </p>
+          )}
+
+          {showVerseTrans && (verse.tr || tr85Text) && (
+            <div className="verse-full-translation">
+              {(translationSource === 'saheeh' || translationSource === 'both') && verse.tr && (
+                <p className="tr-line">
+                  <span className="verse-num-inline">{verse.n}.</span> {verse.tr}
+                  {translationSource === 'both' && <span className="tr-tag">Saheeh Intl</span>}
+                </p>
+              )}
+              {(translationSource === 'haleem' || translationSource === 'both') && tr85Text && (
+                <p className="tr-line">
+                  <span className="verse-num-inline">{verse.n}.</span> {tr85Text}
+                  {translationSource === 'both' && <span className="tr-tag">Abdel Haleem</span>}
+                </p>
+              )}
+            </div>
+          )}
+
+          {isTafsirOpen && (
+            <div className="ayah-tafsir-box">
+              <div className="ayah-tafsir-header">
+                <span className="options-heading">
+                  {tafsirSource === '817' ? 'Tazkirul Quran' : 'Tafsīr Ibn Kathīr (Abridged)'} ·{' '}
+                  {surahId}:{verse.n}
+                </span>
+                <div className="toolbar-group">
+                  <button
+                    type="button"
+                    className={`pill-btn ${tafsirSource === '169' ? 'active' : ''}`}
+                    onClick={() => onSetTafsirSource('169')}
+                  >
+                    Ibn Kathīr
+                  </button>
+                  <button
+                    type="button"
+                    className={`pill-btn ${tafsirSource === '817' ? 'active' : ''}`}
+                    onClick={() => onSetTafsirSource('817')}
+                  >
+                    Tazkirul
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-action-btn"
+                    title="Close tafsīr"
+                    onClick={() => onToggleTafsir(null)}
+                  >
+                    <Icon d={ICONS.close} size={14} />
+                  </button>
+                </div>
+              </div>
+              <div className="ayah-tafsir-body">
+                {(tafsirText || 'Loading tafsīr...')
+                  .split(/\n\n+/)
+                  .map((para, i) => (
+                    <p key={i}>{para}</p>
+                  ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+});

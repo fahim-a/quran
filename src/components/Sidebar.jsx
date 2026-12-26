@@ -1,0 +1,204 @@
+import React from 'react';
+
+export function Sidebar({
+  sidebarOpen,
+  onClose,
+  readCount,
+  navMode,
+  onChangeNavMode,
+  searchInputRef,
+  search,
+  onChangeSearch,
+  filteredChapters,
+  filteredJuzs,
+  filteredPages,
+  chapterMap,
+  surahId,
+  readSurahs,
+  expandedJuz,
+  onToggleJuzExpand,
+  onSelectSurah,
+}) {
+  return (
+    <>
+      {sidebarOpen && (
+        <div className="sidebar-backdrop" onClick={onClose} aria-hidden="true" />
+      )}
+
+      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Surah navigation">
+        <div className="sidebar-top">
+          <div className="sidebar-brand">
+            <span className="sidebar-arabic" lang="ar" dir="rtl">
+              الْقُرْآنُ الْكَرِيمُ
+            </span>
+            <span className="sidebar-sub">
+              114 Surahs · 30 Juz · 604 Pages · {readCount}/114 read
+            </span>
+          </div>
+          <div className="sidebar-tabs sidebar-tabs-3" role="tablist" aria-label="Navigation mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={navMode === 'surahs'}
+              className={`sidebar-tab ${navMode === 'surahs' ? 'active' : ''}`}
+              title="Browse by Surah (1–114)"
+              onClick={() => onChangeNavMode('surahs')}
+            >
+              Surahs
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={navMode === 'juz'}
+              className={`sidebar-tab ${navMode === 'juz' ? 'active' : ''}`}
+              title="Browse by Juz tree (1–30) with surah ayah ranges"
+              onClick={() => onChangeNavMode('juz')}
+            >
+              Juz (30)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={navMode === 'pages'}
+              className={`sidebar-tab ${navMode === 'pages' ? 'active' : ''}`}
+              title="Browse by Madani Mushaf Page (1–604)"
+              onClick={() => onChangeNavMode('pages')}
+            >
+              Pages
+            </button>
+          </div>
+          <input
+            ref={searchInputRef}
+            type="search"
+            className="search-input"
+            placeholder={
+              navMode === 'pages'
+                ? 'Filter page # (1–604) or surah...'
+                : navMode === 'juz'
+                  ? 'Filter Juz or surah name...'
+                  : 'Search surah (name, #, meaning)...'
+            }
+            title="Filter surahs or Juz by number, name, or meaning"
+            value={search}
+            onChange={(e) => onChangeSearch(e.target.value)}
+            aria-label="Search surahs or Juz"
+          />
+        </div>
+
+        <nav className="surah-list">
+          {navMode === 'surahs' &&
+            filteredChapters.map((ch) => (
+              <button
+                key={ch.id}
+                type="button"
+                className={`surah-item ${ch.id === surahId ? 'active' : ''}`}
+                title={`Open Surah ${ch.id}: ${ch.name} (${ch.meaning}) — ${ch.versesCount} ayat`}
+                onClick={() => onSelectSurah(ch.id)}
+              >
+                <span className="surah-num">{ch.id}</span>
+                <span className="surah-meta">
+                  <span className="surah-en">
+                    {ch.name}
+                    {readSurahs.has(ch.id) && (
+                      <span className="read-check" title="Marked read">
+                        ✓
+                      </span>
+                    )}
+                  </span>
+                  <span className="surah-meaning">
+                    {ch.meaning} · {ch.versesCount} ayat
+                  </span>
+                </span>
+                <span className="surah-ar" lang="ar" dir="rtl">
+                  {ch.arabic}
+                </span>
+              </button>
+            ))}
+
+          {navMode === 'juz' &&
+            filteredJuzs.map((j) => {
+              const isOpen = Boolean(search.trim()) || expandedJuz.has(j.id);
+              const firstCh = chapterMap.get(j.ranges[0]?.s);
+              const lastRange = j.ranges[j.ranges.length - 1];
+              const lastCh = chapterMap.get(lastRange?.s);
+              const summary =
+                firstCh && lastCh
+                  ? firstCh.id === lastCh.id
+                    ? `${firstCh.name} ${j.ranges[0].from}–${lastRange.to}`
+                    : `${firstCh.name} → ${lastCh.name}`
+                  : '';
+              return (
+                <div key={j.id} className="juz-group">
+                  <button
+                    type="button"
+                    className={`juz-header ${isOpen ? 'open' : ''}`}
+                    title={`Expand/collapse Juz ${j.id}`}
+                    onClick={() => onToggleJuzExpand(j.id)}
+                  >
+                    <span className="juz-chevron">{isOpen ? '▾' : '▸'}</span>
+                    <span className="surah-num">{j.id}</span>
+                    <span className="surah-meta">
+                      <span className="surah-en">Juz {j.id}</span>
+                      <span className="surah-meaning">{summary}</span>
+                    </span>
+                  </button>
+                  {isOpen && (
+                    <div className="juz-children">
+                      {j.ranges.map((r) => {
+                        const ch = chapterMap.get(r.s);
+                        if (!ch) return null;
+                        const isCurrent = ch.id === surahId;
+                        return (
+                          <button
+                            key={`${j.id}-${r.s}-${r.from}`}
+                            type="button"
+                            className={`juz-child ${isCurrent ? 'active' : ''}`}
+                            title={`Jump to ${ch.name} (${r.s}:${r.from}–${r.to})`}
+                            onClick={() => onSelectSurah(r.s, r.from)}
+                          >
+                            <span className="juz-child-name">
+                              {r.s}. {ch.name}
+                            </span>
+                            <span className="juz-child-range">
+                              {r.from}–{r.to}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+          {navMode === 'pages' &&
+            filteredPages.map((p) => {
+              const firstRange = p.ranges[0];
+              const summary = p.ranges
+                .map((r) => {
+                  const ch = chapterMap.get(r.s);
+                  return ch ? `${ch.name} ${r.from}–${r.to}` : `${r.s}:${r.from}–${r.to}`;
+                })
+                .join(' · ');
+              const isActive = p.ranges.some((r) => r.s === surahId);
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={`surah-item ${isActive ? 'active' : ''}`}
+                  title={`Jump to Mushaf Page ${p.id}: ${summary}`}
+                  onClick={() => firstRange && onSelectSurah(firstRange.s, firstRange.from, p.id)}
+                >
+                  <span className="surah-num">{p.id}</span>
+                  <span className="surah-meta">
+                    <span className="surah-en">Page {p.id}</span>
+                    <span className="surah-meaning">{summary}</span>
+                  </span>
+                </button>
+              );
+            })}
+        </nav>
+      </aside>
+    </>
+  );
+}
