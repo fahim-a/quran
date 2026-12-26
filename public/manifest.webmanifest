@@ -1,0 +1,17 @@
+{
+  "name": "Al-Qur'an Al-Kareem — Word-by-Word Study",
+  "short_name": "Qur'an",
+  "description": "Static word-by-word Qur'an reader with Uthmani/IndoPak/Imlaei scripts, Tajweed, transliteration, and Saheeh International translation.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#111315",
+  "theme_color": "#111315",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

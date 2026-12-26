@@ -73,6 +73,9 @@ const ICONS = {
   check: 'M20 6L9 17l-5-5',
   arrowUp: ['M12 19V5', 'M5 12l7-7 7 7'],
   close: ['M18 6L6 18', 'M6 6l12 12'],
+  play: 'M6 4l14 8-14 8z',
+  stop: 'M6 6h12v12H6z',
+  search: ['M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'M21 21l-4.35-4.35'],
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   prev: 'M15 18l-6-6 6-6',
   next: 'M9 18l6-6-6-6',
@@ -80,6 +83,27 @@ const ICONS = {
 
 const PAGE_STEP = 40;
 const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+const SAJDAH_AYAHS = new Set([
+  '7:206',
+  '13:15',
+  '16:50',
+  '17:109',
+  '19:58',
+  '22:18',
+  '22:77',
+  '25:60',
+  '27:26',
+  '32:15',
+  '38:24',
+  '41:38',
+  '53:62',
+  '84:21',
+  '96:19',
+]);
+
+function pad3(n) {
+  return String(n).padStart(3, '0');
+}
 
 function toArabicNum(n) {
   return String(n)
@@ -139,6 +163,11 @@ export default function App() {
   const [inspectedWord, setInspectedWord] = useState(null);
   const [copiedAyah, setCopiedAyah] = useState(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [playingKey, setPlayingKey] = useState(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [fullQuery, setFullQuery] = useState('');
+  const [searchIndex, setSearchIndex] = useState(null);
+  const [searchLoading, setSearchLoading] = useState(false);
   const [bookmark, setBookmark] = useState(() => {
     try {
       const raw = localStorage.getItem('quran_bookmark');
@@ -151,6 +180,8 @@ export default function App() {
   const surahCacheRef = useRef(new Map());
   const pendingAyahRef = useRef(null);
   const searchInputRef = useRef(null);
+  const fullSearchInputRef = useRef(null);
+  const audioRef = useRef(null);
   const scale = FONT_SIZES[fontSize] || FONT_SIZES.md;
   const activeScript = SCRIPTS[scriptType] || SCRIPTS.uthmani;
   const activeFontFamily = (ARABIC_FONTS[arabicFont] || ARABIC_FONTS.amiri).family;
@@ -211,9 +242,17 @@ export default function App() {
 
   useEffect(() => {
     const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openFullSearch();
+        return;
+      }
       const tag = e.target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) {
-        if (e.key === 'Escape') e.target.blur();
+        if (e.key === 'Escape') {
+          e.target.blur();
+          setSearchOpen(false);
+        }
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -231,13 +270,14 @@ export default function App() {
       } else if (e.key.toLowerCase() === 'o') {
         setOptionsOpen((o) => !o);
       } else if (e.key === 'Escape') {
+        setSearchOpen(false);
         setInspectedWord(null);
         if (window.innerWidth <= 900) setSidebarOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [searchIndex]);
 
   useEffect(() => {
     fetch('./data/chapters.json')
@@ -269,6 +309,10 @@ export default function App() {
     window.history.replaceState(null, '', `#${surahId}`);
     setActiveWordKey(null);
     setInspectedWord(null);
+    if (audioRef.current) {
+      audioRef.current.pause();
+      setPlayingKey(null);
+    }
     const targetAyah = pendingAyahRef.current;
     pendingAyahRef.current = null;
     setVisibleCount(targetAyah && targetAyah > PAGE_STEP ? targetAyah + 15 : PAGE_STEP);
@@ -396,6 +440,53 @@ export default function App() {
     });
   }
 
+  function openFullSearch() {
+    setSearchOpen(true);
+    requestAnimationFrame(() => fullSearchInputRef.current?.focus());
+    if (!searchIndex && !searchLoading) {
+      setSearchLoading(true);
+      fetch('./data/search.json')
+        .then((r) => (r.ok ? r.json() : []))
+        .then((rows) => {
+          setSearchIndex(rows);
+          setSearchLoading(false);
+        })
+        .catch(() => setSearchLoading(false));
+    }
+  }
+
+  function playAudio(key, url) {
+    if (audioRef.current) {
+      audioRef.current.pause();
+    }
+    if (playingKey === key) {
+      setPlayingKey(null);
+      return;
+    }
+    const audio = new Audio(url);
+    audioRef.current = audio;
+    setPlayingKey(key);
+    audio.onended = () => setPlayingKey((cur) => (cur === key ? null : cur));
+    audio.onerror = () => setPlayingKey((cur) => (cur === key ? null : cur));
+    audio.play().catch(() => setPlayingKey(null));
+  }
+
+  const fullSearchResults = useMemo(() => {
+    if (!searchIndex) return [];
+    const q = fullQuery.trim();
+    if (q.length < 2) return [];
+    const qLower = q.toLowerCase();
+    const qAr = stripTashkeel(q);
+    const out = [];
+    for (const [s, n, tr, ar] of searchIndex) {
+      if (tr.toLowerCase().includes(qLower) || (qAr && ar.includes(qAr))) {
+        out.push({ s, n, tr, ar });
+        if (out.length >= 40) break;
+      }
+    }
+    return out;
+  }, [searchIndex, fullQuery]);
+
   function handleInspectInlineWord(verse, idx) {
     const word = verse.w[idx];
     const key = `${surahId}-${verse.n}-${idx}`;
@@ -409,6 +500,9 @@ export default function App() {
     const rawArabic = word[activeScript.key] || word.a || '';
     setInspectedWord({
       key,
+      surah: surahId,
+      ayah: verse.n,
+      wordPos: idx + 1,
       ref: `${surahId}:${verse.n}`,
       arabic: showTashkeel ? rawArabic : stripTashkeel(rawArabic),
       translit: translitInfo.text,
@@ -588,6 +682,15 @@ export default function App() {
               >
                 <Icon d={ICONS.sliders} />
                 <span>Options {optionsOpen ? '▴' : '▾'}</span>
+              </button>
+              <button
+                type="button"
+                className="toggle-btn"
+                title="Search all 6,236 ayat (Ctrl+K / Cmd+K)"
+                onClick={openFullSearch}
+              >
+                <Icon d={ICONS.search} size={14} />
+                <span>Search</span>
               </button>
               {bookmark && (
                 <button
@@ -911,10 +1014,46 @@ export default function App() {
                       className="verse-card"
                     >
                       <div className="verse-header">
-                        <span className="verse-ref">
-                          {surahId}:{verse.n} · Juz {verse.j} · p. {verse.p}
-                        </span>
+                        <div className="verse-meta-left">
+                          <span className="verse-ref">
+                            {surahId}:{verse.n} · Juz {verse.j} · p. {verse.p}
+                          </span>
+                          {SAJDAH_AYAHS.has(`${surahId}:${verse.n}`) && (
+                            <span
+                              className="sajdah-badge"
+                              title="Ayah of Prostration (Sajdah al-Tilawah)"
+                            >
+                              ۩ Sajdah
+                            </span>
+                          )}
+                        </div>
                         <div className="verse-actions">
+                          <button
+                            type="button"
+                            className={`icon-action-btn ${
+                              playingKey === `ayah:${surahId}:${verse.n}` ? 'active' : ''
+                            }`}
+                            title={
+                              playingKey === `ayah:${surahId}:${verse.n}`
+                                ? 'Stop recitation'
+                                : 'Play ayah recitation (Mishary Alafasy)'
+                            }
+                            onClick={() =>
+                              playAudio(
+                                `ayah:${surahId}:${verse.n}`,
+                                `https://verses.quran.com/Alafasy/mp3/${pad3(surahId)}${pad3(verse.n)}.mp3`
+                              )
+                            }
+                          >
+                            <Icon
+                              d={
+                                playingKey === `ayah:${surahId}:${verse.n}`
+                                  ? ICONS.stop
+                                  : ICONS.play
+                              }
+                              size={13}
+                            />
+                          </button>
                           <button
                             type="button"
                             className={`icon-action-btn ${
@@ -1120,9 +1259,10 @@ export default function App() {
 
           <footer className="footer">
             114 Surahs · 6,236 Ayat · 77,429 Words · Shortcuts: <code>←/→</code> surah ·{' '}
-            <code>/</code> search · <code>w</code> word-by-word · <code>o</code> options
+            <code>Ctrl+K</code> full search · <code>/</code> filter · <code>w</code> word-by-word ·{' '}
+            <code>o</code> options
             <div className="footer-attribution">
-              Arabic scripts, Tajweed markup, word-by-word corpus, and Saheeh International
+              Arabic scripts, Tajweed markup, word-by-word corpus, audio, and Saheeh International
               translation sourced from{' '}
               <a href="https://quran.com" target="_blank" rel="noopener noreferrer">
                 Quran.com
@@ -1133,9 +1273,97 @@ export default function App() {
         </div>
       </div>
 
+      {searchOpen && (
+        <div className="search-modal-backdrop" onClick={() => setSearchOpen(false)}>
+          <div
+            className="search-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Search full Qur'an"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="search-modal-header">
+              <Icon d={ICONS.search} size={16} />
+              <input
+                ref={fullSearchInputRef}
+                type="search"
+                className="search-modal-input"
+                placeholder="Search any English word, phrase, or Arabic text across 6,236 ayat..."
+                value={fullQuery}
+                onChange={(e) => setFullQuery(e.target.value)}
+                autoFocus
+              />
+              <button
+                type="button"
+                className="icon-action-btn"
+                title="Close search (Esc)"
+                onClick={() => setSearchOpen(false)}
+              >
+                <Icon d={ICONS.close} size={15} />
+              </button>
+            </div>
+            <div className="search-modal-results">
+              {searchLoading && <div className="search-empty">Loading 6,236 ayat index...</div>}
+              {!searchLoading && fullQuery.trim().length < 2 && (
+                <div className="search-empty">Type at least 2 characters to search...</div>
+              )}
+              {!searchLoading &&
+                fullQuery.trim().length >= 2 &&
+                fullSearchResults.length === 0 && (
+                  <div className="search-empty">No matching ayat found.</div>
+                )}
+              {fullSearchResults.map((res) => {
+                const ch = chapterMap.get(res.s);
+                return (
+                  <button
+                    key={`${res.s}:${res.n}`}
+                    type="button"
+                    className="search-result-item"
+                    onClick={() => {
+                      setSearchOpen(false);
+                      handleSelectSurah(res.s, res.n);
+                    }}
+                  >
+                    <div className="search-result-top">
+                      <span className="verse-ref">
+                        {res.s}:{res.n} · {ch?.name}
+                      </span>
+                    </div>
+                    <div className="search-result-ar" dir="rtl" lang="ar">
+                      {res.ar}
+                    </div>
+                    <div className="search-result-tr">{res.tr}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       {inspectedWord && (
         <div className="word-lookup-bar" role="status" aria-live="polite">
           <span className="lookup-ref">{inspectedWord.ref}</span>
+          <button
+            type="button"
+            className={`icon-action-btn ${
+              playingKey === `word:${inspectedWord.key}` ? 'active' : ''
+            }`}
+            title="Play word pronunciation"
+            onClick={() =>
+              playAudio(
+                `word:${inspectedWord.key}`,
+                `https://audio.qurancdn.com/wbw/${pad3(inspectedWord.surah)}_${pad3(
+                  inspectedWord.ayah
+                )}_${pad3(inspectedWord.wordPos)}.mp3`
+              )
+            }
+          >
+            <Icon
+              d={playingKey === `word:${inspectedWord.key}` ? ICONS.stop : ICONS.play}
+              size={13}
+            />
+          </button>
           <span
             className="lookup-arabic"
             lang="ar"
