@@ -1208,6 +1208,24 @@ export default function App() {
                     <Icon d={ICONS.tajweed} />
                     <span>Tajweed</span>
                   </button>
+                  <button
+                    type="button"
+                    className={`toggle-btn ${showTranslit ? 'active' : ''}`}
+                    title="Show or hide transliteration (under each word in Word-by-Word mode, or full line in Continuous mode)"
+                    onClick={() => setShowTranslit((v) => !v)}
+                  >
+                    <Icon d={ICONS.translit} />
+                    <span>Transliteration</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`toggle-btn ${connectedTranslit ? 'active' : ''}`}
+                    title="Adjust transliteration for connected recitation (Idgham/Iqlab across words + Waqf pause at ayah end)"
+                    onClick={() => setConnectedTranslit((c) => !c)}
+                  >
+                    <Icon d={ICONS.connected} />
+                    <span>Connected</span>
+                  </button>
                 </div>
               </div>
 
@@ -1217,30 +1235,12 @@ export default function App() {
                   <div className="toolbar-group">
                     <button
                       type="button"
-                      className={`toggle-btn ${showTranslit ? 'active' : ''}`}
-                      title="Show or hide word-by-word transliteration"
-                      onClick={() => setShowTranslit((v) => !v)}
-                    >
-                      <Icon d={ICONS.translit} />
-                      <span>Transliteration</span>
-                    </button>
-                    <button
-                      type="button"
                       className={`toggle-btn ${showWordTrans ? 'active' : ''}`}
                       title="Show or hide word-by-word English meaning"
                       onClick={() => setShowWordTrans((v) => !v)}
                     >
                       <Icon d={ICONS.wordTrans} />
                       <span>Word Meaning</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`toggle-btn ${connectedTranslit ? 'active' : ''}`}
-                      title="Adjust transliteration for connected recitation (Idgham/Iqlab across words + Waqf pause at ayah end)"
-                      onClick={() => setConnectedTranslit((c) => !c)}
-                    >
-                      <Icon d={ICONS.connected} />
-                      <span>Connected</span>
                     </button>
                   </div>
                 </div>
@@ -1521,7 +1521,7 @@ export default function App() {
 
           {!loading && !error && (
             <>
-              {!wordByWord && !showVerseTrans ? (
+              {!wordByWord && !showVerseTrans && !showTranslit ? (
                 <main className="mushaf-flow-card" dir="rtl" lang="ar">
                   <p
                     className="mushaf-flow-text"
@@ -1793,6 +1793,19 @@ export default function App() {
                               </React.Fragment>
                             );
                           })}
+                        </p>
+                      )}
+
+                      {!wordByWord && showTranslit && (
+                        <p className="verse-continuous-translit" dir="ltr">
+                          {verse.w
+                            .map((_, idx) =>
+                              connectedTranslit
+                                ? getRecitationTranslit(verse.w, idx).text
+                                : verse.w[idx].r || ''
+                            )
+                            .filter(Boolean)
+                            .join(' ')}
                         </p>
                       )}
 
