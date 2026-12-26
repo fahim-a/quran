@@ -1377,6 +1377,24 @@ export default function App() {
     }
   }
 
+  function resolveTafsirText(map, ayahNum, source) {
+    const keys = Object.keys(map || {});
+    if (keys.length === 0) return null;
+    if (map[ayahNum]) return map[ayahNum];
+    const nums = keys
+      .map(Number)
+      .filter((n) => !Number.isNaN(n))
+      .sort((a, b) => a - b);
+    if (nums.length === 0) return 'No tafsīr entry found for this surah.';
+    const match =
+      source === '817'
+        ? nums.find((n) => n >= ayahNum) ?? nums[nums.length - 1]
+        : [...nums].reverse().find((n) => n <= ayahNum) ?? nums[0];
+    return map[match]
+      ? `(Grouped commentary — ayah ${match})\n\n${map[match]}`
+      : 'No tafsīr entry found for this ayah.';
+  }
+
   async function handleToggleTafsir(ayahNum) {
     if (openTafsirAyah === ayahNum) {
       setOpenTafsirAyah(null);
@@ -2653,10 +2671,11 @@ export default function App() {
                           </div>
                           <div className="ayah-tafsir-body">
                             {(
-                              (tafsirSource === '817'
-                                ? tafsir817Map[verse.n] ||
-                                  'No separate entry for this ayah in Tazkirul Quran (it groups adjacent verses—try the preceding/following ayah or switch to Ibn Kathīr).'
-                                : tafsirMap[verse.n]) || 'Loading tafsīr...'
+                              resolveTafsirText(
+                                tafsirSource === '817' ? tafsir817Map : tafsirMap,
+                                verse.n,
+                                tafsirSource
+                              ) || 'Loading tafsīr...'
                             )
                               .split(/\n\n+/)
                               .map((para, i) => (
