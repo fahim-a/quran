@@ -723,6 +723,8 @@ body {
   padding: 1.1rem 1.25rem;
   box-shadow: var(--shadow);
   scroll-margin-top: 1rem;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
 }
 
 .verse-header {

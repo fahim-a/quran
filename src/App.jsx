@@ -105,7 +105,6 @@ const ICONS = {
   next: 'M9 18l6-6-6-6',
 };
 
-const PAGE_STEP = 40;
 const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 const SAJDAH_AYAHS = new Set([
   '7:206',
@@ -244,7 +243,6 @@ export default function App() {
   const [verses, setVerses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [visibleCount, setVisibleCount] = useState(PAGE_STEP);
 
   const [search, setSearch] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(() =>
@@ -635,7 +633,6 @@ export default function App() {
     }
     const targetAyah = pendingAyahRef.current;
     pendingAyahRef.current = null;
-    setVisibleCount(targetAyah && targetAyah > PAGE_STEP ? targetAyah + 15 : PAGE_STEP);
     setAyahJump(targetAyah ? String(targetAyah) : '');
 
     const cached = surahCacheRef.current.get(surahId);
@@ -739,8 +736,8 @@ export default function App() {
       const pageVerses = verses.filter((v) => v.p === activePage);
       if (pageVerses.length > 0) return pageVerses;
     }
-    return verses.slice(0, visibleCount);
-  }, [verses, visibleCount, pageMode, activePage]);
+    return verses;
+  }, [verses, pageMode, activePage]);
 
   useEffect(() => {
     if (verses.length > 0 && !verses.some((v) => v.p === activePage)) {
@@ -751,7 +748,6 @@ export default function App() {
   function handleSelectSurah(id, ayahNum = null, targetPage = null) {
     if (targetPage) setActivePage(targetPage);
     if (id === surahId && ayahNum) {
-      if (ayahNum > visibleCount) setVisibleCount(ayahNum + 15);
       scrollToAyah(id, ayahNum);
     } else {
       pendingAyahRef.current = ayahNum;
@@ -979,9 +975,6 @@ export default function App() {
     if (targetS !== surahId) {
       setSurahId(targetS);
     }
-    if (targetN) {
-      setVisibleCount((c) => (targetN > c ? targetN + 15 : c));
-    }
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         const wordEl = document.querySelector('.audio-active');
@@ -1185,7 +1178,6 @@ export default function App() {
             if (ayahNum !== lastAyah) {
               lastAyah = ayahNum;
               lastPos = -1;
-              setVisibleCount((c) => (ayahNum > c ? ayahNum + 15 : c));
               requestAnimationFrame(() => {
                 const el = document.getElementById(`ayah-${targetSurah}-${ayahNum}`);
                 if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1438,9 +1430,6 @@ export default function App() {
     e.preventDefault();
     const num = Number(ayahJump);
     if (!Number.isInteger(num) || num < 1 || num > verses.length) return;
-    if (num > visibleCount) {
-      setVisibleCount(num + 10);
-    }
     requestAnimationFrame(() => {
       setTimeout(() => {
         const el = document.getElementById(`ayah-${surahId}-${num}`);
@@ -2710,28 +2699,6 @@ export default function App() {
                     onClick={() => handleGoToPage(activePage + 1)}
                   >
                     Page {activePage + 1} →
-                  </button>
-                </div>
-              )}
-
-              {!pageMode && visibleCount < verses.length && (
-                <div className="load-more-bar">
-                  <button
-                    type="button"
-                    className="toggle-btn active"
-                    title="Load the next 40 ayat of this surah"
-                    onClick={() => setVisibleCount((c) => c + PAGE_STEP)}
-                  >
-                    Load next {Math.min(PAGE_STEP, verses.length - visibleCount)} ayat (
-                    {visibleCount}/{verses.length})
-                  </button>
-                  <button
-                    type="button"
-                    className="toggle-btn"
-                    title={`Render all ${verses.length} ayat on this page`}
-                    onClick={() => setVisibleCount(verses.length)}
-                  >
-                    Show all {verses.length}
                   </button>
                 </div>
               )}
