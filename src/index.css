@@ -983,7 +983,7 @@ body {
 .mini-player-bar {
   position: fixed;
   bottom: 1.25rem;
-  left: 1.25rem;
+  right: 4.25rem;
   z-index: 42;
   display: flex;
   align-items: center;
@@ -1512,7 +1512,7 @@ body {
 .mini-player-bar {
   position: fixed;
   bottom: 1.25rem;
-  left: 1.25rem;
+  right: 4.25rem;
   z-index: 42;
   display: flex;
   align-items: center;
