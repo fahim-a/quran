@@ -398,6 +398,12 @@ body {
   margin: 0.25rem 0 0;
 }
 
+.hero-actions {
+  margin-top: 0.85rem;
+  display: flex;
+  justify-content: center;
+}
+
 .muted {
   color: var(--muted);
   font-style: italic;

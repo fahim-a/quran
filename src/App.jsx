@@ -562,6 +562,100 @@ export default function App() {
     }
   }
 
+  async function playFullSurah(targetSurah) {
+    const key = `surah:${targetSurah}`;
+    if (playingKey === key) {
+      stopAudio();
+      return;
+    }
+    stopAudio();
+    setPlayingKey(key);
+
+    try {
+      let timingData = audioCacheRef.current.get(targetSurah);
+      if (!timingData) {
+        const res = await fetch(`./data/audio/${targetSurah}.json`);
+        if (!res.ok) throw new Error('No timing data');
+        timingData = await res.json();
+        audioCacheRef.current.set(targetSurah, timingData);
+      }
+
+      if (!timingData?.url) {
+        stopAudio();
+        return;
+      }
+
+      const entries = Object.entries(timingData.t || {})
+        .map(([k, v]) => [Number(k), v])
+        .sort((a, b) => a[0] - b[0]);
+
+      const audio =
+        audioRef.current && audioRef.current.dataset?.surah === String(targetSurah)
+          ? audioRef.current
+          : new Audio(timingData.url);
+      audio.dataset.surah = String(targetSurah);
+      audioRef.current = audio;
+
+      const beginPlayback = () => {
+        audio.currentTime = 0;
+        audio.play().catch(() => stopAudio());
+
+        let lastAyah = -1;
+        let lastPos = -1;
+        const tick = () => {
+          if (audio.paused || audio.ended) return;
+          const ms = audio.currentTime * 1000;
+          let activeEntry = null;
+          for (let i = 0; i < entries.length; i++) {
+            const [num, data] = entries[i];
+            if (ms >= data[0] && ms < data[1]) {
+              activeEntry = [num, data];
+              break;
+            }
+          }
+          if (activeEntry) {
+            const [ayahNum, [, , segments]] = activeEntry;
+            if (ayahNum !== lastAyah) {
+              lastAyah = ayahNum;
+              lastPos = -1;
+              setVisibleCount((c) => (ayahNum > c ? ayahNum + 15 : c));
+              requestAnimationFrame(() => {
+                const el = document.getElementById(`ayah-${targetSurah}-${ayahNum}`);
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              });
+            }
+            let foundPos = null;
+            for (let i = 0; i < segments.length; i++) {
+              const [pos, s, e] = segments[i];
+              if (ms >= s && ms < e) {
+                foundPos = pos;
+                break;
+              }
+            }
+            if (foundPos !== null && foundPos !== lastPos) {
+              lastPos = foundPos;
+              setActiveAudioWord({ s: targetSurah, n: ayahNum, pos: foundPos });
+            }
+          }
+          rafRef.current = requestAnimationFrame(tick);
+        };
+        rafRef.current = requestAnimationFrame(tick);
+      };
+
+      audio.onended = () => stopAudio();
+      audio.onerror = () => stopAudio();
+
+      if (audio.readyState >= 1) {
+        beginPlayback();
+      } else {
+        audio.addEventListener('loadedmetadata', beginPlayback, { once: true });
+        audio.load();
+      }
+    } catch {
+      stopAudio();
+    }
+  }
+
   const fullSearchResults = useMemo(() => {
     if (!searchIndex) return [];
     const q = fullQuery.trim();
@@ -1020,6 +1114,26 @@ export default function App() {
                   {currentChapter.name}{' '}
                   <span className="muted">— {currentChapter.meaning}</span>
                 </p>
+                <div className="hero-actions">
+                  <button
+                    type="button"
+                    className={`toggle-btn ${playingKey === `surah:${surahId}` ? 'active' : ''}`}
+                    title={
+                      playingKey === `surah:${surahId}`
+                        ? 'Stop full-surah recitation'
+                        : 'Play full surah with word-synced highlighting (Mishary Alafasy)'
+                    }
+                    onClick={() => playFullSurah(surahId)}
+                  >
+                    <Icon
+                      d={playingKey === `surah:${surahId}` ? ICONS.stop : ICONS.play}
+                      size={14}
+                    />
+                    <span>
+                      {playingKey === `surah:${surahId}` ? 'Stop Surah' : 'Play Full Surah'}
+                    </span>
+                  </button>
+                </div>
               </>
             )}
           </header>
