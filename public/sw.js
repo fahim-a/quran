@@ -7,6 +7,7 @@ const CORE_ASSETS = [
   './data/chapters.json',
   './data/juzs.json',
   './data/pages.json',
+  './data/rubs.json',
 ];
 
 const FONT_ORIGINS = new Set(['https://fonts.googleapis.com', 'https://fonts.gstatic.com']);

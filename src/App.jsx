@@ -83,6 +83,9 @@ const ICONS = {
   download: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'M7 10l5 5 5-5', 'M12 15V3'],
   image: ['M3 3h18v18H3z', 'M8.5 8.5a1.5 1.5 0 1 0 0 .01', 'M21 15l-5-5L5 21'],
   dice: ['M4 4h16v16H4z', 'M9 9h.01', 'M15 9h.01', 'M9 15h.01', 'M15 15h.01'],
+  help: ['M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z', 'M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3', 'M12 17h.01'],
+  columns: ['M3 3h18v18H3z', 'M12 3v18'],
+  eye: ['M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   prev: 'M15 18l-6-6 6-6',
   next: 'M9 18l6-6-6-6',
@@ -127,6 +130,34 @@ const TOPICS = [
   { label: 'Knowledge', query: 'knowledge' },
   { label: 'Trust (Tawakkul)', query: 'rely upon Allah' },
 ];
+
+const QURAN_DUAS = [
+  { label: 'Good in both worlds (2:201)', s: 2, n: 201 },
+  { label: 'Do not burden us (2:286)', s: 2, n: 286 },
+  { label: 'Steadfast hearts (3:8)', s: 3, n: 8 },
+  { label: 'Forgive our sins (3:193)', s: 3, n: 193 },
+  { label: "Adam's repentance (7:23)", s: 7, n: 23 },
+  { label: 'Establish prayer (14:40)', s: 14, n: 40 },
+  { label: 'Increase knowledge (20:114)', s: 20, n: 114 },
+  { label: "Yunus's du'a (21:87)", s: 21, n: 87 },
+  { label: 'Comfort of our eyes (25:74)', s: 25, n: 74 },
+  { label: 'Forgive believers (59:10)', s: 59, n: 10 },
+];
+
+const SUNNAH_SURAHS = [
+  { label: 'Al-Kahf (18)', s: 18, n: 1 },
+  { label: 'Al-Mulk (67)', s: 67, n: 1 },
+  { label: 'Al-Ikhlas (112)', s: 112, n: 1 },
+  { label: 'Al-Falaq (113)', s: 113, n: 1 },
+  { label: 'An-Nas (114)', s: 114, n: 1 },
+];
+
+const RECITERS = {
+  alafasy: { label: 'Alafasy', folder: 'audio' },
+  husary: { label: 'Al-Husary', folder: 'audio-husary' },
+  minshawi: { label: 'Al-Minshawi', folder: 'audio-minshawi' },
+  abdulbasit: { label: 'Abdul Basit', folder: 'audio-abdulbasit' },
+};
 
 const CURATED_DAILY = [
   [1, 5],
@@ -186,9 +217,15 @@ export default function App() {
   const [chapters, setChapters] = useState([]);
   const [juzs, setJuzs] = useState([]);
   const [mushafPages, setMushafPages] = useState([]);
+  const [rubsMap, setRubsMap] = useState({});
   const [navMode, setNavMode] = useState(() => localStorage.getItem('quran_nav') || 'surahs');
   const [expandedJuz, setExpandedJuz] = useState(() => new Set([1]));
   const [surahId, setSurahId] = useState(initialRoute.s);
+  const [pageMode, setPageMode] = useState(() => localStorage.getItem('quran_page_mode') === '1');
+  const [activePage, setActivePage] = useState(1);
+  const [splitView, setSplitView] = useState(() => localStorage.getItem('quran_split') === '1');
+  const [focusMode, setFocusMode] = useState(() => localStorage.getItem('quran_focus') === '1');
+  const [helpOpen, setHelpOpen] = useState(false);
   const [verses, setVerses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -418,6 +455,18 @@ export default function App() {
   }, [bookmarks]);
 
   useEffect(() => {
+    localStorage.setItem('quran_page_mode', pageMode ? '1' : '0');
+  }, [pageMode]);
+
+  useEffect(() => {
+    localStorage.setItem('quran_split', splitView ? '1' : '0');
+  }, [splitView]);
+
+  useEffect(() => {
+    localStorage.setItem('quran_focus', focusMode ? '1' : '0');
+  }, [focusMode]);
+
+  useEffect(() => {
     const onScroll = () => setShowBackToTop(window.scrollY > 500);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -452,7 +501,12 @@ export default function App() {
         setWordByWord((w) => !w);
       } else if (e.key.toLowerCase() === 'o') {
         setOptionsOpen((o) => !o);
+      } else if (e.key.toLowerCase() === 'f') {
+        setFocusMode((f) => !f);
+      } else if (e.key === '?') {
+        setHelpOpen((h) => !h);
       } else if (e.key === 'Escape') {
+        setHelpOpen(false);
         setSearchOpen(false);
         setInspectedWord(null);
         if (window.innerWidth <= 900) setSidebarOpen(false);
@@ -479,6 +533,11 @@ export default function App() {
     fetch('./data/pages.json')
       .then((r) => (r.ok ? r.json() : []))
       .then(setMushafPages)
+      .catch(() => {});
+
+    fetch('./data/rubs.json')
+      .then((r) => (r.ok ? r.json() : {}))
+      .then(setRubsMap)
       .catch(() => {});
   }, []);
 
@@ -598,9 +657,22 @@ export default function App() {
     });
   }, [mushafPages, chapterMap, search]);
 
-  const displayedVerses = useMemo(() => verses.slice(0, visibleCount), [verses, visibleCount]);
+  const displayedVerses = useMemo(() => {
+    if (pageMode) {
+      const pageVerses = verses.filter((v) => v.p === activePage);
+      if (pageVerses.length > 0) return pageVerses;
+    }
+    return verses.slice(0, visibleCount);
+  }, [verses, visibleCount, pageMode, activePage]);
 
-  function handleSelectSurah(id, ayahNum = null) {
+  useEffect(() => {
+    if (verses.length > 0 && !verses.some((v) => v.p === activePage)) {
+      setActivePage(verses[0].p);
+    }
+  }, [verses, activePage]);
+
+  function handleSelectSurah(id, ayahNum = null, targetPage = null) {
+    if (targetPage) setActivePage(targetPage);
     if (id === surahId && ayahNum) {
       if (ayahNum > visibleCount) setVisibleCount(ayahNum + 15);
       scrollToAyah(id, ayahNum);
@@ -610,6 +682,15 @@ export default function App() {
     }
     if (window.innerWidth <= 900) {
       setSidebarOpen(false);
+    }
+  }
+
+  function handleGoToPage(pageNum) {
+    const pObj = mushafPages.find((p) => p.id === pageNum);
+    const first = pObj?.ranges?.[0];
+    setActivePage(pageNum);
+    if (first) {
+      handleSelectSurah(first.s, first.from, pageNum);
     }
   }
 
@@ -791,7 +872,7 @@ export default function App() {
     const cacheKey = `${targetReciter}:${targetSurah}`;
     let timingData = audioCacheRef.current.get(cacheKey);
     if (!timingData) {
-      const folder = targetReciter === 'husary' ? 'audio-husary' : 'audio';
+      const folder = RECITERS[targetReciter]?.folder || 'audio';
       const res = await fetch(`./data/${folder}/${targetSurah}.json`);
       if (!res.ok) throw new Error('No timing data');
       timingData = await res.json();
@@ -1068,6 +1149,7 @@ export default function App() {
       './data/chapters.json',
       './data/juzs.json',
       './data/pages.json',
+      './data/rubs.json',
       './data/search.json',
     ];
     for (let id = 1; id <= 114; id++) {
@@ -1077,7 +1159,9 @@ export default function App() {
         `./data/info/${id}.json`,
         `./data/tr85/${id}.json`,
         `./data/audio/${id}.json`,
-        `./data/audio-husary/${id}.json`
+        `./data/audio-husary/${id}.json`,
+        `./data/audio-minshawi/${id}.json`,
+        `./data/audio-abdulbasit/${id}.json`
       );
     }
 
@@ -1162,7 +1246,11 @@ export default function App() {
   }
 
   return (
-    <div className={`app-shell ${darkMode ? 'theme-dark' : 'theme-light'}`}>
+    <div
+      className={`app-shell ${darkMode ? 'theme-dark' : 'theme-light'} ${
+        focusMode ? 'focus-mode' : ''
+      }`}
+    >
       {sidebarOpen && (
         <div
           className="sidebar-backdrop"
@@ -1326,7 +1414,7 @@ export default function App() {
                   type="button"
                   className={`surah-item ${isActive ? 'active' : ''}`}
                   title={`Jump to Mushaf Page ${p.id}: ${summary}`}
-                  onClick={() => firstRange && handleSelectSurah(firstRange.s, firstRange.from)}
+                  onClick={() => firstRange && handleSelectSurah(firstRange.s, firstRange.from, p.id)}
                 >
                   <span className="surah-num">{p.id}</span>
                   <span className="surah-meta">
@@ -1370,6 +1458,14 @@ export default function App() {
               >
                 <Icon d={ICONS.search} size={14} />
                 <span>Search</span>
+              </button>
+              <button
+                type="button"
+                className={`toggle-btn ${helpOpen ? 'active' : ''}`}
+                title="Tajweed guide & keyboard shortcuts (?)"
+                onClick={() => setHelpOpen((h) => !h)}
+              >
+                <Icon d={ICONS.help} size={14} />
               </button>
               {bookmarks.length > 0 && (
                 <div className="bookmarks-dropdown-wrap">
@@ -1532,6 +1628,32 @@ export default function App() {
                     <Icon d={ICONS.connected} />
                     <span>Connected</span>
                   </button>
+                  <button
+                    type="button"
+                    className={`toggle-btn ${pageMode ? 'active' : ''}`}
+                    title="Show one Madani Mushaf page (1–604) at a time with Prev/Next page buttons"
+                    onClick={() => setPageMode((p) => !p)}
+                  >
+                    <span>Page Mode</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`toggle-btn ${splitView ? 'active' : ''}`}
+                    title="Side-by-side 2-column layout on desktop (Arabic right, Translation left)"
+                    onClick={() => setSplitView((s) => !s)}
+                  >
+                    <Icon d={ICONS.columns} size={14} />
+                    <span>Split View</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`toggle-btn ${focusMode ? 'active' : ''}`}
+                    title="Dim inactive ayat for distraction-free focus (f)"
+                    onClick={() => setFocusMode((f) => !f)}
+                  >
+                    <Icon d={ICONS.eye} size={14} />
+                    <span>Focus</span>
+                  </button>
                 </div>
               </div>
 
@@ -1664,6 +1786,8 @@ export default function App() {
                     >
                       <option value="alafasy">Alafasy</option>
                       <option value="husary">Al-Husary</option>
+                      <option value="minshawi">Al-Minshawi</option>
+                      <option value="abdulbasit">Abdul Basit</option>
                     </select>
                   </label>
 
@@ -1777,6 +1901,16 @@ export default function App() {
                     <Icon d={ICONS.info} size={14} />
                     <span>Context {infoOpen ? '▴' : '▾'}</span>
                   </button>
+                  {new Date().getDay() === 5 && surahId !== 18 && (
+                    <button
+                      type="button"
+                      className="toggle-btn friday-pill"
+                      title="Jumu'ah reminder: Read Surah Al-Kahf"
+                      onClick={() => handleSelectSurah(18, 1)}
+                    >
+                      <span>Friday · Al-Kahf 18</span>
+                    </button>
+                  )}
                 </div>
               </>
             )}
@@ -1906,17 +2040,31 @@ export default function App() {
                 </main>
               ) : (
                 <main className="verses-list">
-                  {displayedVerses.map((verse) => (
+                  {displayedVerses.map((verse) => {
+                    const isPlayingVerse =
+                      activeAudioWord?.s === surahId && activeAudioWord?.n === verse.n;
+                    const rubNum = rubsMap[`${surahId}:${verse.n}`];
+                    return (
                     <article
                       key={verse.n}
                       id={`ayah-${surahId}-${verse.n}`}
-                      className="verse-card"
+                      className={`verse-card ${splitView && !wordByWord ? 'split-view' : ''} ${
+                        isPlayingVerse ? 'playing-card' : ''
+                      }`}
                     >
                       <div className="verse-header">
                         <div className="verse-meta-left">
                           <span className="verse-ref">
                             {surahId}:{verse.n} · Juz {verse.j} · p. {verse.p}
                           </span>
+                          {rubNum && (
+                            <span
+                              className="rub-badge"
+                              title={`Rub' el-Hizb ${rubNum} (Hizb ${Math.ceil(rubNum / 4)})`}
+                            >
+                              ۞ Hizb {Math.ceil(rubNum / 4)}
+                            </span>
+                          )}
                           {SAJDAH_AYAHS.has(`${surahId}:${verse.n}`) && (
                             <span
                               className="sajdah-badge"
@@ -2025,6 +2173,8 @@ export default function App() {
                         </div>
                       </div>
 
+                      <div className="verse-content-grid">
+                      <div className="verse-arabic-col">
                       {wordByWord ? (
                         <div className="words-row" dir="rtl">
                           {verse.w.map((word, idx) => {
@@ -2153,7 +2303,9 @@ export default function App() {
                           })}
                         </p>
                       )}
+                      </div>
 
+                      <div className="verse-translation-col">
                       {!wordByWord && showTranslit && (
                         <p className="verse-continuous-translit" dir="ltr">
                           {verse.w
@@ -2215,12 +2367,37 @@ export default function App() {
                           </div>
                         </div>
                       )}
+                      </div>
+                      </div>
                     </article>
-                  ))}
+                    );
+                  })}
                 </main>
               )}
 
-              {visibleCount < verses.length && (
+              {pageMode && (
+                <div className="load-more-bar">
+                  <button
+                    type="button"
+                    className="toggle-btn"
+                    disabled={activePage <= 1}
+                    onClick={() => handleGoToPage(activePage - 1)}
+                  >
+                    ← Page {activePage - 1}
+                  </button>
+                  <span className="verse-ref">Mushaf Page {activePage} / 604</span>
+                  <button
+                    type="button"
+                    className="toggle-btn"
+                    disabled={activePage >= 604}
+                    onClick={() => handleGoToPage(activePage + 1)}
+                  >
+                    Page {activePage + 1} →
+                  </button>
+                </div>
+              )}
+
+              {!pageMode && visibleCount < verses.length && (
                 <div className="load-more-bar">
                   <button
                     type="button"
@@ -2387,6 +2564,40 @@ export default function App() {
                       </button>
                     ))}
                   </div>
+
+                  <div className="search-section-label">Qur'anic Du'as (Rabbana)</div>
+                  <div className="quick-jump-chips">
+                    {QURAN_DUAS.map((d) => (
+                      <button
+                        key={d.label}
+                        type="button"
+                        className="pill-btn"
+                        onClick={() => {
+                          setSearchOpen(false);
+                          handleSelectSurah(d.s, d.n);
+                        }}
+                      >
+                        {d.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="search-section-label">Sunnah Surahs</div>
+                  <div className="quick-jump-chips">
+                    {SUNNAH_SURAHS.map((ss) => (
+                      <button
+                        key={ss.label}
+                        type="button"
+                        className="pill-btn"
+                        onClick={() => {
+                          setSearchOpen(false);
+                          handleSelectSurah(ss.s, ss.n);
+                        }}
+                      >
+                        {ss.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
               {!searchLoading &&
@@ -2494,11 +2705,86 @@ export default function App() {
         </div>
       )}
 
+      {helpOpen && (
+        <div className="search-modal-backdrop" onClick={() => setHelpOpen(false)}>
+          <div
+            className="search-modal help-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Tajweed & Quick Guide"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="search-modal-header">
+              <Icon d={ICONS.help} size={16} />
+              <strong style={{ flex: 1 }}>Tajweed &amp; Quick Guide</strong>
+              <button
+                type="button"
+                className="icon-action-btn"
+                title="Close guide (Esc)"
+                onClick={() => setHelpOpen(false)}
+              >
+                <Icon d={ICONS.close} size={15} />
+              </button>
+            </div>
+            <div className="help-modal-body">
+              <div className="help-block">
+                <h3>Tajweed Color Guide (Uthmani)</h3>
+                <ul>
+                  <li>
+                    <strong className="tj-idgham_wo_ghunnah">Green — Idgham (Merge):</strong>{' '}
+                    Assimilation across letters (e.g. <code>hudan</code> + <code>lil...</code> →{' '}
+                    <em>hudal-lil</em>).
+                  </li>
+                  <li>
+                    <strong className="tj-ghunnah">Orange — Ghunnah / Iqlab:</strong> Nasalization
+                    (2 beats on نّ / مّ) or shifting <code>n → m</code> before ب.
+                  </li>
+                  <li>
+                    <strong className="tj-ikhafa">Emerald — Ikhfa:</strong> Light concealed nasal
+                    pronunciation before 15 letters.
+                  </li>
+                  <li>
+                    <strong className="tj-qalaqah">Blue — Qalqalah:</strong> Crisp echoing bounce
+                    on ق ط ب ج د when sukūn.
+                  </li>
+                  <li>
+                    <strong className="tj-madda_normal">Purple / Red — Madd:</strong> Elongation
+                    (2, 4–5, or 6 counts).
+                  </li>
+                  <li>
+                    <strong className="tj-ham_wasl">Muted — Wasl / Silent:</strong> Elided letters
+                    when reading continuously.
+                  </li>
+                </ul>
+              </div>
+              <div className="help-block">
+                <h3>Reader Tips</h3>
+                <ul>
+                  <li>
+                    Click any Arabic word in Continuous mode for an anchored popup with its root,
+                    meaning, and pronunciation audio.
+                  </li>
+                  <li>
+                    Use <strong>Options ▾ → Download All for Offline (~33 MB)</strong> to cache all
+                    surahs, Tafsīr, search, and fonts.
+                  </li>
+                  <li>
+                    Shortcuts: <code>←/→</code> surah · <code>Ctrl+K</code> search ·{' '}
+                    <code>/</code> filter · <code>w</code> word-by-word · <code>o</code> options ·{' '}
+                    <code>f</code> focus · <code>?</code> guide.
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {playingKey && (
         <div className="mini-player-bar" role="status" aria-live="polite">
           <Icon d={ICONS.volume} size={15} />
           <span className="mini-player-label">
-            {reciter === 'husary' ? 'Al-Husary' : 'Alafasy'} ·{' '}
+            {RECITERS[reciter]?.label || 'Alafasy'} ·{' '}
             {activeAudioWord
               ? `${activeAudioWord.s}:${activeAudioWord.n}`
               : playingKey.replace(/^(ayah|surah|word):/, '')}
