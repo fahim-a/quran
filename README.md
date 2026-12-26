@@ -2,7 +2,7 @@
 
 A static, installable React + Vite web app for reading and studying the Qur'an—either in clean continuous Mushaf text or word-by-word with transliteration and English meaning stacked underneath each word.
 
-**Live:** [mushaf.ca](https://mushaf.ca) (also [quran.fahim.ca](https://quran.fahim.ca))
+**Live:** [mushaf.ca](https://mushaf.ca)
 
 ---
 
