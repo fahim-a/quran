@@ -158,6 +158,7 @@ const RECITERS = {
   husary: { label: 'Al-Husary', folder: 'audio-husary' },
   minshawi: { label: 'Al-Minshawi', folder: 'audio-minshawi' },
   abdulbasit: { label: 'Abdul Basit', folder: 'audio-abdulbasit' },
+  sudais: { label: 'As-Sudais', folder: 'audio-sudais' },
 };
 
 const CURATED_DAILY = [
@@ -1247,7 +1248,8 @@ export default function App() {
         `./data/audio/${id}.json`,
         `./data/audio-husary/${id}.json`,
         `./data/audio-minshawi/${id}.json`,
-        `./data/audio-abdulbasit/${id}.json`
+        `./data/audio-abdulbasit/${id}.json`,
+        `./data/audio-sudais/${id}.json`
       );
     }
 
@@ -1885,7 +1887,7 @@ export default function App() {
                     <span className="toolbar-label">Reciter</span>
                     <select
                       className="mushaf-select"
-                      title="Choose reciter: Mishary Alafasy or Mahmoud Khalil Al-Husary"
+                      title="Choose reciter: Alafasy, Al-Husary, Al-Minshawi, Abdul Basit, or As-Sudais"
                       value={reciter}
                       onChange={(e) => setReciter(e.target.value)}
                       aria-label="Reciter"
@@ -1894,6 +1896,7 @@ export default function App() {
                       <option value="husary">Al-Husary</option>
                       <option value="minshawi">Al-Minshawi</option>
                       <option value="abdulbasit">Abdul Basit</option>
+                      <option value="sudais">As-Sudais</option>
                     </select>
                   </label>
 

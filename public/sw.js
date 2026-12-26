@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quran-static-v4';
+const CACHE_NAME = 'quran-static-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
