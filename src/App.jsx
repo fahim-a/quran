@@ -71,6 +71,10 @@ const ICONS = {
   sliders: ['M4 21v-7', 'M4 10V3', 'M12 21v-9', 'M12 8V3', 'M20 21v-5', 'M20 12V3', 'M1 14h6', 'M9 8h6', 'M17 16h6'],
   bookmark: 'M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z',
   copy: ['M9 9h13v13H9z', 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'],
+  quote: [
+    'M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z',
+    'M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z',
+  ],
   check: 'M20 6L9 17l-5-5',
   arrowUp: ['M12 19V5', 'M5 12l7-7 7 7'],
   close: ['M18 6L6 18', 'M6 6l12 12'],
@@ -2379,17 +2383,17 @@ export default function App() {
                           </button>
                           <button
                             type="button"
-                            className={`icon-action-btn md-copy-btn ${
+                            className={`icon-action-btn ${
                               copiedAyah === `md:${verse.n}` ? 'active' : ''
                             }`}
-                            title="Copy as Markdown quote with mushaf.ca link"
+                            title="Copy formatted quote with mushaf.ca link (Markdown)"
+                            aria-label="Copy formatted quote with link"
                             onClick={() => handleCopyAyah(verse, true)}
                           >
-                            {copiedAyah === `md:${verse.n}` ? (
-                              <Icon d={ICONS.check} size={13} />
-                            ) : (
-                              'MD'
-                            )}
+                            <Icon
+                              d={copiedAyah === `md:${verse.n}` ? ICONS.check : ICONS.quote}
+                              size={14}
+                            />
                           </button>
                           <button
                             type="button"
