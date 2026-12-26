@@ -28,6 +28,13 @@ async function fetchJson(url, retries = 3) {
   }
 }
 
+function cleanScriptText(s) {
+  return String(s || '')
+    .replace(/[\uE000-\uF8FF\uFEFF]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 async function fetchChapterVerses(chapterId) {
   const verses = [];
   let page = 1;
@@ -38,11 +45,11 @@ async function fetchChapterVerses(chapterId) {
       const words = (v.words || [])
         .filter((w) => w.char_type_name === 'word')
         .map((w) => ({
-          a: w.text_uthmani || w.text || '',
-          u: w.text_uthmani || w.text || '',
-          i: w.text_indopak || w.text_uthmani || '',
-          m: w.text_imlaei || w.text_uthmani || '',
-          tj: w.text_uthmani_tajweed || w.text_uthmani || '',
+          a: cleanScriptText(w.text_uthmani || w.text),
+          u: cleanScriptText(w.text_uthmani || w.text),
+          i: cleanScriptText(w.text_indopak || w.text_uthmani),
+          m: cleanScriptText(w.text_imlaei || w.text_uthmani),
+          tj: cleanScriptText(w.text_uthmani_tajweed || w.text_uthmani),
           r: w.transliteration?.text || '',
           t: w.translation?.text || '',
         }));
