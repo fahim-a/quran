@@ -1,4 +1,4 @@
-﻿import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getRecitationTranslit, renderTajweedHtml } from './tajweed';
 import {
   ARABIC_FONTS,
@@ -695,10 +695,10 @@ export default function App() {
         .join(' ');
       const chName = chapterMap.get(surahId)?.name || `Surah ${surahId}`;
       const text = asMarkdown
-        ? `> ${arabicLine}\n>\n> "${verse.tr || ''}"\n>\n> â€” [Qur'an ${chName} ${surahId}:${verse.n}](https://mushaf.ca/#${surahId}:${verse.n})`
+        ? `> ${arabicLine}\n>\n> "${verse.tr || ''}"\n>\n> — [Qur'an ${chName} ${surahId}:${verse.n}](https://mushaf.ca/#${surahId}:${verse.n})`
         : verse.tr
-          ? `${arabicLine}\n\n"${verse.tr}"\nâ€” Qur'an ${surahId}:${verse.n}`
-          : `${arabicLine}\nâ€” Qur'an ${surahId}:${verse.n}`;
+          ? `${arabicLine}\n\n"${verse.tr}"\n— Qur'an ${surahId}:${verse.n}`
+          : `${arabicLine}\n— Qur'an ${surahId}:${verse.n}`;
       navigator.clipboard?.writeText(text).then(() => {
         setCopiedAyah(asMarkdown ? `md:${verse.n}` : verse.n);
         setTimeout(() => setCopiedAyah(null), 1500);
@@ -730,7 +730,7 @@ export default function App() {
         .filter(Boolean)
         .join('\n');
       const url = `https://mushaf.ca/#${surahId}:${s === e ? s : `${s}-${e}`}`;
-      const out = `> ${arText}\n>\n> ${trText.replace(/\n/g, '\n> ')}\n>\n> â€” [Qur'an ${chName} ${surahId}:${s}â€“${e}](${url})`;
+      const out = `> ${arText}\n>\n> ${trText.replace(/\n/g, '\n> ')}\n>\n> — [Qur'an ${chName} ${surahId}:${s}–${e}](${url})`;
       navigator.clipboard?.writeText(out).then(() => {
         setCopiedAyah(`md:${startN}`);
         setTimeout(() => setCopiedAyah(null), 1500);
@@ -744,7 +744,7 @@ export default function App() {
       const chName = chapterMap.get(surahId)?.name || `Surah ${surahId}`;
       const url = `https://mushaf.ca/#${surahId}:${verse.n}`;
       const title = `Qur'an ${chName} ${surahId}:${verse.n}`;
-      const text = verse.tr ? `"${verse.tr}" â€” ${title}` : title;
+      const text = verse.tr ? `"${verse.tr}" — ${title}` : title;
       if (typeof navigator !== 'undefined' && navigator.share) {
         navigator.share({ title, text, url }).catch(() => {});
         return;
@@ -1084,12 +1084,12 @@ export default function App() {
               <div className="masthead-brand">
                 <MushafLogo height={38} />
                 <span className="masthead-arabic" lang="ar" dir="rtl">
-                  Ø§Ù„Ù’Ù‚ÙØ±Ù’Ø¢Ù†Ù Ø§Ù„Ù’ÙƒÙŽØ±ÙÙŠÙ…Ù
+                  الْقُرْآنُ الْكَرِيمُ
                 </span>
               </div>
               <div className="masthead-meta">
                 <span className="masthead-page" title="Current Juz and Madani Mushaf page">
-                  Juz {visibleMeta.j} Â· Page {pageMode ? activePage : visibleMeta.p} / 604
+                  Juz {visibleMeta.j} · Page {pageMode ? activePage : visibleMeta.p} / 604
                 </span>
                 <button
                   type="button"
@@ -1113,7 +1113,7 @@ export default function App() {
                 onClick={() => setTopbarMinimized(false)}
               >
                 <Icon d={ICONS.sliders} size={13} />
-                <span>Controls â–¾</span>
+                <span>Controls ▾</span>
               </button>
               <span className="mini-time">
                 {currentChapter?.name} ({surahId}/114)
@@ -1139,7 +1139,7 @@ export default function App() {
                 onClick={() => setOptionsOpen((o) => !o)}
               >
                 <Icon d={ICONS.sliders} />
-                <span>Options {optionsOpen ? 'â–´' : 'â–¾'}</span>
+                <span>Options {optionsOpen ? '▴' : '▾'}</span>
               </button>
               <button
                 type="button"
@@ -1249,7 +1249,7 @@ export default function App() {
                   setTopbarMinimized(true);
                 }}
               >
-                â–²
+                ▲
               </button>
             </div>
           </div>
@@ -1334,15 +1334,15 @@ export default function App() {
             {currentChapter && (
               <>
                 <div className="hero-badge">
-                  Surah {currentChapter.id} Â· {currentChapter.place} Â· {currentChapter.versesCount}{' '}
+                  Surah {currentChapter.id} · {currentChapter.place} · {currentChapter.versesCount}{' '}
                   Ayat
                 </div>
                 <h1 className="arabic-title" dir="rtl" lang="ar">
-                  Ø³ÙÙˆØ±ÙŽØ©Ù {currentChapter.arabic}
+                  سُورَةُ {currentChapter.arabic}
                 </h1>
                 <p className="english-title">
                   {currentChapter.name}{' '}
-                  <span className="muted">â€” {currentChapter.meaning}</span>
+                  <span className="muted">— {currentChapter.meaning}</span>
                 </p>
                 <div className="hero-actions">
                   <button
@@ -1384,16 +1384,16 @@ export default function App() {
                     onClick={() => setInfoOpen((o) => !o)}
                   >
                     <Icon d={ICONS.info} size={14} />
-                    <span>Context {infoOpen ? 'â–´' : 'â–¾'}</span>
+                    <span>Context {infoOpen ? '▴' : '▾'}</span>
                   </button>
                   {verses.filter((v) => rukusMap[`${surahId}:${v.n}`]).length > 1 && (
                     <button
                       type="button"
                       className="toggle-btn"
-                      title="Jump to the next thematic section (RukÅ«Ê¿)"
+                      title="Jump to the next thematic section (Rukūʿ)"
                       onClick={handleNextRuku}
                     >
-                      <span>Next Section â€º</span>
+                      <span>Next Section ›</span>
                     </button>
                   )}
                   {currentChapter.versesCount > 10 && (
@@ -1413,9 +1413,9 @@ export default function App() {
                         min={1}
                         max={currentChapter.versesCount}
                         className="quick-ayah-input"
-                        placeholder={`Ayah 1â€“${currentChapter.versesCount}`}
+                        placeholder={`Ayah 1–${currentChapter.versesCount}`}
                         aria-label="Jump to ayah number"
-                        title={`Jump directly to any ayah (1â€“${currentChapter.versesCount})`}
+                        title={`Jump directly to any ayah (1–${currentChapter.versesCount})`}
                         value={quickAyahInput}
                         onChange={(e) => setQuickAyahInput(e.target.value)}
                       />
@@ -1431,7 +1431,7 @@ export default function App() {
                       title="Jumu'ah reminder: Read Surah Al-Kahf"
                       onClick={() => handleSelectSurah(18, 1)}
                     >
-                      <span>Friday Â· Al-Kahf 18</span>
+                      <span>Friday · Al-Kahf 18</span>
                     </button>
                   )}
                 </div>
@@ -1455,15 +1455,15 @@ export default function App() {
               {verses.length > 0 && (
                 <div className="surah-stats-row">
                   <span>{verses.length} Ayat</span>
-                  <span>Â· {verses.reduce((acc, v) => acc + v.w.length, 0)} Words</span>
+                  <span>· {verses.reduce((acc, v) => acc + v.w.length, 0)} Words</span>
                   {currentChapter?.revOrder && (
-                    <span>Â· Revelation Order #{currentChapter.revOrder}</span>
+                    <span>· Revelation Order #{currentChapter.revOrder}</span>
                   )}
                   <span>
-                    Â· Juz{' '}
+                    · Juz{' '}
                     {verses[0].j === verses[verses.length - 1].j
                       ? verses[0].j
-                      : `${verses[0].j}â€“${verses[verses.length - 1].j}`}
+                      : `${verses[0].j}–${verses[verses.length - 1].j}`}
                   </span>
                 </div>
               )}
@@ -1615,7 +1615,7 @@ export default function App() {
                             );
                           })}
                           <span className="mushaf-ayah-marker" title={`Ayah ${surahId}:${verse.n}`}>
-                            ï´¿{toArabicDigits(verse.n)}ï´¾
+                            ﴿{toArabicDigits(verse.n)}﴾
                           </span>{' '}
                         </span>
                       );
@@ -1750,7 +1750,7 @@ export default function App() {
                     disabled={activePage <= 1}
                     onClick={() => handleGoToPage(activePage - 1)}
                   >
-                    â† Page {activePage - 1}
+                    ← Page {activePage - 1}
                   </button>
                   <span className="verse-ref">Mushaf Page {activePage} / 604</span>
                   <button
@@ -1759,7 +1759,7 @@ export default function App() {
                     disabled={activePage >= 604}
                     onClick={() => handleGoToPage(activePage + 1)}
                   >
-                    Page {activePage + 1} â†’
+                    Page {activePage + 1} →
                   </button>
                 </div>
               )}
@@ -1772,7 +1772,7 @@ export default function App() {
                   disabled={surahId <= 1}
                   onClick={() => handleSelectSurah(surahId - 1)}
                 >
-                  â† Previous Surah
+                  ← Previous Surah
                 </button>
                 <button
                   type="button"
@@ -1781,18 +1781,18 @@ export default function App() {
                   disabled={surahId >= 114}
                   onClick={() => handleSelectSurah(surahId + 1)}
                 >
-                  Next Surah â†’
+                  Next Surah →
                 </button>
               </div>
             </>
           )}
 
           <footer className="footer">
-            114 Surahs Â· 6,236 Ayat Â· 77,429 Words
+            114 Surahs · 6,236 Ayat · 77,429 Words
             <span className="footer-shortcuts">
               {' '}
-              Â· Shortcuts: <code>â†/â†’</code> surah Â· <code>Ctrl+K</code> full search Â·{' '}
-              <code>/</code> filter Â· <code>w</code> word-by-word Â· <code>o</code> options
+              · Shortcuts: <code>←/→</code> surah · <code>Ctrl+K</code> full search ·{' '}
+              <code>/</code> filter · <code>w</code> word-by-word · <code>o</code> options
             </span>
             <div className="footer-attribution">
               Arabic scripts, Tajweed markup, word-by-word corpus, audio, and Saheeh International
@@ -1884,7 +1884,7 @@ export default function App() {
                   title="Explore other verses sharing this 3-letter Arabic root"
                   onClick={() => openRootExplorer(inspectedWord.rawRoot)}
                 >
-                  Â· Root: {inspectedWord.root} â†—
+                  · Root: {inspectedWord.root} ↗
                 </button>
               )}
             </span>
