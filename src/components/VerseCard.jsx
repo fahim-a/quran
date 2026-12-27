@@ -9,6 +9,7 @@ export const VerseCard = React.memo(function VerseCard({
   surahId,
   totalVerses,
   rubNum,
+  rukuNum,
   isSajdah,
   muqattaat,
   splitView,
@@ -33,7 +34,14 @@ export const VerseCard = React.memo(function VerseCard({
   isTafsirOpen,
   tafsirSource,
   tafsirText,
+  tafsirSize,
+  onCycleTafsirSize,
   onStepTafsir,
+  noteText,
+  isNoteOpen,
+  onToggleNote,
+  onSaveNote,
+  onExportNotes,
   peekWordKey,
   copiedMode,
   isBookmarked,
@@ -52,6 +60,7 @@ export const VerseCard = React.memo(function VerseCard({
   onSelectWordTile,
 }) {
   const [copiedTafsir, setCopiedTafsir] = useState(false);
+  const [noteDraft, setNoteDraft] = useState(noteText || '');
   const isPlayingVerse = activeWordPos !== null;
 
   const handleCopyVerseAndTafsir = () => {
@@ -86,6 +95,14 @@ export const VerseCard = React.memo(function VerseCard({
               title={`Reading checkpoint: 1/30th Juz → Hizb ${Math.ceil(rubNum / 4)}, Quarter ${((rubNum - 1) % 4) + 1} of 4`}
             >
               ۞ Hizb {Math.ceil(rubNum / 4)} · {((rubNum - 1) % 4) + 1}/4
+            </span>
+          )}
+          {rukuNum && (
+            <span
+              className="rub-badge"
+              title={`Thematic section (Rukūʿ #${rukuNum}) starts here`}
+            >
+              ع Rukūʿ {rukuNum}
             </span>
           )}
           {isSajdah && (
@@ -137,6 +154,17 @@ export const VerseCard = React.memo(function VerseCard({
             onClick={() => onToggleTafsir(verse.n)}
           >
             <Icon d={ICONS.wordTrans} size={14} />
+          </button>
+          <button
+            type="button"
+            className={`icon-action-btn ${isNoteOpen || noteText ? 'active' : ''}`}
+            title={noteText ? 'View or edit your study note' : 'Add a personal study note (saved in browser)'}
+            onClick={() => {
+              setNoteDraft(noteText || '');
+              onToggleNote(verse.n);
+            }}
+          >
+            <Icon d={ICONS.script} size={14} />
           </button>
 
           <div className="share-menu-wrap" data-popover="share">
@@ -456,6 +484,16 @@ export const VerseCard = React.memo(function VerseCard({
                     <Icon d={copiedTafsir ? ICONS.check : ICONS.copy} size={12} />
                     <span>{copiedTafsir ? 'Copied' : 'Copy'}</span>
                   </button>
+                  {onCycleTafsirSize && (
+                    <button
+                      type="button"
+                      className="pill-btn"
+                      title="Change Tafsīr text size (S / M / L)"
+                      onClick={onCycleTafsirSize}
+                    >
+                      {tafsirSize === 'lg' ? 'L' : tafsirSize === 'sm' ? 'S' : 'M'}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="icon-action-btn"
@@ -466,13 +504,65 @@ export const VerseCard = React.memo(function VerseCard({
                   </button>
                 </div>
               </div>
-              <div className="ayah-tafsir-body">
+              <div className={`ayah-tafsir-body tafsir-size-${tafsirSize || 'md'}`}>
                 {(tafsirText || 'Loading tafsīr...')
                   .split(/\n\n+/)
                   .map((para, i) => (
                     <p key={i}>{para}</p>
                   ))}
               </div>
+            </div>
+          )}
+
+          {isNoteOpen && (
+            <div className="ayah-note-box">
+              <div className="ayah-tafsir-header">
+                <span className="options-heading">Personal Study Note · {surahId}:{verse.n}</span>
+                <div className="toolbar-group">
+                  <button
+                    type="button"
+                    className="pill-btn active"
+                    onClick={() => onSaveNote(`${surahId}:${verse.n}`, noteDraft)}
+                  >
+                    Save
+                  </button>
+                  {noteText && (
+                    <button
+                      type="button"
+                      className="pill-btn"
+                      onClick={() => {
+                        setNoteDraft('');
+                        onSaveNote(`${surahId}:${verse.n}`, '');
+                      }}
+                    >
+                      Delete
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="pill-btn"
+                    title="Export all saved notes as Markdown"
+                    onClick={onExportNotes}
+                  >
+                    Export .md
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-action-btn"
+                    title="Close note"
+                    onClick={() => onToggleNote(null)}
+                  >
+                    <Icon d={ICONS.close} size={14} />
+                  </button>
+                </div>
+              </div>
+              <textarea
+                className="ayah-note-textarea"
+                rows={3}
+                placeholder="Write a personal reflection or study note (stored locally in your browser)..."
+                value={noteDraft}
+                onChange={(e) => setNoteDraft(e.target.value)}
+              />
             </div>
           )}
         </div>

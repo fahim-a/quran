@@ -13,6 +13,8 @@ export function MiniPlayer({
   sleepMode,
   playbackRate,
   repeatMode,
+  abLoop,
+  onClearAbLoop,
   onTogglePause,
   onPrevAyah,
   onNextAyah,
@@ -150,6 +152,16 @@ export function MiniPlayer({
           onClick={onCycleRepeat}
         >
           {repeatMode === 0 ? '∞' : `${repeatMode}×`}
+        </button>
+      )}
+      {abLoop?.active && (
+        <button
+          type="button"
+          className="pill-btn active"
+          title="Clear A–B verse range loop"
+          onClick={onClearAbLoop}
+        >
+          A–B {abLoop.from}–{abLoop.to} ×
         </button>
       )}
       <button

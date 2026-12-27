@@ -65,6 +65,20 @@ export default function App() {
   const [juzs, setJuzs] = useState([]);
   const [mushafPages, setMushafPages] = useState([]);
   const [rubsMap, setRubsMap] = useState({});
+  const [rukusMap, setRukusMap] = useState({});
+  const [tafsirSize, setTafsirSize] = useState(
+    () => localStorage.getItem('quran_tafsir_size') || 'md'
+  );
+  const [notesMap, setNotesMap] = useState(() => {
+    try {
+      const raw = localStorage.getItem('quran_notes');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [openNoteAyah, setOpenNoteAyah] = useState(null);
+  const [abLoop, setAbLoop] = useState(null);
   const [navMode, setNavMode] = useState(() => localStorage.getItem('quran_nav') || 'surahs');
   const [surahSort, setSurahSort] = useState(() => localStorage.getItem('quran_sort') || 'mushaf');
   const [printMode, setPrintMode] = useState(() => localStorage.getItem('quran_print') || 'standard');
@@ -208,6 +222,9 @@ export default function App() {
   const repeatDoneRef = useRef(0);
   const recitePauseRef = useRef(recitePauseSec);
   const recitePauseTimerRef = useRef(null);
+  const abLoopRef = useRef(abLoop);
+  const playingKeyRef = useRef(playingKey);
+  const activeAudioWordRef = useRef(activeAudioWord);
   const currentVisibleAyahRef = useRef(initialRoute.n || 1);
   const modeMountedRef = useRef(false);
   const peekTimerRef = useRef(null);
@@ -282,8 +299,42 @@ export default function App() {
 
   useEffect(() => {
     localStorage.setItem('quran_reciter', reciter);
-    stopAudio();
+    const curKey = playingKeyRef.current;
+    if (curKey && (curKey.startsWith('surah:') || curKey.startsWith('ayah:'))) {
+      const parts = curKey.split(':');
+      const s = activeAudioWordRef.current?.s || Number(parts[1]) || surahId;
+      const n = activeAudioWordRef.current?.n || Number(parts[2]) || 1;
+      setPreviewReciter(null);
+      if (curKey.startsWith('surah:')) playFullSurah(s, n, reciter);
+      else playSyncedAyah(s, n, reciter);
+    } else {
+      stopAudio();
+    }
   }, [reciter]);
+
+  useEffect(() => {
+    abLoopRef.current = abLoop;
+  }, [abLoop]);
+
+  useEffect(() => {
+    playingKeyRef.current = playingKey;
+  }, [playingKey]);
+
+  useEffect(() => {
+    activeAudioWordRef.current = activeAudioWord;
+  }, [activeAudioWord]);
+
+  useEffect(() => {
+    localStorage.setItem('quran_tafsir_size', tafsirSize);
+  }, [tafsirSize]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('quran_notes', JSON.stringify(notesMap));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [notesMap]);
 
   useEffect(() => {
     localStorage.setItem('quran_speed', String(playbackRate));
@@ -588,6 +639,11 @@ export default function App() {
     fetch('./data/rubs.json')
       .then((r) => (r.ok ? r.json() : {}))
       .then(setRubsMap)
+      .catch(() => {});
+
+    fetch('./data/rukus.json')
+      .then((r) => (r.ok ? r.json() : {}))
+      .then(setRukusMap)
       .catch(() => {});
   }, []);
 
@@ -1210,6 +1266,22 @@ export default function App() {
         const tick = () => {
           if (audio.paused || audio.ended) return;
           const ms = audio.currentTime * 1000;
+          if (abLoopRef.current?.active && abEndMs && ms >= abEndMs) {
+            const gapMs = recitePauseRef.current * 1000;
+            lastAyah = -1;
+            lastPos = -1;
+            if (gapMs > 0) {
+              audio.pause();
+              recitePauseTimerRef.current = setTimeout(() => {
+                if (audioRef.current === audio) {
+                  audio.currentTime = startSec;
+                  audio.play().catch(() => stopAudio());
+                }
+              }, gapMs);
+              return;
+            }
+            audio.currentTime = startSec;
+          }
           if (ms >= toMs) {
             const targetRepeats = repeatModeRef.current;
             if (targetRepeats === 0 || repeatDoneRef.current + 1 < targetRepeats) {
@@ -1298,8 +1370,11 @@ export default function App() {
         .map(([k, v]) => [Number(k), v])
         .sort((a, b) => a[0] - b[0]);
 
-      const startEntry = timingData?.t?.[startAyah];
-      const startSec = startAyah > 1 && startEntry ? startEntry[0] / 1000 : 0;
+      const activeAb = abLoopRef.current?.active ? abLoopRef.current : null;
+      const effectiveStartAyah = activeAb ? activeAb.from : startAyah;
+      const startEntry = timingData?.t?.[effectiveStartAyah];
+      const startSec = effectiveStartAyah > 1 && startEntry ? startEntry[0] / 1000 : 0;
+      const abEndMs = activeAb && timingData?.t?.[activeAb.to] ? timingData.t[activeAb.to][1] : null;
 
       const srcKey = `${activeRec}:${targetSurah}`;
       const audio =
@@ -1321,6 +1396,22 @@ export default function App() {
         const tick = () => {
           if (audio.paused || audio.ended) return;
           const ms = audio.currentTime * 1000;
+          if (abLoopRef.current?.active && abEndMs && ms >= abEndMs) {
+            const gapMs = recitePauseRef.current * 1000;
+            lastAyah = -1;
+            lastPos = -1;
+            if (gapMs > 0) {
+              audio.pause();
+              recitePauseTimerRef.current = setTimeout(() => {
+                if (audioRef.current === audio) {
+                  audio.currentTime = startSec;
+                  audio.play().catch(() => stopAudio());
+                }
+              }, gapMs);
+              return;
+            }
+            audio.currentTime = startSec;
+          }
           if (ms - lastProgUpdate > 400 || lastProgUpdate === 0) {
             lastProgUpdate = ms;
             setAudioProgress({
@@ -1482,6 +1573,41 @@ export default function App() {
         setSearchLoading(false);
       }
     }
+  }
+
+  function handleSaveNote(key, text) {
+    setNotesMap((prev) => {
+      const next = { ...prev };
+      const trimmed = (text || '').trim();
+      if (trimmed) next[key] = trimmed;
+      else delete next[key];
+      return next;
+    });
+    setOpenNoteAyah(null);
+  }
+
+  function handleExportNotes() {
+    const entries = Object.entries(notesMap);
+    if (!entries.length) return;
+    const md = entries
+      .map(([ref, txt]) => `### Qur'an ${ref}\n${txt}\n`)
+      .join('\n');
+    const blob = new Blob([`# mushaf.ca Study Notes\n\n${md}`], { type: 'text/markdown' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `mushaf-notes-${new Date().toISOString().slice(0, 10)}.md`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  function handleNextRuku() {
+    const rukuAyahs = verses
+      .filter((v) => rukusMap[`${surahId}:${v.n}`])
+      .map((v) => v.n);
+    if (!rukuAyahs.length) return;
+    const cur = currentVisibleAyahRef.current || 1;
+    const next = rukuAyahs.find((n) => n > cur) || rukuAyahs[0];
+    handleSelectSurah(surahId, next);
   }
 
   function triggerPeekWord(key) {
@@ -1937,6 +2063,9 @@ export default function App() {
             onCycleRepeat={cycleRepeatMode}
             recitePauseSec={recitePauseSec}
             onChangeRecitePauseSec={setRecitePauseSec}
+            abLoop={abLoop}
+            onChangeAbLoop={setAbLoop}
+            totalVerses={verses.length}
             autoAdvance={autoAdvance}
             onToggleAutoAdvance={() => setAutoAdvance((a) => !a)}
             sleepMode={sleepMode}
@@ -2009,6 +2138,16 @@ export default function App() {
                     <Icon d={ICONS.info} size={14} />
                     <span>Context {infoOpen ? '▴' : '▾'}</span>
                   </button>
+                  {verses.filter((v) => rukusMap[`${surahId}:${v.n}`]).length > 1 && (
+                    <button
+                      type="button"
+                      className="toggle-btn"
+                      title="Jump to the next thematic section (Rukūʿ)"
+                      onClick={handleNextRuku}
+                    >
+                      <span>Next Section ›</span>
+                    </button>
+                  )}
                   {currentChapter.versesCount > 10 && (
                     <form
                       className="quick-ayah-form"
@@ -2290,6 +2429,7 @@ export default function App() {
                         surahId={surahId}
                         totalVerses={verses.length}
                         rubNum={rubsMap[`${surahId}:${verse.n}`]}
+                        rukuNum={rukusMap[`${surahId}:${verse.n}`]}
                         isSajdah={SAJDAH_AYAHS.has(`${surahId}:${verse.n}`)}
                         muqattaat={MUQATTAAT[`${surahId}:${verse.n}`]}
                         splitView={splitView}
@@ -2314,10 +2454,19 @@ export default function App() {
                         isTafsirOpen={openTafsirAyah === verse.n}
                         tafsirSource={tafsirSource}
                         tafsirText={tafsirText}
+                        tafsirSize={tafsirSize}
+                        onCycleTafsirSize={() =>
+                          setTafsirSize((s) => (s === 'sm' ? 'md' : s === 'md' ? 'lg' : 'sm'))
+                        }
                         onStepTafsir={(delta) => {
                           const next = Math.max(1, Math.min(verses.length, verse.n + delta));
                           handleToggleTafsir(next);
                         }}
+                        noteText={notesMap[`${surahId}:${verse.n}`] || ''}
+                        isNoteOpen={openNoteAyah === verse.n}
+                        onToggleNote={(n) => setOpenNoteAyah((cur) => (cur === n ? null : n))}
+                        onSaveNote={handleSaveNote}
+                        onExportNotes={handleExportNotes}
                         peekWordKey={peekWordKey}
                         copiedMode={copiedMode}
                         isBookmarked={bookmarks.some((b) => b.id === `${surahId}:${verse.n}`)}
@@ -2530,6 +2679,8 @@ export default function App() {
         sleepMode={sleepMode}
         playbackRate={playbackRate}
         repeatMode={repeatMode}
+        abLoop={abLoop}
+        onClearAbLoop={() => setAbLoop(null)}
         onTogglePause={togglePauseAudio}
         onPrevAyah={() => stepAyahAudio(-1)}
         onNextAyah={() => stepAyahAudio(1)}

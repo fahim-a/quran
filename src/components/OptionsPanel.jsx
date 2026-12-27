@@ -51,6 +51,9 @@ export function OptionsPanel({
   onCycleRepeat,
   recitePauseSec,
   onChangeRecitePauseSec,
+  abLoop,
+  onChangeAbLoop,
+  totalVerses,
   autoAdvance,
   onToggleAutoAdvance,
   sleepMode,
@@ -378,6 +381,59 @@ export function OptionsPanel({
                 <option value={6}>6s</option>
               </select>
             </label>
+            <div className="ab-loop-wrap" title="Loop a range of verses (A–B) continuously for Hifz">
+              <span className="toolbar-label">A–B</span>
+              <input
+                type="number"
+                min={1}
+                max={totalVerses || 286}
+                className="share-range-input"
+                placeholder="From"
+                aria-label="A-B loop start ayah"
+                value={abLoop?.from || ''}
+                onChange={(e) => {
+                  const val = Math.max(1, Number(e.target.value) || 1);
+                  onChangeAbLoop({
+                    from: val,
+                    to: Math.max(val, abLoop?.to || val),
+                    active: Boolean(abLoop?.active),
+                  });
+                }}
+              />
+              <span>–</span>
+              <input
+                type="number"
+                min={1}
+                max={totalVerses || 286}
+                className="share-range-input"
+                placeholder="To"
+                aria-label="A-B loop end ayah"
+                value={abLoop?.to || ''}
+                onChange={(e) => {
+                  const val = Math.max(1, Number(e.target.value) || 1);
+                  onChangeAbLoop({
+                    from: Math.min(abLoop?.from || 1, val),
+                    to: val,
+                    active: Boolean(abLoop?.active),
+                  });
+                }}
+              />
+              <button
+                type="button"
+                className={`pill-btn ${abLoop?.active ? 'active' : ''}`}
+                onClick={() => {
+                  if (abLoop?.active) {
+                    onChangeAbLoop(null);
+                  } else {
+                    const from = Math.max(1, abLoop?.from || 1);
+                    const to = Math.max(from, abLoop?.to || Math.min(totalVerses || 7, from + 2));
+                    onChangeAbLoop({ from, to, active: true });
+                  }
+                }}
+              >
+                {abLoop?.active ? 'Clear' : 'Loop'}
+              </button>
+            </div>
             <button
               type="button"
               className={`toggle-btn ${autoAdvance ? 'active' : ''}`}
@@ -436,6 +492,54 @@ export function OptionsPanel({
               <option value="compact">Compact 2-Column</option>
               <option value="arabic">Arabic-Only Mushaf</option>
             </select>
+          </label>
+          <button
+            type="button"
+            className="toggle-btn"
+            title="Export bookmarks, notes, read progress, and settings as JSON"
+            onClick={() => {
+              const data = {};
+              for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && k.startsWith('quran_')) data[k] = localStorage.getItem(k);
+              }
+              const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(blob);
+              a.download = `mushaf-ca-backup-${new Date().toISOString().slice(0, 10)}.json`;
+              a.click();
+              URL.revokeObjectURL(a.href);
+            }}
+          >
+            <Icon d={ICONS.download} size={14} />
+            <span>Export Backup</span>
+          </button>
+          <label className="toggle-btn" style={{ cursor: 'pointer' }} title="Restore bookmarks, notes, and settings from a JSON backup">
+            <span>Import Backup</span>
+            <input
+              type="file"
+              accept=".json,application/json"
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                  try {
+                    const parsed = JSON.parse(String(reader.result || '{}'));
+                    Object.entries(parsed).forEach(([k, v]) => {
+                      if (k.startsWith('quran_') && typeof v === 'string') {
+                        localStorage.setItem(k, v);
+                      }
+                    });
+                    window.location.reload();
+                  } catch {
+                    // ignore invalid backup file
+                  }
+                };
+                reader.readAsText(file);
+              }}
+            />
           </label>
           <button
             type="button"

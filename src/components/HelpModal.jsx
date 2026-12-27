@@ -252,10 +252,10 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
                     <strong>Click Any Word &amp; Root Explorer:</strong> In Continuous mode, click any Arabic word for an anchored popup with its transliteration, English meaning, and <strong>3-letter Arabic root</strong> (click the root to search other verses sharing it). In Word-by-Word mode, tapping a word card plays its pronunciation directly.
                   </li>
                   <li>
-                    <strong>8 Translations &amp; Dual Tafsīr:</strong> Choose from <strong>Saheeh International</strong>, <strong>M.A.S. Abdel Haleem</strong> (or both side-by-side), <strong>Fadel Soliman (Bridges)</strong>, <strong>Mufti Taqi Usmani</strong>, <strong>Yusuf Ali</strong>, <strong>Pickthall</strong>, <strong>Al-Hilali &amp; Khan</strong>, or <strong>Maududi</strong>, plus <strong>Ibn Kathīr</strong> or <strong>Tazkirul Quran</strong> Tafsīr (with <code>‹ / ›</code> Prev/Next ayah stepping and 1-click <strong>Copy Verse + Tafsīr</strong>).
+                    <strong>8 Translations &amp; Dual Tafsīr:</strong> Choose from <strong>Saheeh International</strong>, <strong>M.A.S. Abdel Haleem</strong> (or both side-by-side), <strong>Fadel Soliman (Bridges)</strong>, <strong>Mufti Taqi Usmani</strong>, <strong>Yusuf Ali</strong>, <strong>Pickthall</strong>, <strong>Al-Hilali &amp; Khan</strong>, or <strong>Maududi</strong>, plus <strong>Ibn Kathīr</strong> or <strong>Tazkirul Quran</strong> Tafsīr (with <code>‹ / ›</code> Prev/Next ayah stepping, <code>S / M / L</code> text sizing, and 1-click <strong>Copy Verse + Tafsīr</strong>).
                   </li>
                   <li>
-                    <strong>Surah Context &amp; Markers:</strong> Click <strong>Context ▾</strong> under the surah title for historical background, ayat/word counts, Juz span, and chronological revelation order. <code>۩ Sajdah</code> and <code>۞ Hizb · 1/4–4/4</code> badges mark prostration verses and quarter-juz divisions.
+                    <strong>Surah Context, Notes &amp; Markers:</strong> Click <strong>Context ▾</strong> for historical background and stats, or click the pencil icon on any verse to save local <strong>Study Notes</strong> (exportable as <code>.md</code>). <code>۩ Sajdah</code>, <code>۞ Hizb · 1/4–4/4</code>, and <code>ع Rukūʿ</code> badges mark prostration verses, quarter-juz, and thematic section breaks (with <strong>Next Section ›</strong> jump).
                   </li>
                 </ul>
               </div>
@@ -267,7 +267,7 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
                     <strong>12 Reciters with Word Sync:</strong> Choose from <strong>Alafasy</strong>, <strong>Al-Husary</strong> (Standard &amp; <em>Muʿallim</em>), <strong>Al-Minshawi</strong> (Murattal &amp; Mujawwad), <strong>Abdul Basit</strong> (Murattal &amp; Mujawwad), <strong>As-Sudais</strong>, <strong>Ash-Shuraym</strong>, <strong>Abu Bakr al-Shatri</strong>, <strong>Hani ar-Rifai</strong>, or <strong>Al-Tablawi</strong> in <strong>Options ▾</strong>.
                   </li>
                   <li>
-                    <strong>Floating Mini-Player &amp; Repeat Pause:</strong> Pause/Resume (<code>Space</code>), jump back to the currently recited word with <strong>Focus</strong>, rewind <strong>-10s</strong>, scrub the timeline, cycle speed (<code>0.75x / 1x / 1.25x / 1.5x</code>), cycle ayah <strong>Repeat</strong> (<code>1× / 3× / 5× / ∞</code>), add a <strong>Repeat-After-Reciter Pause</strong> (<code>2s / 4s / 6s</code>), or set a <strong>Sleep</strong> timer (<code>15m / 30m / End of Surah</code>).
+                    <strong>Floating Mini-Player, A–B Loop &amp; Repeat Pause:</strong> Pause/Resume (<code>Space</code>), jump back to the currently recited word with <strong>Focus</strong>, rewind <strong>-10s</strong>, scrub the timeline, cycle speed (<code>0.75x / 1x / 1.25x / 1.5x</code>), cycle ayah <strong>Repeat</strong> (<code>1× / 3× / 5× / ∞</code>), loop a multi-verse <strong>A–B</strong> range, add a <strong>Repeat-After-Reciter Pause</strong> (<code>2s / 4s / 6s</code>), switch reciters seamlessly mid-ayah, or set a <strong>Sleep</strong> timer.
                   </li>
                 </ul>
               </div>
@@ -285,7 +285,7 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
                     <strong>Share &amp; Bookmarks:</strong> Save multiple bookmarks in the top bar, mark completed surahs with <strong>Mark Read</strong>, and use the <strong>Share</strong> icon on any ayah to copy text, copy a formatted <code>mushaf.ca</code> quote link, or download a PNG quote card.
                   </li>
                   <li>
-                    <strong>Offline Mode (~32 MB):</strong> Click <strong>Options ▾ → Download All for Offline</strong> to cache all surahs, Tafsīrs, search, active reciter timings, and fonts locally. <em>(Audio MP3s stream online when played.)</em>
+                    <strong>Offline Mode &amp; JSON Backup:</strong> Click <strong>Options ▾ → Download All for Offline (~32 MB)</strong> to cache surahs, Tafsīrs, search, timings, and fonts locally, or use <strong>Export / Import Backup</strong> to save and restore your bookmarks, notes, and settings across devices.
                   </li>
                 </ul>
               </div>
