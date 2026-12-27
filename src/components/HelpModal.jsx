@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ICONS } from '../constants';
+import { ICONS, RECITERS } from '../constants';
 import { Icon } from './Icon';
 import { MushafLogo } from './MushafLogo';
 
@@ -72,6 +72,15 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
             onClick={() => setTab('features')}
           >
             Features &amp; How-To
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'reciters'}
+            className={`pill-btn ${tab === 'reciters' ? 'active' : ''}`}
+            onClick={() => setTab('reciters')}
+          >
+            Reciters
           </button>
           <button
             type="button"
@@ -248,6 +257,27 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
                 </ul>
               </div>
             </>
+          )}
+
+          {tab === 'reciters' && (
+            <div className="help-block">
+              <h3>Featured Qur&apos;an Reciters (Qurrāʾ)</h3>
+              <ul className="tajweed-guide-list">
+                {Object.entries(RECITERS).map(([id, r]) => (
+                  <li key={id} className="tajweed-guide-item">
+                    <div>
+                      <strong>{r.fullName}</strong>{' '}
+                      <span className="tajweed-cue">
+                        · {r.origin} · {r.style}
+                      </span>
+                      <div className="tajweed-cue" style={{ marginTop: '0.25rem' }}>
+                        {r.bio}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           {tab === 'shortcuts' && (

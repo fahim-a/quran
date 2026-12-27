@@ -325,6 +325,12 @@ export function OptionsPanel({
               </select>
             </label>
           </div>
+          {RECITERS[reciter]?.bio && (
+            <div className="tajweed-cue" style={{ fontSize: '0.75rem', lineHeight: 1.45 }}>
+              <strong>{RECITERS[reciter].fullName}</strong> ({RECITERS[reciter].origin}) —{' '}
+              {RECITERS[reciter].bio}
+            </div>
+          )}
 
           <div className="options-subrow">
             <span className="options-sublabel">Playback</span>

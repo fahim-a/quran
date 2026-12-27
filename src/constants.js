@@ -24,11 +24,46 @@ export const ARABIC_FONTS = {
 };
 
 export const RECITERS = {
-  alafasy: { label: 'Alafasy', folder: 'audio' },
-  husary: { label: 'Al-Husary', folder: 'audio-husary' },
-  minshawi: { label: 'Al-Minshawi', folder: 'audio-minshawi' },
-  abdulbasit: { label: 'Abdul Basit', folder: 'audio-abdulbasit' },
-  sudais: { label: 'As-Sudais', folder: 'audio-sudais' },
+  alafasy: {
+    label: 'Alafasy',
+    folder: 'audio',
+    fullName: 'Sheikh Mishary Rashid Alafasy',
+    origin: 'Kuwait · b. 1976',
+    style: 'Contemporary Murattal',
+    bio: 'Kuwaiti Imam and Qāriʾ celebrated for his clear, melodic voice and mastery of the ten canonical Qirāʾāt.',
+  },
+  husary: {
+    label: 'Al-Husary',
+    folder: 'audio-husary',
+    fullName: 'Sheikh Mahmoud Khalil Al-Husary',
+    origin: 'Egypt · 1917–1980',
+    style: 'Classic Egyptian Murattal',
+    bio: 'First reciter to record the complete Qur’an in measured Murattal style; widely regarded as the gold standard for Tajweed precision.',
+  },
+  minshawi: {
+    label: 'Al-Minshawi',
+    folder: 'audio-minshawi',
+    fullName: 'Sheikh Muhammad Siddiq Al-Minshawi',
+    origin: 'Egypt · 1920–1969',
+    style: 'Classic Egyptian · Soulful',
+    bio: 'Known as "The Weeping Voice" (Al-Ṣawt al-Bākī), revered for his deeply moving and reflective recitation.',
+  },
+  abdulbasit: {
+    label: 'Abdul Basit',
+    folder: 'audio-abdulbasit',
+    fullName: 'Sheikh Abdul Basit ’Abd us-Samad',
+    origin: 'Egypt · 1927–1988',
+    style: 'Classic Egyptian · Golden Throat',
+    bio: 'Renowned across the Muslim world for his commanding vocal range, breath control, and soaring melodic phrasing.',
+  },
+  sudais: {
+    label: 'As-Sudais',
+    folder: 'audio-sudais',
+    fullName: 'Sheikh Abdul Rahman Al-Sudais',
+    origin: 'Saudi Arabia · b. 1960s',
+    style: 'Hijazi / Haramain',
+    bio: 'Chief Imam of Masjid al-Haram in Makkah, recognized worldwide for his distinct, resonant Haramain delivery.',
+  },
 };
 
 export const ICONS = {
