@@ -1556,6 +1556,7 @@ export default function App() {
               </div>
             </div>
           )}
+          <div className="sticky-controls-wrap">
           {topbarMinimized ? (
             <div className="mobile-topbar mobile-topbar-minimized">
               <button
@@ -1776,6 +1777,7 @@ export default function App() {
             }}
             onResetDefaults={handleResetDefaults}
           />
+          </div>
 
           <header className="hero">
             {currentChapter && (
