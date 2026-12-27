@@ -5,7 +5,7 @@ export function MushafLogo({ height = 38 }) {
     <svg
       className="mushaf-logo-svg"
       height={height}
-      viewBox="0 0 184 44"
+      viewBox="0 0 178 44"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       role="img"
