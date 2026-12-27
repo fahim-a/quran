@@ -30,13 +30,14 @@ A fast, static, offline-capable React + Vite web app for reading, listening to, 
 - **Pure Mushaf Flow:** Toggle **Transliteration** and **Full Verse** off in **Options ▾** for an unbroken Mushaf page with inline `﴿١﴾` markers.
 - **Word-by-Word Mode:** Toggle **Word-by-Word** in **Options ▾** (or press `w`) to display every word as an RTL card with its transliteration and English meaning stacked underneath—tapping any word card also plays its single-word recitation.
 - **Split-Screen View:** Toggle **Split View** in **Options ▾** to read Arabic and English translation side-by-side in two columns.
-- **Single-Verse Zen Mode (`z`):** Center one verse at a time with `Prev Ayah / Next Ayah` navigation (synced with `←` / `→` keys and audio playback).
-- **Focus / Distraction-Free Mode (`f`):** Hide navigation and chrome for uninterrupted reading, with a floating **Exit Focus** pill (plus top-bar & Options minimize controls).
+- **Single-Verse Zen Mode (`z`):** Center one verse at a time with `Prev Ayah / Next Ayah` navigation (synced with `←` / `→` keys, mobile left/right touch swipe, and audio playback).
+- **Focus / Distraction-Free Mode (`f`):** Hide navigation and chrome for uninterrupted reading, with a floating **Exit Focus** pill (plus top-bar `▲` & Options minimize controls, and auto-close on outside click).
+- **Scroll-Place Preservation & Tashkeel Peek:** Switching between Continuous, Word-by-Word, Split View, and Tashkeel keeps your currently visible ayah anchored in view; when Tashkeel is hidden, tapping any word temporarily reveals its vowel marks inline.
 - **Anchored Word Lookup & Arabic Root Explorer:** Clicking any Arabic word opens an anchored popup showing its Arabic, transliteration, English meaning, clickable **3-letter Arabic root** (opens cross-Qur'an root matches via `public/data/roots-index.json`), and single-word pronunciation audio (`Esc` or `×` to close).
 - **8 English Translations:** Switch between **Saheeh International**, **M.A.S. Abdel Haleem** (or **Both** side-by-side), **Fadel Soliman (Bridges)**, **Mufti Taqi Usmani**, **Abdullah Yusuf Ali**, **M. Pickthall**, **Al-Hilali & Khan**, and **A. Maududi** in **Options ▾ → Translation & Tafsīr**.
 
 ### Context, Tafsīr & Structural Markers
-- **Dual Per-Ayah Tafsīr (Offline-Bundled, On-Demand):** Click the book icon on any ayah header to read **Tafsīr Ibn Kathīr (Abridged)** or **Tazkirul Quran** across all `6,236` ayat (`public/data/tafsir/` and `public/data/tafsir-817/`), with automatic resolution for grouped ayah passages.
+- **Dual Per-Ayah Tafsīr (Offline-Bundled, On-Demand):** Click the book icon on any ayah header to read **Tafsīr Ibn Kathīr (Abridged)** or **Tazkirul Quran** across all `6,236` ayat (`public/data/tafsir/` and `public/data/tafsir-817/`), with `‹ / ›` Prev/Next ayah stepping inside the drawer, 1-click **Copy Verse + Tafsīr**, and automatic resolution for grouped ayah passages.
 - **Surah Historical Context & Stats:** Click **Context ▾** under any Surah title for a concise summary, expandable historical background (`public/data/info/`), and Surah stats (ayat count, word count, Juz span, and chronological revelation order).
 - **Arabic Roots:** `50,268` triliteral Arabic roots (sourced from `quran-morphology.txt`) shown in word-card tooltips and the anchored inline word popup.
 - ***Sajdah* & *Rub el-Hizb* Markers:** Displays `۩ Sajdah` badges on all 15 verses of prostration and `۞ Hizb X · 1/4–4/4` quarter-juz markers (`public/data/rubs.json`).
@@ -44,14 +45,15 @@ A fast, static, offline-capable React + Vite web app for reading, listening to, 
 
 ### Audio Recitation & Hifz (Memorization)
 - **12 Reciters with Word-Synced Highlighting:** Switch between **Mishary Alafasy**, **Al-Husary** (*Murattal* & *Muʿallim*), **Al-Minshawi** (*Murattal* & *Mujawwad*), **Abdul Basit** (*Murattal* & *Mujawwad*), **As-Sudais**, **Saʿūd ash-Shuraym**, **Abu Bakr al-Shatri**, **Hani ar-Rifai**, and **Mohamed al-Tablawi** (`public/data/audio*/`). Highlights each word in real time as it is recited.
-- **Floating Mini-Player:** Always-accessible bottom bar while playing with **Pause / Resume**, **Focus** (scrolls the currently recited word back into view), **-10s** rewind, **seek scrubber**, **elapsed/total time**, **speed (`0.75x`, `1x`, `1.25x`, `1.5x`)**, **Repeat (`1×`, `3×`, `5×`, `∞`)**, and **Stop**.
+- **Floating Mini-Player & Repeat-After-Reciter Pause:** Always-accessible bottom bar while playing with **Pause / Resume**, **Focus** (scrolls the currently recited word back into view), **-10s** rewind, **seek scrubber**, **elapsed/total time**, **speed (`0.75x`, `1x`, `1.25x`, `1.5x`)**, **Repeat (`1×`, `3×`, `5×`, `∞`)**, **Repeat-After-Reciter Pause (`2s / 4s / 6s`)**, and **Stop**.
 - **Play From Here & Auto-Next:** Start continuous recitation from any ayah (`⟫` button on any verse) and optionally auto-advance to the next surah when **Play Full Surah** finishes.
 - **Sleep Timer:** Automatically stop playback after `15 min`, `30 min`, or `End of Surah`.
 
 ### Navigation, Bookmarks, Sharing & Offline PWA
 - **114 Surahs, 30-Juz Tree & Pages:** Browse by **Surahs (114)** or an expandable **Juz (30)** tree in the sidebar (`public/data/juzs.json`, `public/data/pages.json`).
 - **Curated Bookmarks & Reading Tracker:** Save multiple named bookmarks (plus a quick **Resume `Surah:Ayah`** pill), track completed surahs (`Mark Read` / `X/114 read`), and get a Friday **Surah Al-Kahf** reminder pill.
-- **Full-Text Search, Transliteration Jumps & Deep-Links (`Ctrl+K` / `Cmd+K`):** Search across all `6,236` ayat by English phrase or Arabic text (Tashkeel-insensitive) via `public/data/search.json`, jump directly with `S:A` (e.g. `2:255`), transliterations (`kursi`, `fatiha`, `kahf`, `yasin`, `mulk`, `ikhlas`), **15 Sajdah Verses**, **Qur'anic Du'as**, or **Random Ayah**. URL hashes (`#S:A`) and `?s=S&a=A` links stay synced on navigation.
+- **Auto-Resume, Live `Juz · Page` Pill & Inline Ayah Jump:** Scroll-synced `Juz X · Page Y / 604` header updates live as you read, saves your last viewed ayah for auto-resume on reload, and provides an inline `Ayah 1–N` quick-jump in surahs with >10 verses.
+- **Full-Text Search, Transliteration Jumps & Deep-Links (`Ctrl+K` / `Cmd+K`):** Search across all `6,236` ayat by English phrase or Arabic text (Tashkeel-insensitive) via `public/data/search.json`, jump directly with `S:A` (e.g. `2:255`), transliterations (`kursi`, `fatiha`, `kahf`, `yasin`, `mulk`, `ikhlas`), **15 Sajdah Verses**, **Stories of the Prophets**, **Qur'anic Du'as**, or **Random Ayah**. URL hashes (`#S:A`) and `?s=S&a=A` links stay synced on navigation.
 - **Share Menu (Copy, Quote & PNG Card):** Click the Share icon on any ayah header to copy Arabic + translation, copy a formatted quote with a `mushaf.ca/#S:N` link, or download a styled **PNG quote card**.
 - **Mushaf Typography (`Options ▾`):**
   - **Scripts:** `Uthmani`, `IndoPak` (auto-selects `Noto Nastaliq Urdu` and strips proprietary PUA glyphs), `Imlaei`
@@ -91,12 +93,13 @@ npm run deploy
 Data refresh script under `scripts/` (tracks per-dataset sync timestamps in `public/data/meta.json`; last full data sync: **2026-12-26**):
 
 ```bash
-node scripts/sync-data.mjs --all        # Refresh all datasets
-node scripts/sync-data.mjs --reciters   # Refresh audio timing segments only
-node scripts/sync-data.mjs --tafsir     # Refresh Ibn Kathir & Tazkirul Quran
+node scripts/sync-data.mjs --all           # Refresh all datasets
+node scripts/sync-data.mjs --reciters      # Refresh audio timing segments only
+node scripts/sync-data.mjs --tafsir        # Refresh Ibn Kathir & Tazkirul Quran
+node scripts/sync-data.mjs --translations  # Refresh all extra English translations
 ```
 
-Available flags: `--quran`, `--roots`, `--tr85`, `--tafsir`, `--info`, `--rubs`, `--reciters`, `--all`.
+Available flags: `--quran`, `--roots`, `--translations` (`--tr85`), `--tafsir`, `--info`, `--rubs`, `--reciters`, `--all`.
 
 ---
 

@@ -42,7 +42,10 @@ function getInitialRoute() {
     if (s >= 1 && s <= 114) return { s, n };
   }
   const saved = Number(localStorage.getItem('quran_last_surah'));
-  if (saved >= 1 && saved <= 114) return { s: saved, n: null };
+  if (saved >= 1 && saved <= 114) {
+    const savedAyah = Number(localStorage.getItem('quran_last_ayah'));
+    return { s: saved, n: savedAyah >= 1 ? savedAyah : null };
+  }
   return { s: 1, n: null };
 }
 
@@ -131,6 +134,11 @@ export default function App() {
     if (raw !== null && ['0', '1', '3', '5'].includes(raw)) return Number(raw);
     return localStorage.getItem('quran_loop') === '1' ? 0 : 1;
   });
+  const [recitePauseSec, setRecitePauseSec] = useState(
+    () => Number(localStorage.getItem('quran_pause_sec')) || 0
+  );
+  const [visibleMeta, setVisibleMeta] = useState({ n: 1, j: 1, p: 1 });
+  const [peekWordKey, setPeekWordKey] = useState(null);
   const [translationSource, setTranslationSource] = useState(
     () => localStorage.getItem('quran_tr') || 'saheeh'
   );
@@ -198,6 +206,12 @@ export default function App() {
   const tafsir817CacheRef = useRef(new Map());
   const repeatModeRef = useRef(repeatMode);
   const repeatDoneRef = useRef(0);
+  const recitePauseRef = useRef(recitePauseSec);
+  const recitePauseTimerRef = useRef(null);
+  const currentVisibleAyahRef = useRef(initialRoute.n || 1);
+  const modeMountedRef = useRef(false);
+  const peekTimerRef = useRef(null);
+  const swipeStartRef = useRef(null);
   const playbackRateRef = useRef(playbackRate);
   const autoAdvanceRef = useRef(autoAdvance);
   const sleepModeRef = useRef(sleepMode);
@@ -281,6 +295,51 @@ export default function App() {
     localStorage.setItem('quran_repeat', String(repeatMode));
     repeatModeRef.current = repeatMode;
   }, [repeatMode]);
+
+  useEffect(() => {
+    localStorage.setItem('quran_pause_sec', String(recitePauseSec));
+    recitePauseRef.current = recitePauseSec;
+  }, [recitePauseSec]);
+
+  useEffect(() => {
+    if (!verses.length) return;
+    setVisibleMeta({ n: verses[0].n, j: verses[0].j, p: verses[0].p });
+    if (typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((en) => en.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0) {
+          const el = visible[0].target;
+          const n = Number(el.dataset.ayah);
+          const j = Number(el.dataset.juz);
+          const p = Number(el.dataset.page);
+          if (n) {
+            currentVisibleAyahRef.current = n;
+            localStorage.setItem('quran_last_ayah', String(n));
+            setVisibleMeta({ n, j: j || 1, p: p || 1 });
+          }
+        }
+      },
+      { rootMargin: '-18% 0px -65% 0px', threshold: 0 }
+    );
+    document.querySelectorAll('[data-ayah]').forEach((el) => obs.observe(el));
+    return () => obs.disconnect();
+  }, [verses, wordByWord, splitView, singleVerseMode]);
+
+  useEffect(() => {
+    if (!modeMountedRef.current) {
+      modeMountedRef.current = true;
+      return;
+    }
+    const targetAyah = currentVisibleAyahRef.current;
+    if (!targetAyah || singleVerseMode) return;
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`ayah-${surahId}-${targetAyah}`);
+      if (el) el.scrollIntoView({ behavior: 'auto', block: 'start' });
+    });
+  }, [wordByWord, splitView, showTashkeel]);
 
   const cycleRepeatMode = useCallback(() => {
     setRepeatMode((m) => (m === 1 ? 3 : m === 3 ? 5 : m === 5 ? 0 : 1));
@@ -492,6 +551,9 @@ export default function App() {
       }
       if (!e.target?.closest?.('[data-popover="share"]')) {
         setOpenShareAyah(null);
+      }
+      if (!e.target?.closest?.('[data-popover="options"]')) {
+        setOptionsOpen(false);
       }
       if (
         !e.target?.closest?.('.word-lookup-bar') &&
@@ -941,7 +1003,11 @@ export default function App() {
         .then(() => {
           setAudioPaused(false);
           if (tickFnRef.current) {
-            if (rafRef.current) cancelAnimationFrame(rafRef.current);
+            if (recitePauseTimerRef.current) {
+      clearTimeout(recitePauseTimerRef.current);
+      recitePauseTimerRef.current = null;
+    }
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
             rafRef.current = requestAnimationFrame(tickFnRef.current);
           }
         })
@@ -1012,6 +1078,7 @@ export default function App() {
     setReciter('alafasy');
     setPlaybackRate(1);
     setRepeatMode(1);
+    setRecitePauseSec(0);
     setAutoAdvance(false);
     setPrintMode('standard');
     setSleepMode('off');
@@ -1148,7 +1215,17 @@ export default function App() {
             if (targetRepeats === 0 || repeatDoneRef.current + 1 < targetRepeats) {
               repeatDoneRef.current += 1;
               lastPos = -1;
-              audio.currentTime = startSec;
+              const gapMs = recitePauseRef.current * 1000;
+              if (gapMs > 0) {
+                audio.pause();
+                recitePauseTimerRef.current = setTimeout(() => {
+                  if (!audioRef.current) return;
+                  audio.currentTime = startSec;
+                  audio.play().catch(() => stopAudio());
+                }, gapMs);
+              } else {
+                audio.currentTime = startSec;
+              }
             } else {
               stopAudio();
               return;
@@ -1262,12 +1339,22 @@ export default function App() {
           if (activeEntry) {
             const [ayahNum, [, , segments]] = activeEntry;
             if (ayahNum !== lastAyah) {
+              const prevAyah = lastAyah;
               lastAyah = ayahNum;
               lastPos = -1;
               requestAnimationFrame(() => {
                 const el = document.getElementById(`ayah-${targetSurah}-${ayahNum}`);
                 if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
               });
+              if (prevAyah !== -1 && recitePauseRef.current > 0) {
+                audio.pause();
+                recitePauseTimerRef.current = setTimeout(() => {
+                  if (audioRef.current === audio) {
+                    audio.play().catch(() => stopAudio());
+                  }
+                }, recitePauseRef.current * 1000);
+                return;
+              }
             }
             let foundPos = null;
             for (let i = 0; i < segments.length; i++) {
@@ -1397,9 +1484,17 @@ export default function App() {
     }
   }
 
+  function triggerPeekWord(key) {
+    if (showTashkeel) return;
+    if (peekTimerRef.current) clearTimeout(peekTimerRef.current);
+    setPeekWordKey(key);
+    peekTimerRef.current = setTimeout(() => setPeekWordKey(null), 3000);
+  }
+
   function handleInspectInlineWord(verse, idx, event) {
     const word = verse.w[idx];
     const key = `${surahId}-${verse.n}-${idx}`;
+    triggerPeekWord(key);
     if (inspectedWord?.key === key) {
       setInspectedWord(null);
       return;
@@ -1616,9 +1711,9 @@ export default function App() {
                 </span>
               </div>
               <div className="masthead-meta">
-                {pageMode && (
-                  <span className="masthead-page">Page {activePage} / 604</span>
-                )}
+                <span className="masthead-page" title="Current Juz and Madani Mushaf page">
+                  Juz {visibleMeta.j} · Page {pageMode ? activePage : visibleMeta.p} / 604
+                </span>
                 <button
                   type="button"
                   className={`pill-btn ${learnOpen ? 'active' : ''}`}
@@ -1631,7 +1726,7 @@ export default function App() {
               </div>
             </div>
           )}
-          <div className="sticky-controls-wrap">
+          <div className="sticky-controls-wrap" data-popover="options">
           {topbarMinimized ? (
             <div className="mobile-topbar mobile-topbar-minimized">
               <button
@@ -1840,6 +1935,8 @@ export default function App() {
             onChangePlaybackRate={setPlaybackRate}
             repeatMode={repeatMode}
             onCycleRepeat={cycleRepeatMode}
+            recitePauseSec={recitePauseSec}
+            onChangeRecitePauseSec={setRecitePauseSec}
             autoAdvance={autoAdvance}
             onToggleAutoAdvance={() => setAutoAdvance((a) => !a)}
             sleepMode={sleepMode}
@@ -2045,9 +2142,10 @@ export default function App() {
                         <span key={verse.n} id={`ayah-${surahId}-${verse.n}`}>
                           {verse.w.map((word, idx) => {
                             const rawArabic = word[activeScript.key] || word.a || '';
-                            const arabicText = showTashkeel
-                              ? rawArabic
-                              : stripTashkeel(rawArabic);
+                            const isPeeking =
+                              !showTashkeel && peekWordKey === `${surahId}-${verse.n}-${idx}`;
+                            const arabicText =
+                              showTashkeel || isPeeking ? rawArabic : stripTashkeel(rawArabic);
                             const wKey = `${surahId}-${verse.n}-${idx}`;
                             const isInspected = inspectedWord?.key === wKey;
                             const isSpoken =
@@ -2093,7 +2191,29 @@ export default function App() {
                   </p>
                 </main>
               ) : (
-                <main className="verses-list">
+                <main
+                  className="verses-list"
+                  onTouchStart={(e) => {
+                    if (!singleVerseMode || !e.touches?.[0]) return;
+                    swipeStartRef.current = {
+                      x: e.touches[0].clientX,
+                      y: e.touches[0].clientY,
+                    };
+                  }}
+                  onTouchEnd={(e) => {
+                    if (!singleVerseMode || !swipeStartRef.current || !e.changedTouches?.[0]) return;
+                    const dx = e.changedTouches[0].clientX - swipeStartRef.current.x;
+                    const dy = e.changedTouches[0].clientY - swipeStartRef.current.y;
+                    swipeStartRef.current = null;
+                    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                      if (dx < 0) {
+                        if (singleVerseNum < verses.length) setSingleVerseNum((n) => n + 1);
+                      } else if (singleVerseNum > 1) {
+                        setSingleVerseNum((n) => n - 1);
+                      }
+                    }
+                  }}
+                >
                   {singleVerseMode && verses.length > 0 && (
                     <div className="single-verse-nav">
                       <button
@@ -2194,6 +2314,11 @@ export default function App() {
                         isTafsirOpen={openTafsirAyah === verse.n}
                         tafsirSource={tafsirSource}
                         tafsirText={tafsirText}
+                        onStepTafsir={(delta) => {
+                          const next = Math.max(1, Math.min(verses.length, verse.n + delta));
+                          handleToggleTafsir(next);
+                        }}
+                        peekWordKey={peekWordKey}
                         copiedMode={copiedMode}
                         isBookmarked={bookmarks.some((b) => b.id === `${surahId}:${verse.n}`)}
                         isShareOpen={openShareAyah === verse.n}
@@ -2211,6 +2336,7 @@ export default function App() {
                         onSelectWordTile={(key) => {
                           setActiveWordKey(key);
                           if (key) {
+                            triggerPeekWord(key);
                             const [sNum, aNum, wIdx] = key.split('-').map(Number);
                             if (sNum && aNum && !Number.isNaN(wIdx)) {
                               playAudio(

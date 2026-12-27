@@ -33,6 +33,8 @@ export const VerseCard = React.memo(function VerseCard({
   isTafsirOpen,
   tafsirSource,
   tafsirText,
+  onStepTafsir,
+  peekWordKey,
   copiedMode,
   isBookmarked,
   isShareOpen,
@@ -66,6 +68,9 @@ export const VerseCard = React.memo(function VerseCard({
   return (
     <article
       id={`ayah-${surahId}-${verse.n}`}
+      data-ayah={verse.n}
+      data-juz={verse.j}
+      data-page={verse.p}
       className={`verse-card ${splitView && !wordByWord ? 'split-view' : ''} ${
         isPlayingVerse ? 'playing-card' : ''
       }`}
@@ -255,7 +260,8 @@ export const VerseCard = React.memo(function VerseCard({
                 const useTajweed =
                   showTajweed && scriptType === 'uthmani' && showTashkeel && word.tj;
                 const rawArabic = word[activeScriptKey] || word.a || '';
-                const arabicText = showTashkeel ? rawArabic : stripTashkeel(rawArabic);
+                const isPeeking = !showTashkeel && peekWordKey === `${surahId}-${verse.n}-${idx}`;
+                const arabicText = showTashkeel || isPeeking ? rawArabic : stripTashkeel(rawArabic);
                 const translitInfo = connectedTranslit
                   ? getRecitationTranslit(verse.w, idx)
                   : { text: word.r || '', adjusted: false, note: '' };
@@ -332,7 +338,8 @@ export const VerseCard = React.memo(function VerseCard({
                 const useTajweed =
                   showTajweed && scriptType === 'uthmani' && showTashkeel && word.tj;
                 const rawArabic = word[activeScriptKey] || word.a || '';
-                const arabicText = showTashkeel ? rawArabic : stripTashkeel(rawArabic);
+                const isPeeking = !showTashkeel && peekWordKey === `${surahId}-${verse.n}-${idx}`;
+                const arabicText = showTashkeel || isPeeking ? rawArabic : stripTashkeel(rawArabic);
                 const isInspected = inspectedWordPos === idx + 1;
                 const isSpoken = activeWordPos === idx + 1;
                 return (
@@ -404,6 +411,28 @@ export const VerseCard = React.memo(function VerseCard({
                   {surahId}:{verse.n}
                 </span>
                 <div className="toolbar-group">
+                  {onStepTafsir && (
+                    <>
+                      <button
+                        type="button"
+                        className="icon-action-btn"
+                        title="Previous ayah Tafsīr"
+                        disabled={verse.n <= 1}
+                        onClick={() => onStepTafsir(-1)}
+                      >
+                        <Icon d={ICONS.prev} size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-action-btn"
+                        title="Next ayah Tafsīr"
+                        disabled={verse.n >= totalVerses}
+                        onClick={() => onStepTafsir(1)}
+                      >
+                        <Icon d={ICONS.next} size={13} />
+                      </button>
+                    </>
+                  )}
                   <button
                     type="button"
                     className={`pill-btn ${tafsirSource === '169' ? 'active' : ''}`}

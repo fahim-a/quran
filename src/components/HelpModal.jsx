@@ -234,10 +234,10 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
                     <strong>Themes:</strong> Switch between <strong>Dark</strong>, <strong>Dark Sepia</strong>, <strong>Sepia</strong> (warm low-glare paper), and <strong>Light</strong> from the palette dropdown in the top bar.
                   </li>
                   <li>
-                    <strong>Reading Modes (Options ▾):</strong> Read in <strong>Continuous</strong> flow, <strong>Word-by-Word</strong> cards (<code>w</code>), <strong>Split View</strong> (Arabic + English side-by-side), <strong>Page Mode</strong> (604 Madani Mushaf pages), <strong>Single Verse</strong> (<code>z</code>), or <strong>Focus</strong> (<code>f</code>, with a floating <strong>Exit Focus</strong> pill). You can also minimize the top bar (<code>▲</code>).
+                    <strong>Reading Modes (Options ▾):</strong> Read in <strong>Continuous</strong> flow, <strong>Word-by-Word</strong> cards (<code>w</code>), <strong>Split View</strong> (Arabic + English side-by-side), <strong>Page Mode</strong> (604 Madani Mushaf pages), <strong>Single Verse</strong> (<code>z</code>, supports mobile swipe &amp; <code>←/→</code> keys), or <strong>Focus</strong> (<code>f</code>, with a floating <strong>Exit Focus</strong> pill). Your scroll place is preserved when toggling modes, and you can minimize the top bar (<code>▲</code>) or tap outside Options to close it.
                   </li>
                   <li>
-                    <strong>Scripts &amp; Fonts:</strong> Switch between <strong>Uthmani</strong>, <strong>IndoPak</strong> (auto-selects <em>Noto Nastaliq Urdu</em>), and <strong>Imlaei</strong>, toggle <strong>Tashkeel</strong> (vowel marks), and adjust <strong>Size</strong> and <strong>Spacing</strong> sliders.
+                    <strong>Scripts, Fonts &amp; Tashkeel Peek:</strong> Switch between <strong>Uthmani</strong>, <strong>IndoPak</strong> (auto-selects <em>Noto Nastaliq Urdu</em>), and <strong>Imlaei</strong>, toggle <strong>Tashkeel</strong> (with tap-to-peek vowel reveal when hidden), and adjust <strong>Size</strong> and <strong>Spacing</strong> sliders.
                   </li>
                   <li>
                     <strong>Connected Transliteration:</strong> Adjusts transliteration for cross-word <em>Idgham/Iqlab</em> and ayah-end <em>Waqf</em> pauses (e.g. <code>hudan lil...</code> → <code>hudal-lil...</code>).
@@ -252,7 +252,7 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
                     <strong>Click Any Word &amp; Root Explorer:</strong> In Continuous mode, click any Arabic word for an anchored popup with its transliteration, English meaning, and <strong>3-letter Arabic root</strong> (click the root to search other verses sharing it). In Word-by-Word mode, tapping a word card plays its pronunciation directly.
                   </li>
                   <li>
-                    <strong>8 Translations &amp; Dual Tafsīr:</strong> Choose from <strong>Saheeh International</strong>, <strong>M.A.S. Abdel Haleem</strong> (or both side-by-side), <strong>Fadel Soliman (Bridges)</strong>, <strong>Mufti Taqi Usmani</strong>, <strong>Yusuf Ali</strong>, <strong>Pickthall</strong>, <strong>Al-Hilali &amp; Khan</strong>, or <strong>Maududi</strong>, plus <strong>Ibn Kathīr</strong> or <strong>Tazkirul Quran</strong> Tafsīr (with 1-click <strong>Copy Verse + Tafsīr</strong>).
+                    <strong>8 Translations &amp; Dual Tafsīr:</strong> Choose from <strong>Saheeh International</strong>, <strong>M.A.S. Abdel Haleem</strong> (or both side-by-side), <strong>Fadel Soliman (Bridges)</strong>, <strong>Mufti Taqi Usmani</strong>, <strong>Yusuf Ali</strong>, <strong>Pickthall</strong>, <strong>Al-Hilali &amp; Khan</strong>, or <strong>Maududi</strong>, plus <strong>Ibn Kathīr</strong> or <strong>Tazkirul Quran</strong> Tafsīr (with <code>‹ / ›</code> Prev/Next ayah stepping and 1-click <strong>Copy Verse + Tafsīr</strong>).
                   </li>
                   <li>
                     <strong>Surah Context &amp; Markers:</strong> Click <strong>Context ▾</strong> under the surah title for historical background, ayat/word counts, Juz span, and chronological revelation order. <code>۩ Sajdah</code> and <code>۞ Hizb · 1/4–4/4</code> badges mark prostration verses and quarter-juz divisions.
@@ -267,7 +267,7 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
                     <strong>12 Reciters with Word Sync:</strong> Choose from <strong>Alafasy</strong>, <strong>Al-Husary</strong> (Standard &amp; <em>Muʿallim</em>), <strong>Al-Minshawi</strong> (Murattal &amp; Mujawwad), <strong>Abdul Basit</strong> (Murattal &amp; Mujawwad), <strong>As-Sudais</strong>, <strong>Ash-Shuraym</strong>, <strong>Abu Bakr al-Shatri</strong>, <strong>Hani ar-Rifai</strong>, or <strong>Al-Tablawi</strong> in <strong>Options ▾</strong>.
                   </li>
                   <li>
-                    <strong>Floating Mini-Player:</strong> Pause/Resume (<code>Space</code>), jump back to the currently recited word with <strong>Focus</strong>, rewind <strong>-10s</strong>, scrub the timeline, cycle speed (<code>0.75x / 1x / 1.25x / 1.5x</code>), cycle ayah <strong>Repeat</strong> (<code>1× / 3× / 5× / ∞</code>), or set a <strong>Sleep</strong> timer (<code>15m / 30m / End of Surah</code>).
+                    <strong>Floating Mini-Player &amp; Repeat Pause:</strong> Pause/Resume (<code>Space</code>), jump back to the currently recited word with <strong>Focus</strong>, rewind <strong>-10s</strong>, scrub the timeline, cycle speed (<code>0.75x / 1x / 1.25x / 1.5x</code>), cycle ayah <strong>Repeat</strong> (<code>1× / 3× / 5× / ∞</code>), add a <strong>Repeat-After-Reciter Pause</strong> (<code>2s / 4s / 6s</code>), or set a <strong>Sleep</strong> timer (<code>15m / 30m / End of Surah</code>).
                   </li>
                 </ul>
               </div>
@@ -276,7 +276,7 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
                 <h3>Navigation, Sharing &amp; Offline</h3>
                 <ul>
                   <li>
-                    <strong>Search &amp; Deep-Links (<code>Ctrl+K</code>):</strong> Search all <code>6,236</code> ayat in English or Arabic, jump with <code>2:255</code> or transliterations (<code>kursi</code>, <code>ikhlas</code>, <code>yasin</code>), or browse Curated Topics, Du'as, 15 Sajdah Verses, <strong>Stories of the Prophets</strong>, and Random Ayah. URLs sync automatically via <code>#S:A</code> and <code>?s=S&amp;a=A</code>.
+                    <strong>Auto-Resume, Scroll-Synced Juz/Page &amp; Deep-Links (<code>Ctrl+K</code>):</strong> Live <code>Juz · Page</code> indicator updates as you scroll, auto-resumes your last read verse on reload, and lets you jump to any ayah inline or via <code>Ctrl+K</code> (English, Arabic, <code>2:255</code>, transliterations like <code>kursi</code>/<code>yasin</code>, Du&apos;as, 15 Sajdah verses, and <strong>Stories of the Prophets</strong>). URLs sync via <code>#S:A</code> and <code>?s=S&amp;a=A</code>.
                   </li>
                   <li>
                     <strong>Learn Arabic:</strong> Open <strong>Learn Arabic</strong> in the header for the 28-letter spotlight &amp; <strong>Letter Quiz</strong>, 4-Form Connecting Letters Cheat Sheet, Build-a-Word Sandbox, Tashkeel guide, 28 real Qur&apos;anic words with reciter audio &amp; <strong>Audio Quiz</strong>, Interactive Tajweed Color Spotter, and <strong>Sun vs. Moon Letter Sorter</strong>.

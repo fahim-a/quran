@@ -49,6 +49,8 @@ export function OptionsPanel({
   onChangePlaybackRate,
   repeatMode,
   onCycleRepeat,
+  recitePauseSec,
+  onChangeRecitePauseSec,
   autoAdvance,
   onToggleAutoAdvance,
   sleepMode,
@@ -362,6 +364,20 @@ export function OptionsPanel({
               <Icon d={ICONS.repeat} size={14} />
               <span>Repeat: {repeatMode === 0 ? '∞' : `${repeatMode}×`}</span>
             </button>
+            <label className="select-wrap" title="Silent pause after each ayah so learners can repeat aloud">
+              <span className="toolbar-label">Pause</span>
+              <select
+                className="mushaf-select"
+                value={recitePauseSec}
+                onChange={(e) => onChangeRecitePauseSec(Number(e.target.value))}
+                aria-label="Repeat-after-reciter pause"
+              >
+                <option value={0}>Off</option>
+                <option value={2}>2s</option>
+                <option value={4}>4s</option>
+                <option value={6}>6s</option>
+              </select>
+            </label>
             <button
               type="button"
               className={`toggle-btn ${autoAdvance ? 'active' : ''}`}
