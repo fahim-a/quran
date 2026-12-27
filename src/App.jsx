@@ -96,9 +96,10 @@ export default function App() {
   });
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('quran_theme');
-    if (saved === 'dark' || saved === 'sepia' || saved === 'light') return saved;
+    if (saved === 'dark' || saved === 'dusk' || saved === 'sepia' || saved === 'light') return saved;
     return localStorage.getItem('quran_dark') === '0' ? 'light' : 'dark';
   });
+  const [topbarMinimized, setTopbarMinimized] = useState(false);
   const [arabicRem, setArabicRem] = useState(
     () => Number(localStorage.getItem('quran_arabic_rem')) || 2.8
   );
@@ -220,7 +221,13 @@ export default function App() {
     if (meta) {
       meta.setAttribute(
         'content',
-        theme === 'sepia' ? '#f4ecd8' : theme === 'light' ? '#faf9f6' : '#111315'
+        theme === 'sepia'
+          ? '#f4ecd8'
+          : theme === 'dusk'
+            ? '#1c1814'
+            : theme === 'light'
+              ? '#faf9f6'
+              : '#111315'
       );
     }
   }, [theme]);
@@ -1549,6 +1556,22 @@ export default function App() {
               </div>
             </div>
           )}
+          {topbarMinimized ? (
+            <div className="mobile-topbar mobile-topbar-minimized">
+              <button
+                type="button"
+                className="toggle-btn"
+                title="Expand top controls bar"
+                onClick={() => setTopbarMinimized(false)}
+              >
+                <Icon d={ICONS.sliders} size={13} />
+                <span>Controls ▾</span>
+              </button>
+              <span className="mini-time">
+                {currentChapter?.name} ({surahId}/114)
+              </span>
+            </div>
+          ) : (
           <div className="mobile-topbar">
             <div className="topbar-left">
               <button
@@ -1635,7 +1658,7 @@ export default function App() {
               >
                 <Icon d={ICONS.help} size={14} />
               </button>
-              <label className="theme-select-pill" title="Choose color theme (Dark, Sepia, or Light)">
+              <label className="theme-select-pill" title="Choose color theme (Dark, Dark Sepia, Sepia, or Light)">
                 <Icon d={ICONS.palette} size={14} />
                 <select
                   className="mushaf-select"
@@ -1644,6 +1667,7 @@ export default function App() {
                   aria-label="Color theme"
                 >
                   <option value="dark">Dark</option>
+                  <option value="dusk">Dark Sepia</option>
                   <option value="sepia">Sepia</option>
                   <option value="light">Light</option>
                 </select>
@@ -1668,11 +1692,25 @@ export default function App() {
                 <span>Next</span>
                 <Icon d={ICONS.next} />
               </button>
+              <button
+                type="button"
+                className="icon-action-btn"
+                title="Minimize top controls bar"
+                aria-label="Minimize top controls bar"
+                onClick={() => {
+                  setOptionsOpen(false);
+                  setTopbarMinimized(true);
+                }}
+              >
+                ▲
+              </button>
             </div>
           </div>
+          )}
 
           <OptionsPanel
             open={optionsOpen}
+            onClose={() => setOptionsOpen(false)}
             wordByWord={wordByWord}
             onToggleWordByWord={() => setWordByWord((w) => !w)}
             showVerseTrans={showVerseTrans}

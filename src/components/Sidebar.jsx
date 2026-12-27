@@ -1,5 +1,5 @@
 import React from 'react';
-import { FAMOUS_PASSAGES } from '../constants';
+import { FAMOUS_PASSAGES, SAJDAH_LIST } from '../constants';
 import { MushafLogo } from './MushafLogo';
 
 export function Sidebar({
@@ -237,29 +237,70 @@ export function Sidebar({
                 </button>
               );
             })}
-          {navMode === 'passages' &&
-            FAMOUS_PASSAGES.filter((p) => {
-              const q = search.trim().toLowerCase();
+          {navMode === 'passages' && (() => {
+            const q = search.trim().toLowerCase();
+            const matchingPassages = FAMOUS_PASSAGES.filter(
+              (p) => !q || p.title.toLowerCase().includes(q) || p.subtitle.toLowerCase().includes(q)
+            );
+            const matchingSajdah = SAJDAH_LIST.filter((sj) => {
+              const ch = chapterMap.get(sj.s);
               return (
                 !q ||
-                p.title.toLowerCase().includes(q) ||
-                p.subtitle.toLowerCase().includes(q)
+                sj.ref.includes(q) ||
+                'sajdah'.includes(q) ||
+                'bow'.includes(q) ||
+                (ch && ch.name.toLowerCase().includes(q))
               );
-            }).map((p) => (
-              <button
-                key={`${p.s}:${p.n}-${p.title}`}
-                type="button"
-                className={`surah-item ${p.s === surahId ? 'active' : ''}`}
-                title={`Jump to ${p.title} (${p.s}:${p.n})`}
-                onClick={() => onSelectSurah(p.s, p.n)}
-              >
-                <span className="surah-num">{p.s}</span>
-                <span className="surah-meta">
-                  <span className="surah-en">{p.title}</span>
-                  <span className="surah-meaning">{p.subtitle}</span>
-                </span>
-              </button>
-            ))}
+            });
+            return (
+              <>
+                <div className="sidebar-passages-intro">
+                  Well-known chapters &amp; verses often recited for reflection, protection, or
+                  Friday prayers — plus the 15 verses where readers bow (<em>Sajdah</em>).
+                </div>
+                {matchingPassages.map((p) => (
+                  <button
+                    key={`${p.s}:${p.n}-${p.title}`}
+                    type="button"
+                    className={`surah-item ${p.s === surahId ? 'active' : ''}`}
+                    title={`Jump to ${p.title} (${p.s}:${p.n})`}
+                    onClick={() => onSelectSurah(p.s, p.n)}
+                  >
+                    <span className="surah-num">{p.s}</span>
+                    <span className="surah-meta">
+                      <span className="surah-en">{p.title}</span>
+                      <span className="surah-meaning">{p.subtitle}</span>
+                    </span>
+                  </button>
+                ))}
+                {matchingSajdah.length > 0 && (
+                  <div className="sidebar-section-divider">
+                    Verses Where You Bow (Sajdah · 15)
+                  </div>
+                )}
+                {matchingSajdah.map((sj) => {
+                  const ch = chapterMap.get(sj.s);
+                  return (
+                    <button
+                      key={sj.ref}
+                      type="button"
+                      className={`surah-item ${sj.s === surahId ? 'active' : ''}`}
+                      title={`Jump to Sajdah verse ${sj.ref} (${ch?.name || ''})`}
+                      onClick={() => onSelectSurah(sj.s, sj.n)}
+                    >
+                      <span className="surah-num">۩</span>
+                      <span className="surah-meta">
+                        <span className="surah-en">
+                          {ch ? ch.name : `Surah ${sj.s}`} · {sj.ref}
+                        </span>
+                        <span className="surah-meaning">Verse of Prostration (Sajdah)</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </>
+            );
+          })()}
         </nav>
       </aside>
     </>

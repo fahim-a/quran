@@ -6,6 +6,7 @@ import { RichSelect } from './RichSelect';
 
 export function OptionsPanel({
   open,
+  onClose,
   wordByWord,
   onToggleWordByWord,
   showVerseTrans,
@@ -62,7 +63,19 @@ export function OptionsPanel({
   return (
     <section className="toolbar options-panel" aria-label="Display controls">
       <div className="options-section">
-        <span className="options-heading">Reading &amp; Study</span>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+          <span className="options-heading">Reading &amp; Study</span>
+          {onClose && (
+            <button
+              type="button"
+              className="pill-btn"
+              title="Minimize options panel"
+              onClick={onClose}
+            >
+              Minimize ▲
+            </button>
+          )}
+        </div>
         <div className="toolbar-group">
           <button
             type="button"
