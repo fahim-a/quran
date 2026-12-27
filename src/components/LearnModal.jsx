@@ -128,18 +128,28 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
 
   const activeLetter = ARABIC_LETTERS[selectedIdx] || ARABIC_LETTERS[0];
 
-  const playWordAudio = (wbwCode) => {
-    if (!wbwCode) return;
+  const playAudioUrl = (url, key) => {
+    if (!url) return;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
     }
-    const audio = new Audio(`https://audio.qurancdn.com/wbw/${wbwCode}.mp3`);
+    const audio = new Audio(url);
     audioRef.current = audio;
-    setPlayingWbw(wbwCode);
-    audio.onended = () => setPlayingWbw((cur) => (cur === wbwCode ? null : cur));
-    audio.onerror = () => setPlayingWbw((cur) => (cur === wbwCode ? null : cur));
-    audio.play().catch(() => setPlayingWbw((cur) => (cur === wbwCode ? null : cur)));
+    setPlayingWbw(key || null);
+    audio.onended = () => setPlayingWbw((cur) => (cur === key ? null : cur));
+    audio.onerror = () => setPlayingWbw((cur) => (cur === key ? null : cur));
+    audio.play().catch(() => setPlayingWbw((cur) => (cur === key ? null : cur)));
+  };
+
+  const playLetterAudio = (idx) => {
+    const num = String(idx + 1).padStart(2, '0');
+    playAudioUrl(`/audio/letters/${num}.mp3`, `letter-${num}`);
+  };
+
+  const playWordAudio = (wbwCode) => {
+    if (!wbwCode) return;
+    playAudioUrl(`https://audio.qurancdn.com/wbw/${wbwCode}.mp3`, wbwCode);
   };
 
   return (
@@ -202,7 +212,7 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
           {tab === 'letters' && (
             <div className="help-block">
               <p className="learn-intro">
-                Arabic is read from <strong>right to left</strong>. Tap any letter to see its sound,
+                Arabic is read from <strong>right to left</strong>. Tap any letter to hear it, see
                 how it connects in words, and how it looks with Tashkeel. Letters marked{' '}
                 <span className="learn-heavy-tag">Heavy</span> are pronounced with a deep, full mouth.
               </p>
@@ -229,6 +239,15 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                         : 'Connects smoothly to letters before and after it.'}
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    className="pill-btn"
+                    title={`Hear ${activeLetter.name}`}
+                    onClick={() => playLetterAudio(selectedIdx)}
+                  >
+                    <Icon d={ICONS.volume} size={13} />
+                    <span>Hear</span>
+                  </button>
                 </div>
 
                 <div className="learn-forms-row" dir="rtl">
@@ -271,7 +290,10 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                     key={item.ch}
                     type="button"
                     className={`learn-alpha-tile ${idx === selectedIdx ? 'active' : ''}`}
-                    onClick={() => setSelectedIdx(idx)}
+                    onClick={() => {
+                      setSelectedIdx(idx);
+                      playLetterAudio(idx);
+                    }}
                   >
                     {item.heavy && <span className="learn-heavy-dot" title="Heavy letter" />}
                     <span className="learn-alpha-ar" style={{ fontFamily: activeFontFamily }}>
