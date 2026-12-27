@@ -8,13 +8,21 @@ import {
   stripTashkeel,
   toArabicDigits,
 } from '../utils/arabic';
-import { getRecitationTranslit, renderTajweedHtml } from '../tajweed';
-import { getJsonStorage, getStorage, removeStorage, setJsonStorage, setStorage } from '../utils/storage';
+import { getRecitationTranslit, renderTajweedHtml, TAJWEED_LEGEND } from '../tajweed';
+import {
+  clearAppStorage,
+  getJsonStorage,
+  getStorage,
+  removeStorage,
+  setJsonStorage,
+  setStorage,
+} from '../utils/storage';
 import { ARABIC_FONTS, RECITERS, SCRIPTS, TRANSLATIONS } from '../constants';
 
 describe('arabic utilities', () => {
   it('strips tashkeel and converts alif wasla to plain alif', () => {
     expect(stripTashkeel('بِسْمِ ٱللَّهِ')).toBe('بسم الله');
+    expect(stripTashkeel('')).toBe('');
   });
 
   it('normalizes hamza forms and alif maqsura for search', () => {
@@ -23,6 +31,7 @@ describe('arabic utilities', () => {
 
   it('converts numbers to Arabic-Indic digits and pads 3 digits', () => {
     expect(toArabicDigits(114)).toBe('١١٤');
+    expect(toArabicDigits(0)).toBe('٠');
     expect(pad3(2)).toBe('002');
     expect(pad3(114)).toBe('114');
   });
@@ -33,7 +42,7 @@ describe('arabic utilities', () => {
     expect(formatSec(-3)).toBe('0:00');
   });
 
-  it('resolves direct and grouped tafsir entries', () => {
+  it('resolves direct, grouped, and empty tafsir entries', () => {
     const map = { 1: 'Intro', 5: 'Grouped 3-5' };
     expect(resolveTafsirText(map, 1, '169')).toBe('Intro');
     expect(resolveTafsirText(map, 4, '817')).toContain('Grouped commentary — ayah 5');
@@ -56,26 +65,57 @@ describe('tajweed & recitation transliteration', () => {
     const html = renderTajweedHtml('<rule class=ghunnah>نَّ</rule><script>x</script>');
     expect(html).toContain('<span class="tj-ghunnah">نَّ</span>');
     expect(html).not.toContain('<script>');
+    // Repeated call hits cache cleanly
+    expect(renderTajweedHtml('<rule class=ghunnah>نَّ</rule><script>x</script>')).toBe(html);
   });
 
-  it('applies waqf ending on last word of verse', () => {
-    const words = [
+  it('applies sun-letter assimilation, idgham, iqlab, and waqf endings', () => {
+    const sunVerse = [
+      { a: 'ٱلشَّمْسُ', r: 'al-shamsu', tj: '<rule class=laam_shamsiyah>ل</rule>' },
+      { a: 'وَالْقَمَرُ', r: 'wal-qamaru' },
+    ];
+    const sunWord = getRecitationTranslit(sunVerse, 0);
+    expect(sunWord.adjusted).toBe(true);
+    expect(sunWord.text).toBe('ash-shamsu');
+
+    const iqlabVerse = [
+      { a: 'مِنْ', r: 'min' },
+      { a: 'بَعْدِ', r: "ba'di" },
+    ];
+    const iqlabWord = getRecitationTranslit(iqlabVerse, 0);
+    expect(iqlabWord.adjusted).toBe(true);
+    expect(iqlabWord.text).toBe('mim');
+
+    const waqfVerse = [
       { a: 'رَبِّ', r: 'rabbi' },
       { a: 'ٱلْعَالَمِينَ', r: "al-'ālamīna" },
     ];
-    const last = getRecitationTranslit(words, 1);
+    const last = getRecitationTranslit(waqfVerse, 1);
     expect(last.adjusted).toBe(true);
     expect(last.text).toBe("al-'ālamīn");
+    expect(TAJWEED_LEGEND.length).toBe(6);
   });
 });
 
 describe('safe storage wrapper', () => {
-  it('handles missing localStorage gracefully in node', () => {
+  it('reads, writes, parses JSON, handles corrupt JSON, and clears quran_* keys', () => {
     expect(getStorage('missing', 'fallback')).toBe('fallback');
-    expect(getJsonStorage('missing_json', { ok: true })).toEqual({ ok: true });
-    expect(typeof setStorage('k', 'v')).toBe('boolean');
-    expect(typeof setJsonStorage('k', { a: 1 })).toBe('boolean');
-    expect(typeof removeStorage('k')).toBe('boolean');
+    expect(setStorage('quran_test_key', 'abc')).toBe(true);
+    expect(getStorage('quran_test_key')).toBe('abc');
+
+    expect(setJsonStorage('quran_json', { a: 1 })).toBe(true);
+    expect(getJsonStorage('quran_json', null)).toEqual({ a: 1 });
+
+    localStorage.setItem('quran_bad_json', '{invalid');
+    expect(getJsonStorage('quran_bad_json', { ok: true })).toEqual({ ok: true });
+
+    localStorage.setItem('other_key', 'keep');
+    expect(clearAppStorage()).toBe(true);
+    expect(getStorage('quran_test_key')).toBeNull();
+    expect(getStorage('other_key')).toBe('keep');
+
+    expect(removeStorage('other_key')).toBe(true);
+    expect(getStorage('other_key')).toBeNull();
   });
 });
 

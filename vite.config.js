@@ -24,4 +24,14 @@ function stampServiceWorkerPlugin() {
 export default defineConfig({
   base: './',
   plugins: [react(), stampServiceWorkerPlugin()],
+  test: {
+    environment: 'jsdom',
+    setupFiles: './src/__tests__/setup.js',
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html', 'lcov'],
+      include: ['src/**/*.{js,jsx}'],
+      exclude: ['src/__tests__/**', 'src/main.jsx'],
+    },
+  },
 });
