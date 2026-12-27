@@ -10,7 +10,6 @@ export function SearchModal({
   onChangeQuery,
   directJumpMatch,
   searchLoading,
-  dailyAyah,
   onRandomAyah,
   fullSearchResults,
   chapterMap,
@@ -69,17 +68,6 @@ export function SearchModal({
           {!searchLoading && fullQuery.trim().length < 2 && !directJumpMatch && (
             <div className="search-quick-wrap">
               <div className="search-daily-row">
-                <button
-                  type="button"
-                  className="pill-btn active"
-                  onClick={() => {
-                    onClose();
-                    onSelectSurah(dailyAyah.s, dailyAyah.n);
-                  }}
-                >
-                  Ayah of the Day: {dailyAyah.ch?.name || `Surah ${dailyAyah.s}`}{' '}
-                  {dailyAyah.s}:{dailyAyah.n}
-                </button>
                 <button
                   type="button"
                   className="pill-btn"

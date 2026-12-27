@@ -695,14 +695,14 @@ export default function App() {
     try {
       return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
         day: 'numeric',
-        month: 'short',
+        month: 'long',
         year: 'numeric',
       }).format(new Date());
     } catch {
       try {
         return new Intl.DateTimeFormat('en-u-ca-islamic', {
           day: 'numeric',
-          month: 'short',
+          month: 'long',
           year: 'numeric',
         }).format(new Date());
       } catch {
@@ -710,14 +710,6 @@ export default function App() {
       }
     }
   }, []);
-
-  const dailyAyah = useMemo(() => {
-    const dayKey = new Date().toISOString().slice(0, 10);
-    let hash = 0;
-    for (let i = 0; i < dayKey.length; i++) hash = (hash * 31 + dayKey.charCodeAt(i)) >>> 0;
-    const [s, n] = CURATED_DAILY[hash % CURATED_DAILY.length];
-    return { s, n, ch: chapterMap.get(s) };
-  }, [chapterMap]);
 
   function handleCopyAyah(verse, asMarkdown = false) {
     const arabicLine = verse.w
@@ -1463,11 +1455,12 @@ export default function App() {
                 )}
                 <button
                   type="button"
-                  className="pill-btn"
-                  title={`Jump to Ayah of the Day (${dailyAyah.ch?.name || `Surah ${dailyAyah.s}`} ${dailyAyah.s}:${dailyAyah.n})`}
-                  onClick={() => handleSelectSurah(dailyAyah.s, dailyAyah.n)}
+                  className={`pill-btn ${learnOpen ? 'active' : ''}`}
+                  title="Learn how to read Arabic (28 letters, Tashkeel & Tajweed basics)"
+                  onClick={() => setLearnOpen((l) => !l)}
                 >
-                  Daily {dailyAyah.s}:{dailyAyah.n} ↗
+                  <Icon d={ICONS.wordTrans} size={13} />
+                  <span>Learn Arabic</span>
                 </button>
               </div>
             </div>
@@ -1509,15 +1502,6 @@ export default function App() {
                 onClick={() => setHelpOpen((h) => !h)}
               >
                 <Icon d={ICONS.help} size={14} />
-              </button>
-              <button
-                type="button"
-                className={`toggle-btn ${learnOpen ? 'active' : ''}`}
-                title="Learn how to read Arabic (28 letters, Tashkeel & Tajweed basics)"
-                onClick={() => setLearnOpen((l) => !l)}
-              >
-                <Icon d={ICONS.wordTrans} size={14} />
-                <span>Learn Arabic</span>
               </button>
               {bookmarks.length > 0 && (
                 <div className="bookmarks-dropdown-wrap" data-popover="bookmarks">
@@ -2032,7 +2016,6 @@ export default function App() {
         onChangeQuery={setFullQuery}
         directJumpMatch={directJumpMatch}
         searchLoading={searchLoading}
-        dailyAyah={dailyAyah}
         onRandomAyah={handleRandomAyah}
         fullSearchResults={fullSearchResults}
         chapterMap={chapterMap}
