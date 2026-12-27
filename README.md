@@ -28,9 +28,9 @@ A fast, static, offline-capable React + Vite web app for reading, listening to, 
 - **Themes (Dark, Sepia, Light):** Switch between **Dark**, **Sepia** (warm low-glare paper), and **Light** from the palette dropdown in the top bar.
 - **Continuous Mode (Default):** Opens in dark mode with `Uthmani` script, `Scheherazade New` font, **Tajweed** color-coding, a full-verse **Connected Transliteration** line, and **Saheeh International** translation. All verses in a surah render automatically with CSS `content-visibility: auto` for smooth scrolling.
 - **Pure Mushaf Flow:** Toggle **Transliteration** and **Full Verse** off in **Options ▾** for an unbroken Mushaf page with inline `﴿١﴾` markers.
-- **Word-by-Word Mode:** Toggle **Word-by-Word** in **Options ▾** (or press `w`) to display every word as an RTL card with its transliteration and English meaning stacked underneath.
+- **Word-by-Word Mode:** Toggle **Word-by-Word** in **Options ▾** (or press `w`) to display every word as an RTL card with its transliteration and English meaning stacked underneath—tapping any word card also plays its single-word recitation.
 - **Split-Screen View:** Toggle **Split View** in **Options ▾** to read Arabic and English translation side-by-side in two columns.
-- **Focus / Distraction-Free Mode:** Press `f` (or toggle **Focus** in the top bar) to hide navigation and chrome for uninterrupted reading.
+- **Focus / Distraction-Free Mode:** Press `f` (or toggle **Focus** in the top bar) to hide navigation and chrome for uninterrupted reading, with a floating **Exit Focus** pill.
 - **Anchored Word Lookup (Continuous Mode):** Clicking any Arabic word opens an anchored popup showing its Arabic, transliteration, English meaning, **3-letter Arabic root**, and single-word pronunciation audio (`Esc` or `×` to close).
 - **Dual Translations:** Switch between **Saheeh International**, **M.A.S. Abdel Haleem**, or **Both** side-by-side in **Options ▾ → Translation & Tafsīr**.
 
@@ -38,26 +38,26 @@ A fast, static, offline-capable React + Vite web app for reading, listening to, 
 - **Dual Per-Ayah Tafsīr (Offline-Bundled, On-Demand):** Click the book icon on any ayah header to read **Tafsīr Ibn Kathīr (Abridged)** or **Tazkirul Quran** across all `6,236` ayat (`public/data/tafsir/` and `public/data/tafsir-817/`), with automatic resolution for grouped ayah passages.
 - **Surah Historical Context & Stats:** Click **Context ▾** under any Surah title for a concise summary, expandable historical background (`public/data/info/`), and Surah stats (ayat count, word count, Juz span, and chronological revelation order).
 - **Arabic Roots:** `50,268` triliteral Arabic roots (sourced from `quran-morphology.txt`) shown in word-card tooltips and the anchored inline word popup.
-- ***Sajdah* & *Rub el-Hizb* Markers:** Displays `۩ Sajdah` badges on all 15 verses of prostration and `۞` *Rub el-Hizb* quarter-juz markers (`public/data/rubs.json`).
-- **Tajweed Color Guide (`?`):** Built-in guide with large Arabic Qur'anic examples and pronunciation cues for Idgham, Ghunnah/Iqlab, Ikhfa, Qalqalah, Madd, and Hamzat al-Wasl.
+- ***Sajdah* & *Rub el-Hizb* Markers:** Displays `۩ Sajdah` badges on all 15 verses of prostration and `۞ Hizb X · 1/4–4/4` quarter-juz markers (`public/data/rubs.json`).
+- **Tajweed Color Guide (`?`) & Learn Arabic:** Built-in Live Guide with Tajweed examples plus an interactive **Learn Arabic** modal (28-letter spotlight, expandable 4-Form Cheat Sheet with the 6 non-connectors filter, Build-a-Word Sandbox, Tashkeel guide, 12 real Qur'anic words with reciter audio & **Audio Quiz**, Interactive Tajweed Color Spotter, and full 14/14 Sun vs. Moon letters reference).
 
 ### Audio Recitation & Hifz (Memorization)
 - **5 Reciters with Word-Synced Highlighting:** Switch between **Mishary Alafasy**, **Mahmoud Khalil Al-Husary**, **Muhammad Siddiq Al-Minshawi**, **Abdul Basit**, and **Abdur-Rahman As-Sudais** (`public/data/audio*/`). Highlights each word in real time as it is recited.
-- **Floating Mini-Player:** Always-accessible bottom bar while playing with **Pause / Resume**, **Focus** (scrolls the currently recited word back into view), **-10s** rewind, **seek scrubber**, **elapsed/total time**, **speed (`0.75x`, `1x`, `1.25x`)**, **Loop Ayah**, and **Stop**.
+- **Floating Mini-Player:** Always-accessible bottom bar while playing with **Pause / Resume**, **Focus** (scrolls the currently recited word back into view), **-10s** rewind, **seek scrubber**, **elapsed/total time**, **speed (`0.75x`, `1x`, `1.25x`, `1.5x`)**, **Repeat (`1×`, `3×`, `5×`, `∞`)**, and **Stop**.
 - **Play From Here & Auto-Next:** Start continuous recitation from any ayah (`⟫` button on any verse) and optionally auto-advance to the next surah when **Play Full Surah** finishes.
 - **Sleep Timer:** Automatically stop playback after `15 min`, `30 min`, or `End of Surah`.
 
 ### Navigation, Bookmarks, Sharing & Offline PWA
 - **114 Surahs, 30-Juz Tree & Pages:** Browse by **Surahs (114)** or an expandable **Juz (30)** tree in the sidebar (`public/data/juzs.json`, `public/data/pages.json`).
 - **Curated Bookmarks & Reading Tracker:** Save multiple named bookmarks (plus a quick **Resume `Surah:Ayah`** pill), track completed surahs (`Mark Read` / `X/114 read`), and get a Friday **Surah Al-Kahf** reminder pill.
-- **Full-Text Search & Direct Jump (`Ctrl+K` / `Cmd+K`):** Search across all `6,236` ayat by English phrase or Arabic text (Tashkeel-insensitive) via `public/data/search.json`, or jump directly with `S:A` (e.g. `2:255`) or **Daily / Random Ayah**.
+- **Full-Text Search, Transliteration Jumps & Deep-Links (`Ctrl+K` / `Cmd+K`):** Search across all `6,236` ayat by English phrase or Arabic text (Tashkeel-insensitive) via `public/data/search.json`, jump directly with `S:A` (e.g. `2:255`), transliterations (`kursi`, `fatiha`, `kahf`, `yasin`, `mulk`, `ikhlas`), **15 Sajdah Verses**, **Qur'anic Du'as**, or **Random Ayah**. URL hashes (`#S:A`) and `?s=S&a=A` links stay synced on navigation.
 - **Share Menu (Copy, Quote & PNG Card):** Click the Share icon on any ayah header to copy Arabic + translation, copy a formatted quote with a `mushaf.ca/#S:N` link, or download a styled **PNG quote card**.
 - **Mushaf Typography (`Options ▾`):**
   - **Scripts:** `Uthmani`, `IndoPak` (auto-selects `Noto Nastaliq Urdu` and strips proprietary PUA glyphs), `Imlaei`
   - **Fonts:** `Scheherazade New`, `Amiri`, `Noto Naskh Arabic`, `Noto Nastaliq Urdu`
   - **Smooth Sliders & Reset:** Percentage-based Arabic **Size** and **Spacing** sliders (`100%` default), plus a **Reset Defaults** button.
   - **Tashkeel & Connected Recitation Toggles:** Strip vowel marks for reading practice, or toggle cross-word *Idgham* / *Iqlab* and ayah-end *Waqf* transliteration adjustments (`hudan lil'muttaqīna` → `hudal lil'muttaqīn`).
-- **Top Reading Progress Bar & Offline PWA (`~32 MB`):** Ref-driven top reading progress bar, `manifest.webmanifest`, scalable SVG `MushafLogo` & `icon.svg`, and `sw.js` split into `STATIC_CACHE` (`quran-static-v22`) + persistent `DATA_CACHE` (`quran-data-v1`). Click **Download All for Offline (~32 MB)** in **Options ▾** to cache all text, Tafsīr, search, active reciter timing JSONs, and Google Fonts `.woff2` files locally. *(Audio MP3s stream on demand from QuranicAudio when online.)*
+- **Top Reading Progress Bar & Offline PWA (`~32 MB`):** Ref-driven top reading progress bar, `manifest.webmanifest`, scalable SVG `MushafLogo` & `icon.svg`, and `sw.js` split into auto-stamped `STATIC_CACHE` (updated automatically on Vite build) + persistent `DATA_CACHE` (`quran-data-v1`). Click **Download All for Offline (~32 MB)** in **Options ▾** to cache all text, Tafsīr, search, active reciter timing JSONs, and Google Fonts `.woff2` files locally. *(Audio MP3s stream on demand from QuranicAudio when online.)*
 
 ---
 
@@ -83,6 +83,7 @@ A fast, static, offline-capable React + Vite web app for reading, listening to, 
 npm install
 npm run dev
 npm run build
+npm run deploy
 ```
 
 Data refresh script under `scripts/` (tracks per-dataset sync timestamps in `public/data/meta.json`; last full data sync: **2026-12-26**):
