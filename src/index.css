@@ -2763,6 +2763,23 @@ body {
   color: var(--accent);
 }
 
+.quick-ayah-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.quick-ayah-input {
+  width: 92px;
+  padding: 0.34rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.78rem;
+}
+
 .exit-focus-pill {
   position: fixed;
   top: 0.85rem;

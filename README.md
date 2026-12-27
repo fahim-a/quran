@@ -25,13 +25,14 @@ A fast, static, offline-capable React + Vite web app for reading, listening to, 
 ## Features
 
 ### Reading & Study Modes
-- **Themes (Dark, Sepia, Light):** Switch between **Dark**, **Sepia** (warm low-glare paper), and **Light** from the palette dropdown in the top bar.
+- **Themes (Dark, Dark Sepia, Sepia, Light):** Switch between **Dark**, **Dark Sepia**, **Sepia** (warm low-glare paper), and **Light** from the palette dropdown in the top bar.
 - **Continuous Mode (Default):** Opens in dark mode with `Uthmani` script, `Scheherazade New` font, **Tajweed** color-coding, a full-verse **Connected Transliteration** line, and **Saheeh International** translation. All verses in a surah render automatically with CSS `content-visibility: auto` for smooth scrolling.
 - **Pure Mushaf Flow:** Toggle **Transliteration** and **Full Verse** off in **Options ▾** for an unbroken Mushaf page with inline `﴿١﴾` markers.
 - **Word-by-Word Mode:** Toggle **Word-by-Word** in **Options ▾** (or press `w`) to display every word as an RTL card with its transliteration and English meaning stacked underneath—tapping any word card also plays its single-word recitation.
 - **Split-Screen View:** Toggle **Split View** in **Options ▾** to read Arabic and English translation side-by-side in two columns.
-- **Focus / Distraction-Free Mode:** Press `f` (or toggle **Focus** in the top bar) to hide navigation and chrome for uninterrupted reading, with a floating **Exit Focus** pill.
-- **Anchored Word Lookup (Continuous Mode):** Clicking any Arabic word opens an anchored popup showing its Arabic, transliteration, English meaning, **3-letter Arabic root**, and single-word pronunciation audio (`Esc` or `×` to close).
+- **Single-Verse Zen Mode (`z`):** Center one verse at a time with `Prev Ayah / Next Ayah` navigation (synced with `←` / `→` keys and audio playback).
+- **Focus / Distraction-Free Mode (`f`):** Hide navigation and chrome for uninterrupted reading, with a floating **Exit Focus** pill (plus top-bar & Options minimize controls).
+- **Anchored Word Lookup & Arabic Root Explorer:** Clicking any Arabic word opens an anchored popup showing its Arabic, transliteration, English meaning, clickable **3-letter Arabic root** (opens cross-Qur'an root matches via `public/data/roots-index.json`), and single-word pronunciation audio (`Esc` or `×` to close).
 - **8 English Translations:** Switch between **Saheeh International**, **M.A.S. Abdel Haleem** (or **Both** side-by-side), **Fadel Soliman (Bridges)**, **Mufti Taqi Usmani**, **Abdullah Yusuf Ali**, **M. Pickthall**, **Al-Hilali & Khan**, and **A. Maududi** in **Options ▾ → Translation & Tafsīr**.
 
 ### Context, Tafsīr & Structural Markers
@@ -65,13 +66,14 @@ A fast, static, offline-capable React + Vite web app for reading, listening to, 
 
 | Key | Action |
 | :--- | :--- |
-| `←` / `→` | Previous / Next Surah |
+| `←` / `→` | Previous / Next Surah (or Prev / Next Ayah in Single Verse mode) |
 | `Ctrl+K` / `Cmd+K` | Open full-Qur'an search |
 | `/` | Open sidebar & focus Surah/Juz filter |
 | `Space` | Pause / Resume mini-player audio |
 | `w` | Toggle Word-by-Word mode |
 | `o` | Toggle Options panel |
 | `f` | Toggle Focus (distraction-free) mode |
+| `z` | Toggle Single-Verse Zen Card mode |
 | `?` | Open Tajweed Color Guide & Reader Tips |
 | `Esc` | Close modals, word lookup popup, or mobile sidebar |
 

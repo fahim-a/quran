@@ -75,6 +75,7 @@ export default function App() {
   const [singleVerseMode, setSingleVerseMode] = useState(
     () => localStorage.getItem('quran_single_verse') === '1'
   );
+  const [quickAyahInput, setQuickAyahInput] = useState('');
   const [singleVerseNum, setSingleVerseNum] = useState(initialRoute.n || 1);
   const [helpOpen, setHelpOpen] = useState(false);
   const [learnOpen, setLearnOpen] = useState(false);
@@ -439,9 +440,17 @@ export default function App() {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       if (e.key === 'ArrowLeft') {
-        setSurahId((id) => (id > 1 ? id - 1 : id));
+        if (singleVerseMode) {
+          setSingleVerseNum((n) => (n > 1 ? n - 1 : n));
+        } else {
+          setSurahId((id) => (id > 1 ? id - 1 : id));
+        }
       } else if (e.key === 'ArrowRight') {
-        setSurahId((id) => (id < 114 ? id + 1 : id));
+        if (singleVerseMode) {
+          setSingleVerseNum((n) => (n < (verses.length || 1) ? n + 1 : n));
+        } else {
+          setSurahId((id) => (id < 114 ? id + 1 : id));
+        }
       } else if (e.key === ' ' && playingKey) {
         if (tag !== 'BUTTON' && tag !== 'A') {
           e.preventDefault();
@@ -468,12 +477,13 @@ export default function App() {
         setBookmarksOpen(false);
         setOpenShareAyah(null);
         setInspectedWord(null);
+        setOptionsOpen(false);
         if (window.innerWidth <= 900) setSidebarOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [searchIndex, playingKey]);
+  }, [searchIndex, playingKey, singleVerseMode, verses.length]);
 
   useEffect(() => {
     const onDocClick = (e) => {
@@ -1902,6 +1912,34 @@ export default function App() {
                     <Icon d={ICONS.info} size={14} />
                     <span>Context {infoOpen ? '▴' : '▾'}</span>
                   </button>
+                  {currentChapter.versesCount > 10 && (
+                    <form
+                      className="quick-ayah-form"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const num = Number(quickAyahInput);
+                        if (num >= 1 && num <= currentChapter.versesCount) {
+                          handleSelectSurah(surahId, num);
+                          setQuickAyahInput('');
+                        }
+                      }}
+                    >
+                      <input
+                        type="number"
+                        min={1}
+                        max={currentChapter.versesCount}
+                        className="quick-ayah-input"
+                        placeholder={`Ayah 1–${currentChapter.versesCount}`}
+                        aria-label="Jump to ayah number"
+                        title={`Jump directly to any ayah (1–${currentChapter.versesCount})`}
+                        value={quickAyahInput}
+                        onChange={(e) => setQuickAyahInput(e.target.value)}
+                      />
+                      <button type="submit" className="pill-btn" title="Jump to ayah">
+                        Go
+                      </button>
+                    </form>
+                  )}
                   {new Date().getDay() === 5 && surahId !== 18 && (
                     <button
                       type="button"
