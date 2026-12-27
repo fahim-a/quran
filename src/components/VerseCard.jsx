@@ -10,6 +10,7 @@ export const VerseCard = React.memo(function VerseCard({
   totalVerses,
   rubNum,
   isSajdah,
+  muqattaat,
   splitView,
   wordByWord,
   showTajweed,
@@ -73,6 +74,14 @@ export const VerseCard = React.memo(function VerseCard({
           {isSajdah && (
             <span className="sajdah-badge" title="Ayah of Prostration (Sajdah al-Tilawah)">
               ۩ Sajdah
+            </span>
+          )}
+          {muqattaat && (
+            <span
+              className="muqattaat-badge"
+              title="Ḥurūf al-Muqaṭṭaʿāt (Disjoined Opening Letters) — pronounced by letter name; numbers show Madd elongation counts"
+            >
+              Muqaṭṭaʿāt · {muqattaat}
             </span>
           )}
         </div>

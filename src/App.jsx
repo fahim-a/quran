@@ -4,6 +4,7 @@ import {
   ARABIC_FONTS,
   CURATED_DAILY,
   ICONS,
+  MUQATTAAT,
   RECITERS,
   SAJDAH_AYAHS,
   SCRIPTS,
@@ -1861,6 +1862,7 @@ export default function App() {
                         totalVerses={verses.length}
                         rubNum={rubsMap[`${surahId}:${verse.n}`]}
                         isSajdah={SAJDAH_AYAHS.has(`${surahId}:${verse.n}`)}
+                        muqattaat={MUQATTAAT[`${surahId}:${verse.n}`]}
                         splitView={splitView}
                         wordByWord={wordByWord}
                         showTajweed={showTajweed}
