@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatSec,
+  getVerseTranslation,
   normalizeArabic,
   pad3,
   resolveTafsirText,
@@ -37,6 +38,16 @@ describe('arabic utilities', () => {
     expect(resolveTafsirText(map, 1, '169')).toBe('Intro');
     expect(resolveTafsirText(map, 4, '817')).toContain('Grouped commentary — ayah 5');
     expect(resolveTafsirText(map, 4, '169')).toContain('Grouped commentary — ayah 1');
+    expect(resolveTafsirText({}, 1, '169')).toBeNull();
+  });
+
+  it('picks the active verse translation (saheeh, alternate, both)', () => {
+    const verse = { tr: 'Saheeh text' };
+    expect(getVerseTranslation(verse, 'saheeh', 'Haleem text')).toBe('Saheeh text');
+    expect(getVerseTranslation(verse, 'haleem', 'Haleem text')).toBe('Haleem text');
+    expect(getVerseTranslation(verse, 'both', 'Haleem text')).toContain('Saheeh text');
+    expect(getVerseTranslation(verse, 'both', 'Haleem text')).toContain('[Abdel Haleem] Haleem text');
+    expect(getVerseTranslation(verse, 'haleem', null)).toBe('Saheeh text');
   });
 });
 

@@ -79,9 +79,11 @@ export function useReaderSettings() {
   useEffect(() => {
     setStorage('quran_theme', theme);
     setStorage('quran_dark', theme === 'dark' ? '1' : '0');
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) {
-      meta.setAttribute('content', THEME_COLORS[theme] || THEME_COLORS.dark);
+    const bgColor = THEME_COLORS[theme] || THEME_COLORS.dark;
+    if (typeof document !== 'undefined') {
+      document.body.style.backgroundColor = bgColor;
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', bgColor);
     }
   }, [theme]);
 

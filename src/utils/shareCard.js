@@ -42,6 +42,8 @@ export function downloadAyahCard({
   activeScript,
   showTashkeel,
   theme = 'dark',
+  translationText = null,
+  activeFontFamily = null,
 }) {
   const palette = CARD_THEMES[theme] || CARD_THEMES.dark;
   const arabicLine = verse.w
@@ -50,7 +52,7 @@ export function downloadAyahCard({
       return showTashkeel ? raw : stripTashkeel(raw);
     })
     .join(' ');
-  const trText = verse.tr || '';
+  const trText = translationText ?? verse.tr ?? '';
 
   const canvas = document.createElement('canvas');
   canvas.width = 1200;
@@ -87,8 +89,10 @@ export function downloadAyahCard({
     return lines;
   };
 
-  const arFont = '700 44px "Scheherazade New", "Amiri", serif';
-  const arLines = wrapLines(arabicLine, 1020, arFont).slice(0, 4);
+  const arFont = `700 44px ${activeFontFamily || '"Scheherazade New", "Amiri", serif'}`;
+  const arAll = wrapLines(arabicLine, 1020, arFont);
+  const arLines = arAll.slice(0, 4);
+  if (arAll.length > 4) arLines[3] = `${arLines[3].replace(/\s+\S*$/, '')} …`;
   ctx.fillStyle = palette.arabic;
   ctx.font = arFont;
   ctx.direction = 'rtl';
@@ -100,7 +104,9 @@ export function downloadAyahCard({
 
   ctx.direction = 'ltr';
   const enFont = '400 26px "Newsreader", Georgia, serif';
-  const enLines = wrapLines(trText, 980, enFont).slice(0, 4);
+  const enAll = wrapLines(trText, 980, enFont);
+  const enLines = enAll.slice(0, 4);
+  if (enAll.length > 4) enLines[3] = `${enLines[3].replace(/\s+\S*$/, '')}…`;
   ctx.fillStyle = palette.english;
   ctx.font = enFont;
   y += 28;

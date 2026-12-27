@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ICONS } from '../constants';
 import { getRecitationTranslit, renderTajweedHtml } from '../tajweed';
-import { stripTashkeel, toArabicDigits } from '../utils/arabic';
+import { getVerseTranslation, stripTashkeel, toArabicDigits } from '../utils/arabic';
 import { Icon } from './Icon';
 
 export const VerseCard = React.memo(function VerseCard({
@@ -63,9 +63,13 @@ export const VerseCard = React.memo(function VerseCard({
   const [noteDraft, setNoteDraft] = useState(noteText || '');
   const isPlayingVerse = activeWordPos !== null;
 
+  useEffect(() => {
+    setNoteDraft(noteText || '');
+  }, [noteText, isNoteOpen]);
+
   const handleCopyVerseAndTafsir = () => {
     const ar = verse.w.map((w) => w[activeScriptKey] || w.a || '').join(' ');
-    const tr = verse.tr || altTrText || '';
+    const tr = getVerseTranslation(verse, translationSource, altTrText);
     const srcName = tafsirSource === '817' ? 'Tazkirul Quran' : 'Tafsīr Ibn Kathīr';
     const out = `${ar}\n\n"${tr}" — Qur'an ${surahId}:${verse.n}\n\n[${srcName}]\n${tafsirText || ''}\n\nhttps://mushaf.ca/#${surahId}:${verse.n}`;
     navigator.clipboard?.writeText(out).then(() => {
@@ -279,6 +283,7 @@ export const VerseCard = React.memo(function VerseCard({
             type="button"
             className={`icon-action-btn ${isBookmarked ? 'active' : ''}`}
             title={isBookmarked ? 'Remove bookmark' : 'Bookmark this ayah'}
+            aria-label={isBookmarked ? `Remove bookmark for ayah ${verse.n}` : `Bookmark ayah ${verse.n}`}
             onClick={() => onToggleBookmark(verse.n)}
           >
             <Icon d={ICONS.bookmark} size={14} />

@@ -48,3 +48,13 @@ export function resolveTafsirText(map, ayahNum, source) {
     ? `(Grouped commentary — ayah ${match})\n\n${map[match]}`
     : 'No tafsīr entry found for this ayah.';
 }
+
+export function getVerseTranslation(verse, translationSource, altTrText) {
+  if (translationSource === 'both' && altTrText) {
+    return `${verse?.tr || ''}\n\n[Abdel Haleem] ${altTrText}`;
+  }
+  if (translationSource && translationSource !== 'saheeh' && altTrText) {
+    return altTrText;
+  }
+  return verse?.tr || '';
+}

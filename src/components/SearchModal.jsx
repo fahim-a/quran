@@ -24,6 +24,7 @@ export function SearchModal({
   onChangeQuery,
   directJumpMatch,
   searchLoading,
+  searchError = '',
   onRandomAyah,
   fullSearchResults,
   fullSearchTotal = 0,
@@ -94,7 +95,8 @@ export function SearchModal({
             </button>
           )}
           {searchLoading && <div className="search-empty">Loading 6,236 ayat index...</div>}
-          {!searchLoading && fullQuery.trim().length < 2 && !directJumpMatch && (
+          {!searchLoading && searchError && <div className="search-empty">{searchError}</div>}
+          {!searchLoading && !searchError && fullQuery.trim().length < 2 && !directJumpMatch && (
             <div className="search-quick-wrap">
               <div className="search-daily-row">
                 <button

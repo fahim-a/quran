@@ -10,7 +10,7 @@ import {
   TRANSLATIONS,
   TRANSLIT_JUMPS,
 } from './constants';
-import { normalizeArabic, pad3, resolveTafsirText, stripTashkeel, toArabicDigits } from './utils/arabic';
+import { getVerseTranslation, normalizeArabic, pad3, resolveTafsirText, stripTashkeel, toArabicDigits } from './utils/arabic';
 import { getStorage, setStorage } from './utils/storage';
 import { useReaderSettings } from './hooks/useReaderSettings';
 import { useBookmarksAndNotes } from './hooks/useBookmarksAndNotes';
@@ -106,6 +106,8 @@ export default function App() {
   const [searchIndex, setSearchIndex] = useState(null);
   const [rootsIndex, setRootsIndex] = useState(null);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState('');
+  const [tafsirError, setTafsirError] = useState('');
 
   const {
     theme, setTheme,
@@ -711,10 +713,20 @@ export default function App() {
   const handleDownloadAyahCard = useCallback(
     async (verse) => {
       const chName = chapterMap.get(surahId)?.name || `Surah ${surahId}`;
+      const translationText = getVerseTranslation(verse, translationSource, altTrMap[verse.n]);
       const { downloadAyahCard } = await import('./utils/shareCard');
-      downloadAyahCard({ verse, surahId, chName, activeScript, showTashkeel, theme });
+      downloadAyahCard({
+        verse,
+        surahId,
+        chName,
+        activeScript,
+        showTashkeel,
+        theme,
+        translationText,
+        activeFontFamily,
+      });
     },
-    [chapterMap, surahId, activeScript, showTashkeel, theme]
+    [chapterMap, surahId, activeScript, showTashkeel, theme, translationSource, altTrMap, activeFontFamily]
   );
 
   function handleRandomAyah() {
@@ -738,17 +750,18 @@ export default function App() {
         })
         .join(' ');
       const chName = chapterMap.get(surahId)?.name || `Surah ${surahId}`;
+      const tr = getVerseTranslation(verse, translationSource, altTrMap[verse.n]);
       const text = asMarkdown
-        ? `> ${arabicLine}\n>\n> "${verse.tr || ''}"\n>\n> — [Qur'an ${chName} ${surahId}:${verse.n}](https://mushaf.ca/#${surahId}:${verse.n})`
-        : verse.tr
-          ? `${arabicLine}\n\n"${verse.tr}"\n— Qur'an ${surahId}:${verse.n}`
+        ? `> ${arabicLine}\n>\n> "${tr}"\n>\n> — [Qur'an ${chName} ${surahId}:${verse.n}](https://mushaf.ca/#${surahId}:${verse.n})`
+        : tr
+          ? `${arabicLine}\n\n"${tr}"\n— Qur'an ${surahId}:${verse.n}`
           : `${arabicLine}\n— Qur'an ${surahId}:${verse.n}`;
       navigator.clipboard?.writeText(text).then(() => {
         setCopiedAyah(asMarkdown ? `md:${verse.n}` : verse.n);
         setTimeout(() => setCopiedAyah(null), 1500);
       });
     },
-    [activeScript.key, showTashkeel, chapterMap, surahId]
+    [activeScript.key, showTashkeel, chapterMap, surahId, translationSource, altTrMap]
   );
 
   const handleCopyRange = useCallback(
@@ -770,7 +783,10 @@ export default function App() {
         )
         .join(' ');
       const trText = slice
-        .map((v) => (v.tr ? `${v.n}. ${v.tr}` : ''))
+        .map((v) => {
+          const tr = getVerseTranslation(v, translationSource, altTrMap[v.n]);
+          return tr ? `${v.n}. ${tr}` : '';
+        })
         .filter(Boolean)
         .join('\n');
       const url = `https://mushaf.ca/#${surahId}:${s === e ? s : `${s}-${e}`}`;
@@ -780,7 +796,7 @@ export default function App() {
         setTimeout(() => setCopiedAyah(null), 1500);
       });
     },
-    [verses, chapterMap, surahId, activeScript.key, showTashkeel]
+    [verses, chapterMap, surahId, activeScript.key, showTashkeel, translationSource, altTrMap]
   );
 
   const handleShareNative = useCallback(
@@ -788,7 +804,8 @@ export default function App() {
       const chName = chapterMap.get(surahId)?.name || `Surah ${surahId}`;
       const url = `https://mushaf.ca/#${surahId}:${verse.n}`;
       const title = `Qur'an ${chName} ${surahId}:${verse.n}`;
-      const text = verse.tr ? `"${verse.tr}" — ${title}` : title;
+      const tr = getVerseTranslation(verse, translationSource, altTrMap[verse.n]);
+      const text = tr ? `"${tr}" — ${title}` : title;
       if (typeof navigator !== 'undefined' && navigator.share) {
         navigator.share({ title, text, url }).catch(() => {});
         return;
@@ -817,11 +834,15 @@ export default function App() {
 
   function openFullSearch() {
     setSearchOpen(true);
+    setSearchError('');
     requestAnimationFrame(() => fullSearchInputRef.current?.focus());
     if (!searchIndex && !searchLoading) {
       setSearchLoading(true);
       fetch('./data/search.json')
-        .then((r) => (r.ok ? r.json() : []))
+        .then((r) => {
+          if (!r.ok) throw new Error('Search index unavailable');
+          return r.json();
+        })
         .then((rows) => {
           const normalized = rows.map(([s, n, tr, ar]) => [
             s,
@@ -834,7 +855,10 @@ export default function App() {
           setSearchIndex(normalized);
           setSearchLoading(false);
         })
-        .catch(() => setSearchLoading(false));
+        .catch(() => {
+          setSearchError('Could not load search index (you may be offline — download offline data in Options → More).');
+          setSearchLoading(false);
+        });
     }
   }
 
@@ -954,12 +978,23 @@ export default function App() {
     setInspectedWord(null);
     setFullQuery(`root:${rawRoot}`);
     setSearchOpen(true);
+    setSearchError('');
     if (!searchIndex || !rootsIndex) {
       setSearchLoading(true);
       try {
         const [sRes, rRes] = await Promise.all([
-          searchIndex ? null : fetch('./data/search.json').then((r) => r.json()),
-          rootsIndex ? null : fetch('./data/roots-index.json').then((r) => r.json()),
+          searchIndex
+            ? null
+            : fetch('./data/search.json').then((r) => {
+                if (!r.ok) throw new Error('Search unavailable');
+                return r.json();
+              }),
+          rootsIndex
+            ? null
+            : fetch('./data/roots-index.json').then((r) => {
+                if (!r.ok) throw new Error('Roots index unavailable');
+                return r.json();
+              }),
         ]);
         if (sRes) {
           setSearchIndex(
@@ -968,7 +1003,7 @@ export default function App() {
         }
         if (rRes) setRootsIndex(rRes);
       } catch {
-        // ignore
+        setSearchError('Could not load root index (you may be offline — download offline data in Options → More).');
       } finally {
         setSearchLoading(false);
       }
@@ -1031,30 +1066,33 @@ export default function App() {
   }
 
   async function loadTafsirForSource(targetSurah, source) {
+    setTafsirError('');
     if (source === '817') {
       if (tafsir817CacheRef.current.has(targetSurah)) return;
       try {
         const res = await fetch(`./data/tafsir-817/${targetSurah}.json`);
-        if (res.ok) {
-          const data = await res.json();
-          tafsir817CacheRef.current.set(targetSurah, data);
-          if (targetSurah === surahId) setTafsir817Map(data);
-        }
+        if (!res.ok) throw new Error('Tafsir unavailable');
+        const data = await res.json();
+        tafsir817CacheRef.current.set(targetSurah, data);
+        if (targetSurah === surahId) setTafsir817Map(data);
       } catch {
-        // ignore offline miss
+        if (targetSurah === surahId) {
+          setTafsirError('Could not load Tafsīr (you may be offline — download offline data in Options → More).');
+        }
       }
       return;
     }
     if (tafsirCacheRef.current.has(targetSurah)) return;
     try {
       const res = await fetch(`./data/tafsir/${targetSurah}.json`);
-      if (res.ok) {
-        const data = await res.json();
-        tafsirCacheRef.current.set(targetSurah, data);
-        if (targetSurah === surahId) setTafsirMap(data);
-      }
+      if (!res.ok) throw new Error('Tafsir unavailable');
+      const data = await res.json();
+      tafsirCacheRef.current.set(targetSurah, data);
+      if (targetSurah === surahId) setTafsirMap(data);
     } catch {
-      // ignore offline miss
+      if (targetSurah === surahId) {
+        setTafsirError('Could not load Tafsīr (you may be offline — download offline data in Options → More).');
+      }
     }
   }
 
@@ -1133,10 +1171,7 @@ export default function App() {
         navMode={navMode}
         onChangeNavMode={setNavMode}
         surahSort={surahSort}
-        onChangeSurahSort={(next) => {
-          setSurahSort(next);
-          localStorage.setItem('quran_sort', next);
-        }}
+        onChangeSurahSort={setSurahSort}
         searchInputRef={searchInputRef}
         search={search}
         onChangeSearch={setSearch}
@@ -1490,10 +1525,7 @@ export default function App() {
             offlineProgress={offlineProgress}
             onDownloadOffline={handleDownloadOffline}
             printMode={printMode}
-            onChangePrintMode={(next) => {
-              setPrintMode(next);
-              localStorage.setItem('quran_print', next);
-            }}
+            onChangePrintMode={setPrintMode}
             onResetDefaults={handleResetDefaults}
           />
           </div>
@@ -1842,7 +1874,7 @@ export default function App() {
                             tafsirSource === '817' ? tafsir817Map : tafsirMap,
                             verse.n,
                             tafsirSource
-                          )
+                          ) || (tafsirError || null)
                         : null;
                     return (
                       <VerseCard
@@ -1980,6 +2012,7 @@ export default function App() {
             onChangeQuery={setFullQuery}
             directJumpMatch={directJumpMatch}
             searchLoading={searchLoading}
+            searchError={searchError}
             onRandomAyah={handleRandomAyah}
             fullSearchResults={fullSearchData.items}
             fullSearchTotal={fullSearchData.total}

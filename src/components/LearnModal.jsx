@@ -232,7 +232,9 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
   const [sorterPicked, setSorterPicked] = useState(null);
   const [sorterStats, setSorterStats] = useState({ right: 0, total: 0 });
   const [playingWbw, setPlayingWbw] = useState(null);
+  const [audioError, setAudioError] = useState('');
   const audioRef = useRef(null);
+  const audioErrTimerRef = useRef(null);
 
   useEffect(() => {
     if (!open && audioRef.current) {
@@ -245,8 +247,17 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
         audioRef.current.pause();
         audioRef.current = null;
       }
+      if (audioErrTimerRef.current) clearTimeout(audioErrTimerRef.current);
     };
   }, [open]);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+      setPlayingWbw(null);
+    }
+  }, [tab]);
 
   if (!open) return null;
 
@@ -254,16 +265,23 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
 
   const playWordAudio = (wbwCode) => {
     if (!wbwCode) return;
+    setAudioError('');
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
     }
+    const showErr = () => {
+      setPlayingWbw((cur) => (cur === wbwCode ? null : cur));
+      if (audioErrTimerRef.current) clearTimeout(audioErrTimerRef.current);
+      setAudioError('Word audio unavailable offline.');
+      audioErrTimerRef.current = setTimeout(() => setAudioError(''), 3500);
+    };
     const audio = new Audio(`https://audio.qurancdn.com/wbw/${wbwCode}.mp3`);
     audioRef.current = audio;
     setPlayingWbw(wbwCode);
     audio.onended = () => setPlayingWbw((cur) => (cur === wbwCode ? null : cur));
-    audio.onerror = () => setPlayingWbw((cur) => (cur === wbwCode ? null : cur));
-    audio.play().catch(() => setPlayingWbw((cur) => (cur === wbwCode ? null : cur)));
+    audio.onerror = showErr;
+    audio.play().catch(showErr);
   };
 
   const startWordQuiz = (autoPlay = true, nextSize = quizSize) => {
@@ -302,10 +320,21 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
         <div className="search-modal-header">
           <MushafLogo height={24} />
           <span className="modal-brand-sub">How to Read Arabic</span>
-          <button type="button" className="icon-action-btn" title="Close (Esc)" onClick={onClose}>
+          <button
+            type="button"
+            className="icon-action-btn"
+            title="Close (Esc)"
+            aria-label="Close Learn Arabic modal"
+            onClick={onClose}
+          >
             <Icon d={ICONS.close} size={15} />
           </button>
         </div>
+        {audioError && (
+          <div className="backup-msg error" role="alert" style={{ margin: '0.35rem 1rem 0' }}>
+            {audioError}
+          </div>
+        )}
 
         <div className="help-tabs" role="tablist" aria-label="Learning sections">
           <button
