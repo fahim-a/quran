@@ -183,6 +183,8 @@ export default function App() {
   const searchInputRef = useRef(null);
   const fullSearchInputRef = useRef(null);
   const lastFocusedRef = useRef(null);
+  const activeViewRef = useRef(activeView);
+  const savedScrollYRef = useRef(0);
 
   const chapterMap = useMemo(() => new Map(chapters.map((c) => [c.id, c])), [chapters]);
   const currentChapter = useMemo(() => chapterMap.get(surahId) || null, [chapterMap, surahId]);
@@ -239,13 +241,21 @@ export default function App() {
   }, [resetDefaults, setSleepMode]);
 
   const openPageView = useCallback((view) => {
+    if (activeViewRef.current === 'mushaf') {
+      savedScrollYRef.current = window.scrollY;
+    }
+    setInspectedWord(null);
+    setBookmarksOpen(false);
+    setNotesOpen(false);
+    setOpenShareAyah(null);
+    setOptionsOpen(false);
     setActiveView(view);
     const nextHash = `#${view}`;
     if (window.location.hash !== nextHash) {
       window.history.pushState(null, '', nextHash);
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
-  }, []);
+  }, [setOptionsOpen]);
 
   const closePageView = useCallback(() => {
     setActiveView('mushaf');
@@ -253,9 +263,14 @@ export default function App() {
     if (window.location.hash !== nextHash) {
       window.history.pushState(null, '', nextHash);
     }
+    const y = savedScrollYRef.current;
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: y, behavior: 'auto' });
+    });
   }, [surahId]);
 
   useEffect(() => {
+    activeViewRef.current = activeView;
     if (activeView === 'learn') {
       document.title = 'Learn Arabic — mushaf.ca';
     } else if (activeView === 'guide') {
@@ -278,7 +293,7 @@ export default function App() {
   }, [searchOpen]);
 
   useEffect(() => {
-    if (!verses.length) return;
+    if (activeView !== 'mushaf' || !verses.length) return;
     setVisibleMeta({ n: verses[0].n, j: verses[0].j, p: verses[0].p });
     if (typeof IntersectionObserver === 'undefined') return;
     const obs = new IntersectionObserver(
@@ -302,7 +317,7 @@ export default function App() {
     );
     document.querySelectorAll('[data-ayah]').forEach((el) => obs.observe(el));
     return () => obs.disconnect();
-  }, [verses, wordByWord, splitView, singleVerseMode]);
+  }, [verses, wordByWord, splitView, singleVerseMode, activeView]);
 
   useEffect(() => {
     if (!modeMountedRef.current) {
@@ -403,13 +418,13 @@ export default function App() {
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
-      if (e.key === 'ArrowLeft') {
+      if (e.key === 'ArrowLeft' && activeView === 'mushaf') {
         if (singleVerseMode) {
           setSingleVerseNum((n) => (n > 1 ? n - 1 : n));
         } else {
           setSurahId((id) => (id > 1 ? id - 1 : id));
         }
-      } else if (e.key === 'ArrowRight') {
+      } else if (e.key === 'ArrowRight' && activeView === 'mushaf') {
         if (singleVerseMode) {
           setSingleVerseNum((n) => (n < (verses.length || 1) ? n + 1 : n));
         } else {
@@ -424,13 +439,13 @@ export default function App() {
         e.preventDefault();
         setSidebarOpen(true);
         requestAnimationFrame(() => searchInputRef.current?.focus());
-      } else if (e.key.toLowerCase() === 'w') {
+      } else if (e.key.toLowerCase() === 'w' && activeView === 'mushaf') {
         handleSelectViewMode(wordByWord ? 'continuous' : 'wbw');
-      } else if (e.key.toLowerCase() === 'o') {
+      } else if (e.key.toLowerCase() === 'o' && activeView === 'mushaf') {
         setOptionsOpen((o) => !o);
-      } else if (e.key.toLowerCase() === 'f') {
+      } else if (e.key.toLowerCase() === 'f' && activeView === 'mushaf') {
         setFocusMode((f) => !f);
-      } else if (e.key.toLowerCase() === 'z') {
+      } else if (e.key.toLowerCase() === 'z' && activeView === 'mushaf') {
         handleSelectViewMode(singleVerseMode ? 'continuous' : 'single');
       } else if (e.key === '?') {
         if (activeView === 'guide') closePageView();
@@ -558,14 +573,16 @@ export default function App() {
       setVerses(cached);
       setLoading(false);
       setError('');
-      if (targetAyah) {
-        if (pageMode) {
-          const foundPage = cached.find((v) => v.n === targetAyah)?.p;
-          if (foundPage) setActivePage(foundPage);
+      if (activeViewRef.current === 'mushaf') {
+        if (targetAyah) {
+          if (pageMode) {
+            const foundPage = cached.find((v) => v.n === targetAyah)?.p;
+            if (foundPage) setActivePage(foundPage);
+          }
+          scrollToAyah(surahId, targetAyah);
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         }
-        scrollToAyah(surahId, targetAyah);
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
       return;
     }
@@ -585,14 +602,16 @@ export default function App() {
         if (pendingAutoPlayRef.current === surahId) {
           pendingAutoPlayRef.current = null;
           playFullSurah(surahId, 1);
-        } else if (targetAyah) {
-          if (pageMode) {
-            const foundPage = list.find((v) => v.n === targetAyah)?.p;
-            if (foundPage) setActivePage(foundPage);
+        } else if (activeViewRef.current === 'mushaf') {
+          if (targetAyah) {
+            if (pageMode) {
+              const foundPage = list.find((v) => v.n === targetAyah)?.p;
+              if (foundPage) setActivePage(foundPage);
+            }
+            scrollToAyah(surahId, targetAyah);
+          } else {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
           }
-          scrollToAyah(surahId, targetAyah);
-        } else {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
         }
       })
       .catch((err) => {
@@ -913,7 +932,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (autoScrollSpeed === 'off') return;
+    if (autoScrollSpeed === 'off' || activeView !== 'mushaf') return;
     let rafId = 0;
     const step = autoScrollSpeed === 'medium' ? 0.75 : 0.35;
     let acc = 0;
@@ -932,7 +951,7 @@ export default function App() {
     };
     rafId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafId);
-  }, [autoScrollSpeed]);
+  }, [autoScrollSpeed, activeView]);
 
   const handleCycleTafsirSize = useCallback(
     () => setTafsirSize((s) => (s === 'sm' ? 'md' : s === 'md' ? 'lg' : 'sm')),
@@ -1198,6 +1217,19 @@ export default function App() {
     setOpenShareAyah((prev) => (prev === ayahNum ? null : ayahNum));
   }, []);
 
+  const handleFocusActiveAudio = useCallback(() => {
+    if (activeViewRef.current !== 'mushaf') {
+      setActiveView('mushaf');
+      const nextHash = `#${surahId}`;
+      if (window.location.hash !== nextHash) {
+        window.history.pushState(null, '', nextHash);
+      }
+      requestAnimationFrame(() => focusActiveAudio());
+      return;
+    }
+    focusActiveAudio();
+  }, [focusActiveAudio, surahId]);
+
   const effectiveFocusMode = focusMode && !singleVerseMode;
   const noteEntries = useMemo(() => Object.entries(notesMap), [notesMap]);
 
@@ -1205,7 +1237,7 @@ export default function App() {
     <div
       className={`app-shell theme-${theme} ${effectiveFocusMode ? 'focus-mode' : ''} ${
         playingKey ? 'has-mini-player' : ''
-      } ${
+      } ${sidebarOpen ? 'sidebar-open' : ''} ${
         printMode === 'arabic'
           ? 'print-arabic-only'
           : printMode === 'compact'
@@ -2189,7 +2221,7 @@ export default function App() {
         onPrevAyah={() => stepAyahAudio(-1)}
         onNextAyah={() => stepAyahAudio(1)}
         onPreviewReciter={handlePreviewReciter}
-        onFocusActive={focusActiveAudio}
+        onFocusActive={handleFocusActiveAudio}
         onRewind10={rewind10}
         onSeek={seekAudio}
         onCycleSpeed={() =>

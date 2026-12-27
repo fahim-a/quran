@@ -1,3 +1,13 @@
+@media (max-width: 900px) {
+  .mini-player-bar {
+    max-width: calc(100vw - 1.5rem);
+  }
+
+  .mini-player-secondary {
+    flex-wrap: wrap;
+  }
+}
+
 @media (max-width: 640px) {
   .app-shell {
     overflow-x: clip;
@@ -228,9 +238,13 @@
     gap: 0.5rem;
   }
 
+  .app-shell.has-mini-player .container {
+    padding-bottom: 10.5rem;
+  }
+
   .app-shell.has-mini-player .word-lookup-bar,
   .app-shell.has-mini-player .back-to-top {
-    bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+    bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   .bookmarks-menu {
@@ -238,9 +252,14 @@
     left: 0.75rem;
     right: 0.75rem;
     top: auto;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
     min-width: 0;
     max-width: none;
     max-height: 50dvh;
+  }
+
+  .app-shell.has-mini-player .bookmarks-menu {
+    bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   .verse-header {
@@ -282,7 +301,7 @@
   .audio-error-toast {
     max-width: calc(100vw - 1.5rem);
     border-radius: 12px;
-    bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+    bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   .hero-actions {
@@ -312,6 +331,13 @@
   .subpage-header {
     padding: 0.6rem 0;
     gap: 0.45rem;
+  }
+
+  .subpage-header .toggle-btn,
+  .subpage-header .pill-btn {
+    padding: 0.32rem 0.55rem;
+    font-size: 0.76rem;
+    white-space: nowrap;
   }
 
   .subpage-brand .mushaf-logo-svg {

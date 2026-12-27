@@ -646,6 +646,12 @@
   white-space: nowrap;
 }
 
+@media (min-width: 901px) {
+  .app-shell.sidebar-open .mini-player-bar {
+    left: calc(50% + 150px);
+  }
+}
+
 .search-result-item {
   appearance: none;
   width: 100%;
