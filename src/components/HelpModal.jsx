@@ -231,7 +231,7 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
                 <h3>Audio Recitation &amp; Hifz</h3>
                 <ul>
                   <li>
-                    <strong>5 Reciters with Word Sync:</strong> Choose <strong>Alafasy</strong>, <strong>Al-Husary</strong>, <strong>Al-Minshawi</strong>, <strong>Abdul Basit</strong>, or <strong>As-Sudais</strong> in <strong>Options ▾</strong>.
+                    <strong>12 Reciters with Word Sync:</strong> Choose from <strong>Alafasy</strong>, <strong>Al-Husary</strong> (Standard &amp; <em>Muʿallim</em>), <strong>Al-Minshawi</strong> (Murattal &amp; Mujawwad), <strong>Abdul Basit</strong> (Murattal &amp; Mujawwad), <strong>As-Sudais</strong>, <strong>Ash-Shuraym</strong>, <strong>Abu Bakr al-Shatri</strong>, <strong>Hani ar-Rifai</strong>, or <strong>Al-Tablawi</strong> in <strong>Options ▾</strong>.
                   </li>
                   <li>
                     <strong>Floating Mini-Player:</strong> Pause/Resume (<code>Space</code>), jump back to the currently recited word with <strong>Focus</strong>, rewind <strong>-10s</strong>, scrub the timeline, cycle speed (<code>0.75x / 1x / 1.25x / 1.5x</code>), cycle ayah <strong>Repeat</strong> (<code>1× / 3× / 5× / ∞</code>), or set a <strong>Sleep</strong> timer (<code>15m / 30m / End of Surah</code>).
@@ -261,7 +261,7 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
 
           {tab === 'reciters' && (
             <div className="help-block">
-              <h3>Featured Qur&apos;an Reciters (Qurrāʾ)</h3>
+              <h3>Featured Qur&apos;an Reciters (Qurrāʾ · 12)</h3>
               <ul className="tajweed-guide-list">
                 {Object.entries(RECITERS).map(([id, r]) => (
                   <li key={id} className="tajweed-guide-item">

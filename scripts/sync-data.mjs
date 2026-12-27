@@ -10,9 +10,16 @@ const META_PATH = path.join(DATA_DIR, 'meta.json');
 const RECITER_CONFIG = [
   { key: 'alafasy', id: 7, folder: 'audio' },
   { key: 'husary', id: 6, folder: 'audio-husary' },
+  { key: 'husary-muallim', id: 12, folder: 'audio-husary-muallim' },
   { key: 'minshawi', id: 9, folder: 'audio-minshawi' },
+  { key: 'minshawi-mujawwad', id: 8, folder: 'audio-minshawi-mujawwad' },
   { key: 'abdulbasit', id: 2, folder: 'audio-abdulbasit' },
+  { key: 'abdulbasit-mujawwad', id: 1, folder: 'audio-abdulbasit-mujawwad' },
   { key: 'sudais', id: 3, folder: 'audio-sudais' },
+  { key: 'shuraym', id: 10, folder: 'audio-shuraym' },
+  { key: 'shatri', id: 4, folder: 'audio-shatri' },
+  { key: 'rifai', id: 5, folder: 'audio-rifai' },
+  { key: 'tablawi', id: 11, folder: 'audio-tablawi' },
 ];
 
 const TAFSIR_CONFIG = [

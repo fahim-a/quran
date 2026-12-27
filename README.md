@@ -1,6 +1,6 @@
 # Al-Qur'an Al-Kareem — Mushaf & Word-by-Word Study
 
-A fast, static, offline-capable React + Vite web app for reading, listening to, and studying the Qur'an—featuring continuous Mushaf text, connected transliteration, word-by-word breakdown, Tajweed color-coding, word-synced audio across 5 reciters, dual Tafsīrs, and Hifz memorization tools.
+A fast, static, offline-capable React + Vite web app for reading, listening to, and studying the Qur'an—featuring continuous Mushaf text, connected transliteration, word-by-word breakdown, Tajweed color-coding, word-synced audio across 12 reciters, dual Tafsīrs, and Hifz memorization tools.
 
 **Live:** [mushaf.ca](https://mushaf.ca)
 
@@ -42,7 +42,7 @@ A fast, static, offline-capable React + Vite web app for reading, listening to, 
 - **Tajweed Color Guide (`?`) & Learn Arabic:** Built-in Live Guide with Tajweed examples plus an interactive **Learn Arabic** modal (28-letter spotlight, expandable 4-Form Cheat Sheet with the 6 non-connectors filter, Build-a-Word Sandbox, Tashkeel guide, 12 real Qur'anic words with reciter audio & **Audio Quiz**, Interactive Tajweed Color Spotter, and full 14/14 Sun vs. Moon letters reference).
 
 ### Audio Recitation & Hifz (Memorization)
-- **5 Reciters with Word-Synced Highlighting:** Switch between **Mishary Alafasy**, **Mahmoud Khalil Al-Husary**, **Muhammad Siddiq Al-Minshawi**, **Abdul Basit**, and **Abdur-Rahman As-Sudais** (`public/data/audio*/`). Highlights each word in real time as it is recited.
+- **12 Reciters with Word-Synced Highlighting:** Switch between **Mishary Alafasy**, **Al-Husary** (*Murattal* & *Muʿallim*), **Al-Minshawi** (*Murattal* & *Mujawwad*), **Abdul Basit** (*Murattal* & *Mujawwad*), **As-Sudais**, **Saʿūd ash-Shuraym**, **Abu Bakr al-Shatri**, **Hani ar-Rifai**, and **Mohamed al-Tablawi** (`public/data/audio*/`). Highlights each word in real time as it is recited.
 - **Floating Mini-Player:** Always-accessible bottom bar while playing with **Pause / Resume**, **Focus** (scrolls the currently recited word back into view), **-10s** rewind, **seek scrubber**, **elapsed/total time**, **speed (`0.75x`, `1x`, `1.25x`, `1.5x`)**, **Repeat (`1×`, `3×`, `5×`, `∞`)**, and **Stop**.
 - **Play From Here & Auto-Next:** Start continuous recitation from any ayah (`⟫` button on any verse) and optionally auto-advance to the next surah when **Play Full Surah** finishes.
 - **Sleep Timer:** Automatically stop playback after `15 min`, `30 min`, or `End of Surah`.
