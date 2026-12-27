@@ -85,7 +85,7 @@ export function OptionsPanel({
           <button
             type="button"
             className={`toggle-btn ${showTashkeel ? 'active' : ''}`}
-            title="Toggle Arabic vowel marks and diacritics (tashkeel)"
+            title="Show or hide Tashkeel — the tiny vowel marks above and below Arabic letters"
             onClick={onToggleTashkeel}
           >
             <Icon d={ICONS.tashkeel} />
@@ -94,7 +94,7 @@ export function OptionsPanel({
           <button
             type="button"
             className={`toggle-btn ${showTajweed ? 'active' : ''}`}
-            title="Color-code Tajweed rules on Uthmani script"
+            title="Color-code Tajweed — pronunciation rules showing where to stretch, hum, or pause"
             onClick={onToggleTajweed}
           >
             <Icon d={ICONS.tajweed} />
@@ -112,7 +112,7 @@ export function OptionsPanel({
           <button
             type="button"
             className={`toggle-btn ${connectedTranslit ? 'active' : ''}`}
-            title="Adjust transliteration for connected recitation (Idgham/Iqlab + Waqf)"
+            title="Show how words blend together when recited aloud (instead of reading each word in isolation)"
             onClick={onToggleConnectedTranslit}
           >
             <Icon d={ICONS.connected} />
@@ -271,13 +271,13 @@ export function OptionsPanel({
             />
           </div>
 
-          <div className="select-wrap" title="Choose Tafsīr commentary source">
+          <div className="select-wrap" title="Choose Tafsīr — verse-by-verse scholar explanation and context">
             <span className="toolbar-label">Tafsīr</span>
             <RichSelect
               value={tafsirSource}
               onChange={onChangeTafsirSource}
               ariaLabel="Tafsīr source"
-              title="Choose Tafsīr commentary source"
+              title="Choose Tafsīr — verse-by-verse scholar explanation and context"
               options={TAFSIRS}
             />
           </div>

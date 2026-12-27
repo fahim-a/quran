@@ -195,6 +195,39 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
           {tab === 'features' && (
             <>
               <div className="help-block">
+                <h3>Quick Plain-English Glossary (New to Arabic Terms?)</h3>
+                <ul>
+                  <li>
+                    <strong>Mushaf:</strong> A physical or page-laid copy of the Qur&apos;an (literally &ldquo;a bound collection of pages&rdquo;).
+                  </li>
+                  <li>
+                    <strong>Surah &amp; Ayah:</strong> A <strong>Surah</strong> is a chapter (114 total); an <strong>Ayah</strong> is a single verse (6,236 total).
+                  </li>
+                  <li>
+                    <strong>Juz, Hizb &amp; Rubʿ:</strong> Reading checkpoints for finishing the Qur&apos;an in 30 days — 30 <strong>Juz</strong> parts, each split into 2 <strong>Hizb</strong> halves and 4 <strong>Rubʿ</strong> quarters (<code>1/4–4/4</code>).
+                  </li>
+                  <li>
+                    <strong>Tashkeel:</strong> The tiny vowel marks above and below Arabic letters (like <code>َ ِ ُ ْ</code>) that tell you which vowel sound to read.
+                  </li>
+                  <li>
+                    <strong>Tajweed:</strong> Color-coded pronunciation rules for reciting smoothly and clearly (where to stretch a sound, pause, or hum).
+                  </li>
+                  <li>
+                    <strong>Tafsīr:</strong> Verse-by-verse explanation and historical context written by scholars (&ldquo;what does this verse mean and why was it revealed?&rdquo;).
+                  </li>
+                  <li>
+                    <strong>Sajdah (۩):</strong> The 15 special verses where readers traditionally bow in prostration.
+                  </li>
+                  <li>
+                    <strong>Hifz:</strong> Memorizing the Qur&apos;an (why the audio player has Repeat &amp; Speed controls).
+                  </li>
+                  <li>
+                    <strong>Muʿallim · Murattal · Mujawwad:</strong> Recitation paces — <strong>Muʿallim</strong> (slow teacher pace for learning), <strong>Murattal</strong> (steady everyday reading), and <strong>Mujawwad</strong> (slow, melodic classical style).
+                  </li>
+                </ul>
+              </div>
+
+              <div className="help-block">
                 <h3>Reading &amp; Typography</h3>
                 <ul>
                   <li>
