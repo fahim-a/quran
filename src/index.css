@@ -2452,6 +2452,59 @@ body {
   border-radius: 3px;
 }
 
+@media (max-width: 640px) {
+  .page-masthead {
+    gap: 0.45rem;
+    padding-bottom: 0.6rem;
+    margin-bottom: 0.65rem;
+  }
+
+  .masthead-brand {
+    gap: 0.35rem;
+  }
+
+  .mushaf-logo-svg {
+    height: 28px;
+    width: auto;
+  }
+
+  .masthead-arabic {
+    font-size: 1.05rem;
+    padding-left: 0.45rem;
+  }
+
+  .masthead-meta {
+    margin-left: auto;
+  }
+
+  .masthead-meta .pill-btn {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+
+  .mobile-topbar {
+    padding: 0.55rem 0.7rem;
+    gap: 0.45rem;
+  }
+
+  .topbar-left,
+  .nav-arrows {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.35rem;
+  }
+
+  .mobile-topbar .toggle-btn {
+    padding: 0.38rem 0.6rem;
+    font-size: 0.78rem;
+  }
+
+  .theme-select-pill {
+    padding: 0.25rem 0.5rem;
+  }
+}
+
 @media print {
   @page {
     margin: 14mm 12mm;

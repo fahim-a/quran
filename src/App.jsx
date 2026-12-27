@@ -1534,14 +1534,6 @@ export default function App() {
                 <Icon d={ICONS.search} size={14} />
                 <span>Search</span>
               </button>
-              <button
-                type="button"
-                className={`toggle-btn ${helpOpen ? 'active' : ''}`}
-                title="Tajweed guide & keyboard shortcuts (?)"
-                onClick={() => setHelpOpen((h) => !h)}
-              >
-                <Icon d={ICONS.help} size={14} />
-              </button>
               {bookmarks.length > 0 && (
                 <div className="bookmarks-dropdown-wrap" data-popover="bookmarks">
                   <button
@@ -1589,6 +1581,15 @@ export default function App() {
             </div>
 
             <div className="nav-arrows">
+              <button
+                type="button"
+                className={`toggle-btn ${helpOpen ? 'active' : ''}`}
+                title="Tajweed guide & keyboard shortcuts (?)"
+                aria-label="Guide & shortcuts"
+                onClick={() => setHelpOpen((h) => !h)}
+              >
+                <Icon d={ICONS.help} size={14} />
+              </button>
               <label className="theme-select-pill" title="Choose color theme (Dark, Sepia, or Light)">
                 <Icon d={ICONS.palette} size={14} />
                 <select
