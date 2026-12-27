@@ -1444,8 +1444,23 @@ body {
 
 .masthead-brand {
   display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.mushaf-logo-svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.masthead-wordmark {
+  display: inline-flex;
   align-items: baseline;
-  gap: 0.6rem;
+  gap: 0.55rem;
+}
+
+.masthead-tld {
+  color: var(--accent);
 }
 
 .masthead-arabic {
@@ -1764,8 +1779,23 @@ body {
 
 .masthead-brand {
   display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.mushaf-logo-svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.masthead-wordmark {
+  display: inline-flex;
   align-items: baseline;
-  gap: 0.6rem;
+  gap: 0.55rem;
+}
+
+.masthead-tld {
+  color: var(--accent);
 }
 
 .masthead-arabic {

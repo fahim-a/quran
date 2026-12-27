@@ -17,6 +17,7 @@ import { Sidebar } from './components/Sidebar';
 import { SearchModal } from './components/SearchModal';
 import { HelpModal } from './components/HelpModal';
 import { MiniPlayer } from './components/MiniPlayer';
+import { MushafLogo } from './components/MushafLogo';
 
 function getInitialRoute() {
   const hash = window.location.hash.replace(/^#/, '');
@@ -1286,10 +1287,15 @@ export default function App() {
           {!focusMode && (
             <div className="page-masthead">
               <div className="masthead-brand">
-                <span className="masthead-arabic" lang="ar" dir="rtl">
-                  الْقُرْآنُ الْكَرِيمُ
-                </span>
-                <span className="masthead-title">mushaf.ca</span>
+                <MushafLogo size={32} />
+                <div className="masthead-wordmark">
+                  <span className="masthead-arabic" lang="ar" dir="rtl">
+                    الْقُرْآنُ الْكَرِيمُ
+                  </span>
+                  <span className="masthead-title">
+                    mushaf<span className="masthead-tld">.ca</span>
+                  </span>
+                </div>
               </div>
               <div className="masthead-meta">
                 {pageMode ? (
