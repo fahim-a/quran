@@ -103,10 +103,89 @@ const SANDBOX_MARKS = [
   ['Tanwīn', '\u064B'],
 ];
 
+const SPOTTER_VERSES = [
+  {
+    ref: '112:1 · Al-Ikhlāṣ',
+    reading: 'qul huwallāhu aḥad(ə)',
+    tokens: [
+      { text: 'قُلْ هُوَ ' },
+      {
+        text: 'ٱ',
+        cls: 'tj-ham_wasl',
+        rule: 'Silent Connecting Alif (Hamzat al-Waṣl)',
+        tip: 'Greyed out because you are reading straight from "huwa" — skip the ٱ and join directly into "llāhu".',
+      },
+      { text: 'للَّهُ أَحَ' },
+      {
+        text: 'دٌ',
+        cls: 'tj-qalaqah',
+        rule: 'Qalqalah (Echo Bounce)',
+        tip: 'When stopping at the end of the verse on ق ط ب ج د, give "d" a light, crisp echo bounce: aḥad(ə).',
+      },
+    ],
+  },
+  {
+    ref: '114:1 · An-Nās',
+    reading: 'qul aʿūdhu birabbin-nās',
+    tokens: [
+      { text: 'قُلْ أَعُوذُ بِرَبِّ ' },
+      {
+        text: 'ٱ',
+        cls: 'tj-ham_wasl',
+        rule: 'Silent Connecting Alif (Hamzat al-Waṣl)',
+        tip: 'Skipped mid-phrase — link "birabbi" straight into the next sounded letter.',
+      },
+      {
+        text: 'ل',
+        cls: 'tj-laam_shamsiyah',
+        rule: 'Silent Lām Shamsiyyah (Sun Letter)',
+        tip: 'Before Sun letter ن, the ل in "al-" is silent and doubles the ن instead.',
+      },
+      {
+        text: 'نَّ',
+        cls: 'tj-ghunnah',
+        rule: 'Ghunnah (Nose Hum · 2 counts)',
+        tip: 'نّ or مّ with a Shaddah is held gently in the nose for 2 beats: birabbin-nās.',
+      },
+      { text: 'اسِ' },
+    ],
+  },
+  {
+    ref: '1:7 · Al-Fātiḥah',
+    reading: 'walāḍ-ḍāāāllīn',
+    tokens: [
+      { text: 'وَلَا ' },
+      {
+        text: 'ٱ',
+        cls: 'tj-ham_wasl',
+        rule: 'Silent Connecting Alif (Hamzat al-Waṣl)',
+        tip: 'Skipped when joining smoothly from "walā".',
+      },
+      {
+        text: 'ل',
+        cls: 'tj-laam_shamsiyah',
+        rule: 'Silent Lām Shamsiyyah (Sun Letter)',
+        tip: 'ض is a Sun letter, so the ل is silent and merges into ض.',
+      },
+      {
+        text: 'ضَّآ',
+        cls: 'tj-madda_necessary',
+        rule: 'Madd Lāzim (Long Stretch · 6 counts)',
+        tip: 'The wavy ~ mark followed by a Shaddah (لِّ) stretches the vowel for a full 6 counts.',
+      },
+      { text: 'لِّينَ' },
+    ],
+  },
+];
+
 export function LearnModal({ open, onClose, activeFontFamily }) {
   const [tab, setTab] = useState('letters');
   const [selectedIdx, setSelectedIdx] = useState(1);
   const [sandboxText, setSandboxText] = useState('فَهِيم');
+  const [showFormsSheet, setShowFormsSheet] = useState(false);
+  const [formsFilter, setFormsFilter] = useState('all');
+  const [spotVerseIdx, setSpotVerseIdx] = useState(0);
+  const [spotTokenIdx, setSpotTokenIdx] = useState(3);
   const [playingWbw, setPlayingWbw] = useState(null);
   const audioRef = useRef(null);
 
@@ -330,6 +409,89 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                   </div>
                 </div>
               </div>
+
+              <div className="learn-cheat-wrap">
+                <div className="learn-cheat-header">
+                  <div>
+                    <strong>Connecting Letters Cheat Sheet (4 Forms)</strong>
+                    <span className="learn-cheat-sub">
+                      6 letters never connect after themselves: ا د ذ ر ز و
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`pill-btn ${showFormsSheet ? 'active' : ''}`}
+                    onClick={() => setShowFormsSheet((v) => !v)}
+                  >
+                    {showFormsSheet ? 'Hide 28-Letter Table' : 'Show 28-Letter Table'}
+                  </button>
+                </div>
+
+                {showFormsSheet && (
+                  <>
+                    <div className="quick-jump-chips" style={{ marginBottom: '0.5rem' }}>
+                      <button
+                        type="button"
+                        className={`pill-btn ${formsFilter === 'all' ? 'active' : ''}`}
+                        onClick={() => setFormsFilter('all')}
+                      >
+                        All 28 Letters
+                      </button>
+                      <button
+                        type="button"
+                        className={`pill-btn ${formsFilter === 'nonjoin' ? 'active' : ''}`}
+                        onClick={() => setFormsFilter('nonjoin')}
+                      >
+                        6 Non-Connectors Only (Breaks After)
+                      </button>
+                    </div>
+                    <div className="learn-forms-table-wrap">
+                      <table className="learn-forms-table">
+                        <thead>
+                          <tr>
+                            <th>Letter</th>
+                            <th>Alone</th>
+                            <th>Start</th>
+                            <th>Middle</th>
+                            <th>End</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {ARABIC_LETTERS.map((item, idx) => ({ item, idx }))
+                            .filter(({ item }) => formsFilter === 'all' || item.noJoin)
+                            .map(({ item, idx }) => (
+                              <tr
+                                key={item.ch}
+                                className={`${idx === selectedIdx ? 'active' : ''} ${
+                                  item.noJoin ? 'nonjoin' : ''
+                                }`}
+                                onClick={() => setSelectedIdx(idx)}
+                                title={`Select ${item.name} in spotlight`}
+                              >
+                                <td>
+                                  <strong>{item.name}</strong>
+                                  {item.noJoin && (
+                                    <span className="learn-nojoin-badge">Breaks after</span>
+                                  )}
+                                </td>
+                                {item.forms.map((form, fIdx) => (
+                                  <td
+                                    key={fIdx}
+                                    className="learn-table-ar"
+                                    dir="rtl"
+                                    style={{ fontFamily: activeFontFamily }}
+                                  >
+                                    {form}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           )}
 
@@ -405,8 +567,70 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
             </div>
           )}
 
-          {tab === 'tajweed' && (
+          {tab === 'tajweed' && (() => {
+            const spotVerse = SPOTTER_VERSES[spotVerseIdx] || SPOTTER_VERSES[0];
+            const activeRuleToken =
+              spotVerse.tokens[spotTokenIdx] && spotVerse.tokens[spotTokenIdx].rule
+                ? spotVerse.tokens[spotTokenIdx]
+                : spotVerse.tokens.find((t) => t.rule);
+
+            return (
             <div className="help-block">
+              <div className="tajweed-spotter">
+                <div className="tajweed-spotter-top">
+                  <strong>Interactive Tajweed Color Spotter</strong>
+                  <div className="quick-jump-chips">
+                    {SPOTTER_VERSES.map((sv, idx) => (
+                      <button
+                        key={sv.ref}
+                        type="button"
+                        className={`pill-btn ${idx === spotVerseIdx ? 'active' : ''}`}
+                        onClick={() => {
+                          setSpotVerseIdx(idx);
+                          const firstRuleIdx = sv.tokens.findIndex((t) => t.rule);
+                          setSpotTokenIdx(firstRuleIdx >= 0 ? firstRuleIdx : 0);
+                        }}
+                      >
+                        {sv.ref}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <p className="learn-intro" style={{ marginBottom: '0.45rem' }}>
+                  Tap any colored letter below to see why it is highlighted:
+                </p>
+                <div
+                  className="tajweed-spotter-verse"
+                  dir="rtl"
+                  lang="ar"
+                  style={{ fontFamily: activeFontFamily }}
+                >
+                  {spotVerse.tokens.map((tok, i) =>
+                    tok.rule ? (
+                      <button
+                        key={i}
+                        type="button"
+                        className={`tajweed-spot-token ${tok.cls || ''} ${
+                          i === spotTokenIdx ? 'active' : ''
+                        }`}
+                        onClick={() => setSpotTokenIdx(i)}
+                      >
+                        {tok.text}
+                      </button>
+                    ) : (
+                      <span key={i}>{tok.text}</span>
+                    )
+                  )}
+                </div>
+                <div className="tajweed-spotter-reading">{spotVerse.reading}</div>
+                {activeRuleToken && (
+                  <div className="tajweed-spotter-tip">
+                    <strong className={activeRuleToken.cls}>{activeRuleToken.rule}</strong>
+                    <p>{activeRuleToken.tip}</p>
+                  </div>
+                )}
+              </div>
+
               <p className="learn-intro">
                 Key <strong>Tajweed</strong> and reading rules to keep in mind as you start reading
                 real verses:
@@ -506,7 +730,8 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                 </li>
               </ul>
             </div>
-          )}
+            );
+          })()}
         </div>
       </div>
     </div>
