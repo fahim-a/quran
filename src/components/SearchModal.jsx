@@ -1,5 +1,5 @@
 import React from 'react';
-import { ICONS, QUICK_JUMPS, QURAN_DUAS, SUNNAH_SURAHS, TOPICS } from '../constants';
+import { ICONS, QUICK_JUMPS, QURAN_DUAS, SAJDAH_LIST, SUNNAH_SURAHS, TOPICS } from '../constants';
 import { Icon } from './Icon';
 
 function HighlightText({ text, query }) {
@@ -154,6 +154,23 @@ export function SearchModal({
                     }}
                   >
                     {ss.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="search-section-label">Sajdah (Prostration) Verses · 15</div>
+              <div className="quick-jump-chips">
+                {SAJDAH_LIST.map((sj) => (
+                  <button
+                    key={sj.ref}
+                    type="button"
+                    className="pill-btn"
+                    onClick={() => {
+                      onClose();
+                      onSelectSurah(sj.s, sj.n);
+                    }}
+                  >
+                    ۩ {sj.ref}
                   </button>
                 ))}
               </div>

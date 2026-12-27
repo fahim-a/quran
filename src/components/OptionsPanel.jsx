@@ -43,8 +43,8 @@ export function OptionsPanel({
   onChangeReciter,
   playbackRate,
   onChangePlaybackRate,
-  loopAyah,
-  onToggleLoopAyah,
+  repeatMode,
+  onCycleRepeat,
   autoAdvance,
   onToggleAutoAdvance,
   sleepMode,
@@ -321,6 +321,7 @@ export function OptionsPanel({
                 <option value={0.75}>0.75x</option>
                 <option value={1}>1x</option>
                 <option value={1.25}>1.25x</option>
+                <option value={1.5}>1.5x</option>
               </select>
             </label>
           </div>
@@ -329,12 +330,12 @@ export function OptionsPanel({
             <span className="options-sublabel">Playback</span>
             <button
               type="button"
-              className={`toggle-btn ${loopAyah ? 'active' : ''}`}
-              title="Loop the current ayah repeatedly for memorization (Hifz)"
-              onClick={onToggleLoopAyah}
+              className={`toggle-btn ${repeatMode !== 1 ? 'active' : ''}`}
+              title="Cycle ayah repeat count for memorization (1x / 3x / 5x / ∞)"
+              onClick={onCycleRepeat}
             >
               <Icon d={ICONS.repeat} size={14} />
-              <span>Loop Ayah</span>
+              <span>Repeat: {repeatMode === 0 ? '∞' : `${repeatMode}×`}</span>
             </button>
             <button
               type="button"

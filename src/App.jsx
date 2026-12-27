@@ -8,6 +8,7 @@ import {
   RECITERS,
   SAJDAH_AYAHS,
   SCRIPTS,
+  TRANSLIT_JUMPS,
 } from './constants';
 import { normalizeArabic, pad3, resolveTafsirText, stripTashkeel, toArabicDigits } from './utils/arabic';
 import { downloadAyahCard } from './utils/shareCard';
@@ -22,6 +23,16 @@ import { MiniPlayer } from './components/MiniPlayer';
 import { MushafLogo } from './components/MushafLogo';
 
 function getInitialRoute() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const qs = Number(params.get('s'));
+    const qa = Number(params.get('a'));
+    if (qs >= 1 && qs <= 114) {
+      return { s: qs, n: qa >= 1 ? qa : null };
+    }
+  } catch {
+    // ignore
+  }
   const hash = window.location.hash.replace(/^#/, '');
   const m = hash.match(/^(\d{1,3})(?::(\d{1,3}))?/);
   if (m) {
@@ -108,7 +119,11 @@ export default function App() {
   const [playbackRate, setPlaybackRate] = useState(
     () => Number(localStorage.getItem('quran_speed')) || 1
   );
-  const [loopAyah, setLoopAyah] = useState(() => localStorage.getItem('quran_loop') === '1');
+  const [repeatMode, setRepeatMode] = useState(() => {
+    const raw = localStorage.getItem('quran_repeat');
+    if (raw !== null && ['0', '1', '3', '5'].includes(raw)) return Number(raw);
+    return localStorage.getItem('quran_loop') === '1' ? 0 : 1;
+  });
   const [translationSource, setTranslationSource] = useState(
     () => localStorage.getItem('quran_tr') || 'saheeh'
   );
@@ -173,7 +188,8 @@ export default function App() {
   const infoCacheRef = useRef(new Map());
   const tafsirCacheRef = useRef(new Map());
   const tafsir817CacheRef = useRef(new Map());
-  const loopAyahRef = useRef(loopAyah);
+  const repeatModeRef = useRef(repeatMode);
+  const repeatDoneRef = useRef(0);
   const playbackRateRef = useRef(playbackRate);
   const autoAdvanceRef = useRef(autoAdvance);
   const sleepModeRef = useRef(sleepMode);
@@ -248,9 +264,13 @@ export default function App() {
   }, [playbackRate]);
 
   useEffect(() => {
-    localStorage.setItem('quran_loop', loopAyah ? '1' : '0');
-    loopAyahRef.current = loopAyah;
-  }, [loopAyah]);
+    localStorage.setItem('quran_repeat', String(repeatMode));
+    repeatModeRef.current = repeatMode;
+  }, [repeatMode]);
+
+  const cycleRepeatMode = useCallback(() => {
+    setRepeatMode((m) => (m === 1 ? 3 : m === 3 ? 5 : m === 5 ? 0 : 1));
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('quran_tr', translationSource);
@@ -633,6 +653,10 @@ export default function App() {
 
   function handleSelectSurah(id, ayahNum = null, targetPage = null) {
     if (targetPage) setActivePage(targetPage);
+    const nextHash = ayahNum && ayahNum > 1 ? `#${id}:${ayahNum}` : `#${id}`;
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', nextHash);
+    }
     if (id === surahId && ayahNum) {
       scrollToAyah(id, ayahNum);
     } else {
@@ -943,7 +967,7 @@ export default function App() {
     setTafsirSource('169');
     setReciter('alafasy');
     setPlaybackRate(1);
-    setLoopAyah(false);
+    setRepeatMode(1);
     setAutoAdvance(false);
     setPrintMode('standard');
     setSleepMode('off');
@@ -1040,6 +1064,7 @@ export default function App() {
       return;
     }
     stopAudio();
+    repeatDoneRef.current = 0;
     if (overrideReciter && overrideReciter !== reciter) setPreviewReciter(overrideReciter);
     setPlayingKey(key);
 
@@ -1075,7 +1100,9 @@ export default function App() {
           if (audio.paused || audio.ended) return;
           const ms = audio.currentTime * 1000;
           if (ms >= toMs) {
-            if (loopAyahRef.current) {
+            const targetRepeats = repeatModeRef.current;
+            if (targetRepeats === 0 || repeatDoneRef.current + 1 < targetRepeats) {
+              repeatDoneRef.current += 1;
               lastPos = -1;
               audio.currentTime = startSec;
             } else {
@@ -1102,7 +1129,9 @@ export default function App() {
       };
 
       audio.onended = () => {
-        if (loopAyahRef.current) {
+        const targetRepeats = repeatModeRef.current;
+        if (targetRepeats === 0 || repeatDoneRef.current + 1 < targetRepeats) {
+          repeatDoneRef.current += 1;
           audio.currentTime = startSec;
           audio.play().catch(() => stopAudio());
         } else {
@@ -1133,6 +1162,7 @@ export default function App() {
       return;
     }
     stopAudio();
+    repeatDoneRef.current = 0;
     if (overrideReciter && overrideReciter !== reciter) setPreviewReciter(overrideReciter);
     setPlayingKey(key);
 
@@ -1252,6 +1282,16 @@ export default function App() {
       const s = Number(mSurah[1]);
       const ch = chapterMap.get(s);
       if (ch) return { s, n: 1, ch };
+    }
+    const qLower = q.toLowerCase();
+    if (qLower.length >= 3) {
+      const tj = TRANSLIT_JUMPS.find((item) =>
+        item.keys.some((k) => k === qLower || (qLower.length >= 4 && k.includes(qLower)))
+      );
+      if (tj) {
+        const ch = chapterMap.get(tj.s);
+        if (ch) return { s: tj.s, n: tj.n, ch };
+      }
     }
     return null;
   }, [fullQuery, chapterMap]);
@@ -1677,8 +1717,8 @@ export default function App() {
             onChangeReciter={setReciter}
             playbackRate={playbackRate}
             onChangePlaybackRate={setPlaybackRate}
-            loopAyah={loopAyah}
-            onToggleLoopAyah={() => setLoopAyah((l) => !l)}
+            repeatMode={repeatMode}
+            onCycleRepeat={cycleRepeatMode}
             autoAdvance={autoAdvance}
             onToggleAutoAdvance={() => setAutoAdvance((a) => !a)}
             sleepMode={sleepMode}
@@ -1979,7 +2019,20 @@ export default function App() {
                         onDownloadCard={handleDownloadAyahCard}
                         onToggleBookmark={handleToggleBookmark}
                         onInspectInlineWord={handleInspectInlineWord}
-                        onSelectWordTile={setActiveWordKey}
+                        onSelectWordTile={(key) => {
+                          setActiveWordKey(key);
+                          if (key) {
+                            const [sNum, aNum, wIdx] = key.split('-').map(Number);
+                            if (sNum && aNum && !Number.isNaN(wIdx)) {
+                              playAudio(
+                                `word:${key}`,
+                                `https://audio.qurancdn.com/wbw/${pad3(sNum)}_${pad3(aNum)}_${pad3(
+                                  wIdx + 1
+                                )}.mp3`
+                              );
+                            }
+                          }
+                        }}
                       />
                     );
                   })}
@@ -2155,7 +2208,7 @@ export default function App() {
         audioProgress={audioProgress}
         sleepMode={sleepMode}
         playbackRate={playbackRate}
-        loopAyah={loopAyah}
+        repeatMode={repeatMode}
         onTogglePause={togglePauseAudio}
         onPrevAyah={() => stepAyahAudio(-1)}
         onNextAyah={() => stepAyahAudio(1)}
@@ -2171,11 +2224,23 @@ export default function App() {
           setAudioProgress((p) => ({ ...p, current: val }));
         }}
         onCycleSpeed={() =>
-          setPlaybackRate((r) => (r === 1 ? 1.25 : r === 1.25 ? 0.75 : 1))
+          setPlaybackRate((r) => (r === 0.75 ? 1 : r === 1 ? 1.25 : r === 1.25 ? 1.5 : 0.75))
         }
-        onToggleLoop={() => setLoopAyah((l) => !l)}
+        onCycleRepeat={cycleRepeatMode}
         onStop={stopAudio}
       />
+
+      {focusMode && (
+        <button
+          type="button"
+          className="exit-focus-pill"
+          title="Exit Focus Mode (f)"
+          onClick={() => setFocusMode(false)}
+        >
+          <Icon d={ICONS.eye} size={13} />
+          <span>Exit Focus</span>
+        </button>
+      )}
 
       {showBackToTop && (
         <button

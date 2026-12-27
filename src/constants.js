@@ -187,3 +187,28 @@ export const MUQATTAAT = {
   '50:1': 'Qāf (6)',
   '68:1': 'Nūn (6)',
 };
+
+export const TRANSLIT_JUMPS = [
+  { keys: ['kursi', 'ayatul kursi', 'ayat al kursi', 'throne'], s: 2, n: 255 },
+  { keys: ['fatiha', 'fatihah', 'opener'], s: 1, n: 1 },
+  { keys: ['baqarah', 'baqara', 'cow'], s: 2, n: 1 },
+  { keys: ['imran', 'ali imran'], s: 3, n: 1 },
+  { keys: ['kahf', 'cave'], s: 18, n: 1 },
+  { keys: ['yasin', 'yaseen'], s: 36, n: 1 },
+  { keys: ['rahman', 'ar-rahman'], s: 55, n: 1 },
+  { keys: ['waqiah', 'waqia'], s: 56, n: 1 },
+  { keys: ['mulk', 'sovereignty'], s: 67, n: 1 },
+  { keys: ['naba'], s: 78, n: 1 },
+  { keys: ['duha', 'dhuha'], s: 93, n: 1 },
+  { keys: ['qadr', 'power', 'decree'], s: 97, n: 1 },
+  { keys: ['asr', 'time'], s: 103, n: 1 },
+  { keys: ['kawthar', 'kauthar'], s: 108, n: 1 },
+  { keys: ['ikhlas', 'sincerity'], s: 112, n: 1 },
+  { keys: ['falaq', 'daybreak'], s: 113, n: 1 },
+  { keys: ['nas', 'mankind'], s: 114, n: 1 },
+];
+
+export const SAJDAH_LIST = Array.from(SAJDAH_AYAHS).map((ref) => {
+  const [s, n] = ref.split(':').map(Number);
+  return { ref, s, n };
+});

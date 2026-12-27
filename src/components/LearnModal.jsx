@@ -186,6 +186,10 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
   const [formsFilter, setFormsFilter] = useState('all');
   const [spotVerseIdx, setSpotVerseIdx] = useState(0);
   const [spotTokenIdx, setSpotTokenIdx] = useState(3);
+  const [wordQuizMode, setWordQuizMode] = useState(false);
+  const [quizTarget, setQuizTarget] = useState(null);
+  const [quizChoices, setQuizChoices] = useState([]);
+  const [quizPicked, setQuizPicked] = useState(null);
   const [playingWbw, setPlayingWbw] = useState(null);
   const audioRef = useRef(null);
 
@@ -219,6 +223,20 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
     audio.onended = () => setPlayingWbw((cur) => (cur === wbwCode ? null : cur));
     audio.onerror = () => setPlayingWbw((cur) => (cur === wbwCode ? null : cur));
     audio.play().catch(() => setPlayingWbw((cur) => (cur === wbwCode ? null : cur)));
+  };
+
+  const startWordQuiz = (autoPlay = true) => {
+    const pool = [...SHORT_WORDS];
+    const target = pool[Math.floor(Math.random() * pool.length)];
+    const distractors = pool
+      .filter((w) => w.wbw !== target.wbw)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
+    const choices = [target, ...distractors].sort(() => Math.random() - 0.5);
+    setQuizTarget(target);
+    setQuizChoices(choices);
+    setQuizPicked(null);
+    if (autoPlay) playWordAudio(target.wbw);
   };
 
   return (
@@ -529,10 +547,106 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
 
           {tab === 'words' && (
             <div className="help-block">
-              <p className="learn-intro">
-                Practice blending individual letters and Tashkeel into real, familiar Qur&apos;anic
-                words. Tap any word to hear a reciter pronounce it.
-              </p>
+              <div className="learn-words-top">
+                <p className="learn-intro" style={{ margin: 0 }}>
+                  {wordQuizMode
+                    ? 'Listen to the Qur’anic word and tap the matching Arabic card.'
+                    : 'Practice blending individual letters and Tashkeel into real, familiar Qur’anic words. Tap any word to hear it.'}
+                </p>
+                <div className="quick-jump-chips">
+                  <button
+                    type="button"
+                    className={`pill-btn ${!wordQuizMode ? 'active' : ''}`}
+                    onClick={() => setWordQuizMode(false)}
+                  >
+                    Practice Cards
+                  </button>
+                  <button
+                    type="button"
+                    className={`pill-btn ${wordQuizMode ? 'active' : ''}`}
+                    onClick={() => {
+                      setWordQuizMode(true);
+                      startWordQuiz(true);
+                    }}
+                  >
+                    Audio Quiz
+                  </button>
+                </div>
+              </div>
+
+              {wordQuizMode && quizTarget ? (
+                <div className="learn-quiz-box">
+                  <div className="learn-quiz-actions">
+                    <button
+                      type="button"
+                      className="pill-btn active"
+                      onClick={() => playWordAudio(quizTarget.wbw)}
+                    >
+                      <Icon d={ICONS.volume} size={14} />
+                      <span>Hear Word Again</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="pill-btn"
+                      onClick={() => startWordQuiz(true)}
+                    >
+                      Next Word →
+                    </button>
+                  </div>
+                  <div className="learn-words-grid">
+                    {quizChoices.map((item) => {
+                      const isCorrect = item.wbw === quizTarget.wbw;
+                      const isPicked = quizPicked === item.wbw;
+                      const cls =
+                        quizPicked !== null
+                          ? isCorrect
+                            ? 'quiz-correct'
+                            : isPicked
+                              ? 'quiz-wrong'
+                              : ''
+                          : '';
+                      return (
+                        <button
+                          key={item.wbw}
+                          type="button"
+                          className={`learn-word-card ${cls}`}
+                          onClick={() => setQuizPicked(item.wbw)}
+                        >
+                          <span
+                            className="learn-word-ar"
+                            dir="rtl"
+                            lang="ar"
+                            style={{ fontFamily: activeFontFamily }}
+                          >
+                            {item.word}
+                          </span>
+                          {quizPicked !== null && (
+                            <>
+                              <span className="learn-word-tr">{item.translit}</span>
+                              <span className="learn-word-en">{item.meaning}</span>
+                            </>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {quizPicked !== null && (
+                    <div className="learn-quiz-feedback">
+                      {quizPicked === quizTarget.wbw ? (
+                        <strong>
+                          Great! That is {quizTarget.word} ({quizTarget.translit}) —{' '}
+                          {quizTarget.meaning}.
+                        </strong>
+                      ) : (
+                        <span>
+                          Not quite — the word was <strong>{quizTarget.word}</strong> (
+                          {quizTarget.translit} · {quizTarget.meaning}).
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : (
               <div className="learn-words-grid">
                 {SHORT_WORDS.map((item) => (
                   <button
@@ -564,6 +678,7 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                   </button>
                 ))}
               </div>
+              )}
             </div>
           )}
 

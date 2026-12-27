@@ -12,7 +12,7 @@ export function MiniPlayer({
   audioProgress,
   sleepMode,
   playbackRate,
-  loopAyah,
+  repeatMode,
   onTogglePause,
   onPrevAyah,
   onNextAyah,
@@ -21,7 +21,7 @@ export function MiniPlayer({
   onRewind10,
   onSeek,
   onCycleSpeed,
-  onToggleLoop,
+  onCycleRepeat,
   onStop,
 }) {
   if (!playingKey) return null;
@@ -137,7 +137,7 @@ export function MiniPlayer({
       <button
         type="button"
         className="pill-btn"
-        title="Cycle playback speed (0.75x / 1x / 1.25x)"
+        title="Cycle playback speed (0.75x / 1x / 1.25x / 1.5x)"
         onClick={onCycleSpeed}
       >
         {playbackRate}x
@@ -145,11 +145,11 @@ export function MiniPlayer({
       {playingKey.startsWith('ayah:') && (
         <button
           type="button"
-          className={`pill-btn ${loopAyah ? 'active' : ''}`}
-          title="Toggle loop on current ayah"
-          onClick={onToggleLoop}
+          className={`pill-btn ${repeatMode !== 1 ? 'active' : ''}`}
+          title="Cycle ayah repeat (1x / 3x / 5x / ∞)"
+          onClick={onCycleRepeat}
         >
-          Loop
+          {repeatMode === 0 ? '∞' : `${repeatMode}×`}
         </button>
       )}
       <button

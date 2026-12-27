@@ -66,9 +66,9 @@ export const VerseCard = React.memo(function VerseCard({
           {rubNum && (
             <span
               className="rub-badge"
-              title={`Rub' el-Hizb ${rubNum} (Hizb ${Math.ceil(rubNum / 4)})`}
+              title={`Rub' el-Hizb ${rubNum} (Hizb ${Math.ceil(rubNum / 4)}, Quarter ${((rubNum - 1) % 4) + 1}/4)`}
             >
-              ۞ Hizb {Math.ceil(rubNum / 4)}
+              ۞ Hizb {Math.ceil(rubNum / 4)} · {((rubNum - 1) % 4) + 1}/4
             </span>
           )}
           {isSajdah && (
