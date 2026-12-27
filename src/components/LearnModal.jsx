@@ -81,17 +81,33 @@ const TASHKEEL_CARDS = [
 
 const SHORT_WORDS = [
   { word: 'بِسْمِ', translit: 'bismi', meaning: 'In the name of', parts: ['بِ', 'سْ', 'مِ'], wbw: '001_001_001' },
+  { word: 'ٱلْحَمْدُ', translit: 'al-ḥamdu', meaning: 'All praise', parts: ['ٱلْ', 'حَ', 'مْ', 'دُ'], wbw: '001_002_001' },
   { word: 'رَبِّ', translit: 'rabbi', meaning: 'Lord', parts: ['رَ', 'بِّ'], wbw: '001_002_003' },
   { word: 'مَـٰلِكِ', translit: 'māliki', meaning: '(The) Master', parts: ['مَـٰ', 'لِ', 'كِ'], wbw: '001_004_001' },
+  { word: 'يَوْمِ', translit: 'yawmi', meaning: '(of the) Day', parts: ['يَ', 'وْ', 'مِ'], wbw: '001_004_002' },
   { word: 'هُدًى', translit: 'hudan', meaning: 'Guidance', parts: ['هُ', 'دًى'], wbw: '002_002_006' },
+  { word: 'ٱلْأَرْضِ', translit: 'al-arḍi', meaning: 'the earth', parts: ['ٱلْ', 'أَ', 'رْ', 'ضِ'], wbw: '002_011_007' },
+  { word: 'نَارًا', translit: 'nāran', meaning: 'a fire', parts: ['نَا', 'رًا'], wbw: '002_017_005' },
+  { word: 'مَآءً', translit: 'māʾan', meaning: 'water', parts: ['مَآ', 'ءً'], wbw: '002_022_011' },
+  { word: 'ٱلسَّمَآءِ', translit: 'as-samāʾi', meaning: 'the heaven', parts: ['ٱلسَّ', 'مَآ', 'ءِ'], wbw: '002_029_012' },
+  { word: 'عِلْمَ', translit: 'ʿilma', meaning: 'knowledge', parts: ['عِ', 'لْ', 'مَ'], wbw: '002_032_004' },
+  { word: 'ٱلْجَنَّةَ', translit: 'al-jannata', meaning: 'Paradise', parts: ['ٱلْ', 'جَ', 'نَّ', 'ةَ'], wbw: '002_035_006' },
+  { word: 'بِٱلصَّبْرِ', translit: 'biṣ-ṣabri', meaning: 'with patience', parts: ['بِٱل', 'صَّ', 'بْ', 'رِ'], wbw: '002_045_002' },
+  { word: 'نَفْسٌ', translit: 'nafsun', meaning: 'a soul', parts: ['نَ', 'فْ', 'سٌ'], wbw: '002_048_005' },
   { word: 'قُلْ', translit: 'qul', meaning: 'Say', parts: ['قُ', 'لْ'], wbw: '002_080_008' },
   { word: 'حَقَّ', translit: 'ḥaqqa', meaning: 'Truth', parts: ['حَ', 'قَّ'], wbw: '002_121_005' },
+  { word: 'ٱلَّيْلِ', translit: 'al-layli', meaning: 'the night', parts: ['ٱلَّ', 'يْ', 'لِ'], wbw: '002_164_007' },
+  { word: 'ٱلرِّيَـٰحِ', translit: 'ar-riyāḥi', meaning: 'the winds', parts: ['ٱلرِّ', 'يَـٰ', 'حِ'], wbw: '002_164_035' },
+  { word: 'ٱلْفَجْرِ', translit: 'al-fajri', meaning: 'the dawn', parts: ['ٱلْ', 'فَ', 'جْ', 'رِ'], wbw: '002_187_042' },
+  { word: 'ذِكْرًا', translit: 'dhikran', meaning: 'remembrance', parts: ['ذِ', 'كْ', 'رًا'], wbw: '002_200_010' },
+  { word: 'بِٱلشَّمْسِ', translit: 'bish-shamsi', meaning: 'the sun', parts: ['بِٱل', 'شَّ', 'مْ', 'سِ'], wbw: '002_258_029' },
   { word: 'رَحْمَةِ', translit: 'raḥmati', meaning: 'Mercy', parts: ['رَ', 'حْ', 'مَ', 'ةِ'], wbw: '003_107_006' },
   { word: 'نُورٌ', translit: 'nūrun', meaning: 'Light', parts: ['نُو', 'رٌ'], wbw: '005_015_021' },
+  { word: 'ٱلْقَمَرَ', translit: 'al-qamara', meaning: 'the moon', parts: ['ٱلْ', 'قَ', 'مَ', 'رَ'], wbw: '006_077_003' },
+  { word: 'ٱلْجِبَالَ', translit: 'al-jibāla', meaning: 'the mountains', parts: ['ٱلْ', 'جِ', 'بَا', 'لَ'], wbw: '007_074_016' },
   { word: 'كِتَابٌ', translit: 'kitābun', meaning: 'Book', parts: ['كِ', 'تَا', 'بٌ'], wbw: '013_038_021' },
   { word: 'سَلَـٰمٌ', translit: 'salāmun', meaning: 'Peace', parts: ['سَ', 'لَـٰ', 'مٌ'], wbw: '036_058_001' },
   { word: 'أَحَدٌ', translit: 'aḥadun', meaning: 'the One', parts: ['أَ', 'حَ', 'دٌ'], wbw: '112_001_004' },
-  { word: 'ٱلسَّمَآءِ', translit: 'as-samāʾi', meaning: 'the heaven', parts: ['ٱلسَّ', 'مَآ', 'ءِ'], wbw: '002_029_012' },
 ];
 
 const SANDBOX_MARKS = [
@@ -187,9 +203,11 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
   const [spotVerseIdx, setSpotVerseIdx] = useState(0);
   const [spotTokenIdx, setSpotTokenIdx] = useState(3);
   const [wordQuizMode, setWordQuizMode] = useState(false);
+  const [quizSize, setQuizSize] = useState(4);
   const [quizTarget, setQuizTarget] = useState(null);
   const [quizChoices, setQuizChoices] = useState([]);
   const [quizPicked, setQuizPicked] = useState(null);
+  const [quizStats, setQuizStats] = useState({ right: 0, total: 0, streak: 0 });
   const [playingWbw, setPlayingWbw] = useState(null);
   const audioRef = useRef(null);
 
@@ -225,13 +243,12 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
     audio.play().catch(() => setPlayingWbw((cur) => (cur === wbwCode ? null : cur)));
   };
 
-  const startWordQuiz = (autoPlay = true) => {
-    const pool = [...SHORT_WORDS];
-    const target = pool[Math.floor(Math.random() * pool.length)];
-    const distractors = pool
-      .filter((w) => w.wbw !== target.wbw)
+  const startWordQuiz = (autoPlay = true, nextSize = quizSize) => {
+    const candidates = SHORT_WORDS.filter((w) => !quizTarget || w.wbw !== quizTarget.wbw);
+    const target = candidates[Math.floor(Math.random() * candidates.length)];
+    const distractors = SHORT_WORDS.filter((w) => w.wbw !== target.wbw)
       .sort(() => Math.random() - 0.5)
-      .slice(0, 3);
+      .slice(0, Math.max(3, nextSize - 1));
     const choices = [target, ...distractors].sort(() => Math.random() - 0.5);
     setQuizTarget(target);
     setQuizChoices(choices);
@@ -592,6 +609,26 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                     >
                       Next Word →
                     </button>
+                    {[4, 6, 8].map((cnt) => (
+                      <button
+                        key={cnt}
+                        type="button"
+                        className={`pill-btn ${quizSize === cnt ? 'active' : ''}`}
+                        title={`Show ${cnt} word choices`}
+                        onClick={() => {
+                          setQuizSize(cnt);
+                          startWordQuiz(false, cnt);
+                        }}
+                      >
+                        {cnt} Choices
+                      </button>
+                    ))}
+                    {quizStats.total > 0 && (
+                      <span className="tajweed-cue" style={{ marginLeft: '0.25rem' }}>
+                        Score: <strong>{quizStats.right}/{quizStats.total}</strong> · Streak:{' '}
+                        <strong>{quizStats.streak}</strong>
+                      </span>
+                    )}
                   </div>
                   <div className="learn-words-grid">
                     {quizChoices.map((item) => {
@@ -610,7 +647,15 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                           key={item.wbw}
                           type="button"
                           className={`learn-word-card ${cls}`}
-                          onClick={() => setQuizPicked(item.wbw)}
+                          onClick={() => {
+                            if (quizPicked !== null) return;
+                            setQuizPicked(item.wbw);
+                            setQuizStats((s) => ({
+                              right: s.right + (isCorrect ? 1 : 0),
+                              total: s.total + 1,
+                              streak: isCorrect ? s.streak + 1 : 0,
+                            }));
+                          }}
                         >
                           <span
                             className="learn-word-ar"
