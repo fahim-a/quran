@@ -121,6 +121,25 @@ export const VerseCard = React.memo(function VerseCard({
               Muqaṭṭaʿāt · {muqattaat}
             </span>
           )}
+          {noteText && (
+            <button
+              type="button"
+              className="muqattaat-badge"
+              style={{
+                cursor: 'pointer',
+                background: 'rgba(201, 168, 76, 0.14)',
+                borderColor: 'rgba(201, 168, 76, 0.35)',
+                color: 'var(--gold)',
+              }}
+              title="View or edit your study note"
+              onClick={() => {
+                setNoteDraft(noteText || '');
+                onToggleNote(verse.n);
+              }}
+            >
+              Note
+            </button>
+          )}
         </div>
         <div className="verse-actions">
           <button
@@ -137,41 +156,18 @@ export const VerseCard = React.memo(function VerseCard({
           </button>
           <button
             type="button"
-            className={`icon-action-btn ${isPlayingThisAyah ? 'active' : ''}`}
-            title={
-              isPlayingThisAyah
-                ? 'Stop continuous playback'
-                : 'Play continuously from this ayah onward'
-            }
-            onClick={() => onPlayFromHere(surahId, verse.n)}
-          >
-            <Icon d={isPlayingThisAyah ? ICONS.stop : ICONS.playFrom} size={13} />
-          </button>
-          <button
-            type="button"
             className={`icon-action-btn ${isTafsirOpen ? 'active' : ''}`}
             title="Read Tafsīr for this ayah"
             onClick={() => onToggleTafsir(verse.n)}
           >
             <Icon d={ICONS.wordTrans} size={14} />
           </button>
-          <button
-            type="button"
-            className={`icon-action-btn ${isNoteOpen || noteText ? 'active' : ''}`}
-            title={noteText ? 'View or edit your study note' : 'Add a personal study note (saved in browser)'}
-            onClick={() => {
-              setNoteDraft(noteText || '');
-              onToggleNote(verse.n);
-            }}
-          >
-            <Icon d={ICONS.script} size={14} />
-          </button>
 
           <div className="share-menu-wrap" data-popover="share">
             <button
               type="button"
               className={`icon-action-btn ${copiedMode || isShareOpen ? 'active' : ''}`}
-              title="Copy text, quote link, or PNG card"
+              title="More actions: Play from here, Study note, Copy, Share PNG"
               aria-expanded={isShareOpen}
               onClick={(e) => {
                 e.stopPropagation();
@@ -182,6 +178,29 @@ export const VerseCard = React.memo(function VerseCard({
             </button>
             {isShareOpen && (
               <div className="share-popover" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  className="share-popover-item"
+                  onClick={() => {
+                    onPlayFromHere(surahId, verse.n);
+                    onToggleShare(null);
+                  }}
+                >
+                  <Icon d={isPlayingThisAyah ? ICONS.stop : ICONS.playFrom} size={13} />
+                  <span>{isPlayingThisAyah ? 'Stop Continuous Play' : 'Play From Here'}</span>
+                </button>
+                <button
+                  type="button"
+                  className="share-popover-item"
+                  onClick={() => {
+                    setNoteDraft(noteText || '');
+                    onToggleNote(verse.n);
+                    onToggleShare(null);
+                  }}
+                >
+                  <Icon d={ICONS.script} size={13} />
+                  <span>{noteText ? 'Edit Study Note' : 'Add Study Note'}</span>
+                </button>
                 <button
                   type="button"
                   className="share-popover-item"

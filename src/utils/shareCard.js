@@ -17,6 +17,14 @@ const CARD_THEMES = {
     english: '#5c4b3a',
     footer: '#786754',
   },
+  dusk: {
+    bg: '#1c1814',
+    border: 'rgba(245, 158, 11, 0.35)',
+    accent: '#f59e0b',
+    arabic: '#e9decb',
+    english: '#c9bba4',
+    footer: '#a89984',
+  },
   light: {
     bg: '#faf9f6',
     border: 'rgba(180, 83, 9, 0.35)',

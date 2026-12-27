@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ARABIC_FONTS, ICONS, RECITERS, SCRIPTS, TAFSIRS, TRANSLATIONS } from '../constants';
 import { TAJWEED_LEGEND } from '../tajweed';
 import { Icon } from './Icon';
@@ -8,7 +8,6 @@ export function OptionsPanel({
   open,
   onClose,
   wordByWord,
-  onToggleWordByWord,
   showVerseTrans,
   onToggleVerseTrans,
   showTashkeel,
@@ -20,13 +19,12 @@ export function OptionsPanel({
   connectedTranslit,
   onToggleConnectedTranslit,
   pageMode,
-  onTogglePageMode,
   splitView,
   onToggleSplitView,
   focusMode,
   onToggleFocusMode,
   singleVerseMode,
-  onToggleSingleVerseMode,
+  onSelectViewMode,
   autoScrollSpeed,
   onChangeAutoScrollSpeed,
   showWordTrans,
@@ -65,258 +63,237 @@ export function OptionsPanel({
   onChangePrintMode,
   onResetDefaults,
 }) {
+  const [optTab, setOptTab] = useState('reading');
+
   if (!open) return null;
+
+  const activeViewMode = singleVerseMode
+    ? 'single'
+    : pageMode
+      ? 'page'
+      : wordByWord
+        ? 'wbw'
+        : 'continuous';
 
   return (
     <section className="toolbar options-panel" aria-label="Display controls">
-      <div className="options-section">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-          <span className="options-heading">Reading &amp; Study</span>
-          {onClose && (
-            <button
-              type="button"
-              className="pill-btn"
-              title="Minimize options panel"
-              onClick={onClose}
-            >
-              Minimize ▲
-            </button>
-          )}
-        </div>
+      <div className="options-tabs-bar" role="tablist" aria-label="Options categories">
         <div className="toolbar-group">
-          <button
-            type="button"
-            className={`toggle-btn ${wordByWord ? 'active' : ''}`}
-            title="Toggle between word-by-word cards and continuous Arabic reading text"
-            onClick={onToggleWordByWord}
-          >
-            <Icon d={ICONS.wbw} />
-            <span>Word-by-Word</span>
-          </button>
-          <button
-            type="button"
-            className={`toggle-btn ${showVerseTrans ? 'active' : ''}`}
-            title="Show or hide full-verse English translation"
-            onClick={onToggleVerseTrans}
-          >
-            <Icon d={ICONS.fullVerse} />
-            <span>Full Verse</span>
-          </button>
-          <button
-            type="button"
-            className={`toggle-btn ${showTashkeel ? 'active' : ''}`}
-            title="Show or hide Tashkeel — the tiny vowel marks above and below Arabic letters"
-            onClick={onToggleTashkeel}
-          >
-            <Icon d={ICONS.tashkeel} />
-            <span>Tashkeel</span>
-          </button>
-          <button
-            type="button"
-            className={`toggle-btn ${showTajweed ? 'active' : ''}`}
-            title="Color-code Tajweed — pronunciation rules showing where to stretch, hum, or pause"
-            onClick={onToggleTajweed}
-          >
-            <Icon d={ICONS.tajweed} />
-            <span>Tajweed</span>
-          </button>
-          <button
-            type="button"
-            className={`toggle-btn ${showTranslit ? 'active' : ''}`}
-            title="Show English-letter pronunciation guide below the Arabic"
-            onClick={onToggleTranslit}
-          >
-            <Icon d={ICONS.translit} />
-            <span>Transliteration</span>
-          </button>
-          <button
-            type="button"
-            className={`toggle-btn ${connectedTranslit ? 'active' : ''}`}
-            title="Show how words blend together when recited aloud (instead of reading each word in isolation)"
-            onClick={onToggleConnectedTranslit}
-          >
-            <Icon d={ICONS.connected} />
-            <span>Connected</span>
-          </button>
-          <button
-            type="button"
-            className={`toggle-btn ${pageMode ? 'active' : ''}`}
-            title="Show one Madani Mushaf page (1–604) at a time"
-            onClick={onTogglePageMode}
-          >
-            <span>Page Mode</span>
-          </button>
-          <button
-            type="button"
-            className={`toggle-btn ${splitView ? 'active' : ''}`}
-            title="Side-by-side 2-column layout on desktop"
-            onClick={onToggleSplitView}
-          >
-            <Icon d={ICONS.columns} size={14} />
-            <span>Split View</span>
-          </button>
-          <button
-            type="button"
-            className={`toggle-btn ${focusMode ? 'active' : ''}`}
-            title="Dim inactive ayat for distraction-free focus (f)"
-            onClick={onToggleFocusMode}
-          >
-            <Icon d={ICONS.eye} size={14} />
-            <span>Focus</span>
-          </button>
-          <button
-            type="button"
-            className={`toggle-btn ${singleVerseMode ? 'active' : ''}`}
-            title="Show one verse at a time in a centered Zen card view (z)"
-            onClick={onToggleSingleVerseMode}
-          >
-            <span>Single Verse</span>
-          </button>
-          <label className="select-wrap" title="Hands-free silent auto-scroll (Teleprompter)">
-            <span className="toolbar-label">Auto-Scroll</span>
-            <select
-              className="mushaf-select"
-              value={autoScrollSpeed}
-              onChange={(e) => onChangeAutoScrollSpeed(e.target.value)}
-              aria-label="Silent auto-scroll speed"
+          {[
+            ['reading', 'Reading'],
+            ['appearance', 'Appearance'],
+            ['audio', 'Audio'],
+            ['more', 'More'],
+          ].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={optTab === id}
+              className={`pill-btn ${optTab === id ? 'active' : ''}`}
+              onClick={() => setOptTab(id)}
             >
-              <option value="off">Off</option>
-              <option value="slow">Slow</option>
-              <option value="medium">Medium</option>
-            </select>
-          </label>
+              {label}
+            </button>
+          ))}
         </div>
+        {onClose && (
+          <button
+            type="button"
+            className="pill-btn"
+            title="Minimize options panel"
+            onClick={onClose}
+          >
+            Minimize ▲
+          </button>
+        )}
       </div>
 
-      {wordByWord && (
+      {optTab === 'reading' && (
         <div className="options-section">
-          <span className="options-heading">Word Card Layers</span>
           <div className="toolbar-group">
+            <span className="options-sublabel">View</span>
+            {[
+              ['continuous', 'Continuous', 'Flowing reading view of the whole surah'],
+              ['wbw', 'Word-by-Word', 'Word cards with meaning underneath (w)'],
+              ['single', 'Single Verse', 'Centered 1-verse Zen card view (z)'],
+              ['page', 'Page (604)', '15-line Madani Mushaf page view'],
+            ].map(([id, label, tip]) => (
+              <button
+                key={id}
+                type="button"
+                className={`toggle-btn ${activeViewMode === id ? 'active' : ''}`}
+                title={tip}
+                onClick={() => onSelectViewMode(id)}
+              >
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="toolbar-group">
+            <span className="options-sublabel">Layers</span>
             <button
               type="button"
-              className={`toggle-btn ${showWordTrans ? 'active' : ''}`}
-              title="Show or hide word-by-word English meaning"
-              onClick={onToggleWordTrans}
+              className={`toggle-btn ${showVerseTrans ? 'active' : ''}`}
+              title="Show or hide full-verse English translation"
+              onClick={onToggleVerseTrans}
             >
-              <Icon d={ICONS.wordTrans} />
-              <span>Word Meaning</span>
+              <Icon d={ICONS.fullVerse} />
+              <span>Translation</span>
             </button>
+            <button
+              type="button"
+              className={`toggle-btn ${showTranslit ? 'active' : ''}`}
+              title="Show English-letter pronunciation guide below the Arabic"
+              onClick={onToggleTranslit}
+            >
+              <Icon d={ICONS.translit} />
+              <span>Pronunciation</span>
+            </button>
+            <button
+              type="button"
+              className={`toggle-btn ${showTajweed ? 'active' : ''}`}
+              title="Color-code Tajweed pronunciation rules (stretch, hum, pause)"
+              onClick={onToggleTajweed}
+            >
+              <Icon d={ICONS.tajweed} />
+              <span>Tajweed</span>
+            </button>
+            <button
+              type="button"
+              className={`toggle-btn ${showTashkeel ? 'active' : ''}`}
+              title="Show or hide Tashkeel — the tiny vowel marks above and below letters"
+              onClick={onToggleTashkeel}
+            >
+              <Icon d={ICONS.tashkeel} />
+              <span>Vowel Marks</span>
+            </button>
+            {wordByWord && (
+              <button
+                type="button"
+                className={`toggle-btn ${showWordTrans ? 'active' : ''}`}
+                title="Show or hide word-by-word English meaning"
+                onClick={onToggleWordTrans}
+              >
+                <Icon d={ICONS.wordTrans} />
+                <span>Word Meaning</span>
+              </button>
+            )}
+          </div>
+
+          <div className="toolbar-group">
+            <div className="select-wrap" title="Choose English translation">
+              <Icon d={ICONS.fullVerse} size={14} />
+              <span className="toolbar-label">Translation</span>
+              <RichSelect
+                value={translationSource}
+                onChange={onChangeTranslationSource}
+                ariaLabel="English translation"
+                title="Choose English translation"
+                options={TRANSLATIONS}
+              />
+            </div>
+
+            <div className="select-wrap" title="Choose Tafsīr — verse-by-verse scholar explanation">
+              <span className="toolbar-label">Tafsīr</span>
+              <RichSelect
+                value={tafsirSource}
+                onChange={onChangeTafsirSource}
+                ariaLabel="Tafsīr source"
+                title="Choose Tafsīr — verse-by-verse scholar explanation"
+                options={TAFSIRS}
+              />
+            </div>
           </div>
         </div>
       )}
 
-      <div className="options-section">
-        <span className="options-heading">Arabic Script &amp; Font</span>
-        <div className="toolbar-group">
-          <div className="select-wrap" title="Choose Arabic orthography / mushaf script">
-            <Icon d={ICONS.script} size={14} />
-            <span className="toolbar-label">Script</span>
-            <RichSelect
-              value={scriptType}
-              onChange={onChangeScript}
-              ariaLabel="Arabic script style"
-              title="Choose Arabic orthography / mushaf script"
-              options={Object.entries(SCRIPTS).map(([id, cfg]) => ({
-                id,
-                label: cfg.label,
-                sub: cfg.sub,
-                tooltip: cfg.tooltip,
-              }))}
-            />
-          </div>
+      {optTab === 'appearance' && (
+        <div className="options-section">
+          <div className="toolbar-group">
+            <div className="select-wrap" title="Choose Arabic orthography / mushaf script">
+              <Icon d={ICONS.script} size={14} />
+              <span className="toolbar-label">Script</span>
+              <RichSelect
+                value={scriptType}
+                onChange={onChangeScript}
+                ariaLabel="Arabic script style"
+                title="Choose Arabic orthography / mushaf script"
+                options={Object.entries(SCRIPTS).map(([id, cfg]) => ({
+                  id,
+                  label: cfg.label,
+                  sub: cfg.sub,
+                  tooltip: cfg.tooltip,
+                }))}
+              />
+            </div>
 
-          <div className="select-wrap" title="Choose Arabic typeface">
-            <Icon d={ICONS.font} size={14} />
-            <span className="toolbar-label">Font</span>
-            <RichSelect
-              value={arabicFont}
-              onChange={onChangeArabicFont}
-              ariaLabel="Arabic font family"
-              title="Choose Arabic typeface"
-              options={Object.entries(ARABIC_FONTS).map(([id, cfg]) => ({
-                id,
-                label: cfg.label,
-                sub: cfg.sub,
-                tooltip: cfg.tooltip,
-              }))}
-            />
-          </div>
+            <div className="select-wrap" title="Choose Arabic typeface">
+              <Icon d={ICONS.font} size={14} />
+              <span className="toolbar-label">Font</span>
+              <RichSelect
+                value={arabicFont}
+                onChange={onChangeArabicFont}
+                ariaLabel="Arabic font family"
+                title="Choose Arabic typeface"
+                options={Object.entries(ARABIC_FONTS).map(([id, cfg]) => ({
+                  id,
+                  label: cfg.label,
+                  sub: cfg.sub,
+                  tooltip: cfg.tooltip,
+                }))}
+              />
+            </div>
 
-          <label className="select-wrap" title="Adjust Arabic font size">
-            <Icon d={ICONS.size} size={14} />
-            <span className="toolbar-label">Size ({Math.round((arabicRem / 2.8) * 100)}%)</span>
-            <input
-              type="range"
-              min="1.5"
-              max="3.6"
-              step="0.1"
-              className="range-slider"
-              value={arabicRem}
-              onChange={(e) => onChangeArabicRem(Number(e.target.value))}
-              aria-label="Arabic font size"
-            />
-          </label>
+            <label className="select-wrap" title="Adjust Arabic font size">
+              <Icon d={ICONS.size} size={14} />
+              <span className="toolbar-label">Size ({Math.round((arabicRem / 2.8) * 100)}%)</span>
+              <input
+                type="range"
+                min="1.5"
+                max="3.6"
+                step="0.1"
+                className="range-slider"
+                value={arabicRem}
+                onChange={(e) => onChangeArabicRem(Number(e.target.value))}
+                aria-label="Arabic font size"
+              />
+            </label>
 
-          <label className="select-wrap" title="Adjust Arabic line spacing">
-            <span className="toolbar-label">Spacing ({Math.round((arabicLineHeight / 2.1) * 100)}%)</span>
-            <input
-              type="range"
-              min="1.6"
-              max="2.8"
-              step="0.1"
-              className="range-slider"
-              value={arabicLineHeight}
-              onChange={(e) => onChangeArabicLineHeight(Number(e.target.value))}
-              aria-label="Arabic line spacing"
-            />
-          </label>
-        </div>
-
-        {showTajweed && scriptType === 'uthmani' && showTashkeel && (
-          <div className="tajweed-legend" aria-label="Tajweed color legend">
-            {TAJWEED_LEGEND.map((item) => (
-              <span key={item.cls} className="legend-item">
-                <span className={`legend-dot ${item.cls}`} />
-                <span>{item.label}</span>
+            <label className="select-wrap" title="Adjust Arabic line spacing">
+              <span className="toolbar-label">
+                Spacing ({Math.round((arabicLineHeight / 2.1) * 100)}%)
               </span>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="options-section">
-        <span className="options-heading">English Translation &amp; Explanation (Tafsīr)</span>
-        <div className="toolbar-group">
-          <div className="select-wrap" title="Choose English translation">
-            <Icon d={ICONS.fullVerse} size={14} />
-            <span className="toolbar-label">Translation</span>
-            <RichSelect
-              value={translationSource}
-              onChange={onChangeTranslationSource}
-              ariaLabel="English translation"
-              title="Choose English translation"
-              options={TRANSLATIONS}
-            />
+              <input
+                type="range"
+                min="1.6"
+                max="2.8"
+                step="0.1"
+                className="range-slider"
+                value={arabicLineHeight}
+                onChange={(e) => onChangeArabicLineHeight(Number(e.target.value))}
+                aria-label="Arabic line spacing"
+              />
+            </label>
           </div>
 
-          <div className="select-wrap" title="Choose Tafsīr — verse-by-verse scholar explanation and context">
-            <span className="toolbar-label">Tafsīr</span>
-            <RichSelect
-              value={tafsirSource}
-              onChange={onChangeTafsirSource}
-              ariaLabel="Tafsīr source"
-              title="Choose Tafsīr — verse-by-verse scholar explanation and context"
-              options={TAFSIRS}
-            />
-          </div>
+          {showTajweed && scriptType === 'uthmani' && showTashkeel && (
+            <div className="tajweed-legend" aria-label="Tajweed color legend">
+              {TAJWEED_LEGEND.map((item) => (
+                <span key={item.cls} className="legend-item">
+                  <span className={`legend-dot ${item.cls}`} />
+                  <span>{item.label}</span>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
-      </div>
+      )}
 
-      <div className="options-section">
-        <span className="options-heading">Audio &amp; Memorization (Hifz)</span>
-        <div className="options-stack">
+      {optTab === 'audio' && (
+        <div className="options-section">
           <div className="options-subrow">
-            <span className="options-sublabel">Voice</span>
             <div className="select-wrap" title="Choose Qur'an reciter">
               <Icon d={ICONS.volume} size={14} />
               <span className="toolbar-label">Reciter</span>
@@ -348,16 +325,7 @@ export function OptionsPanel({
                 <option value={1.5}>1.5x</option>
               </select>
             </label>
-          </div>
-          {RECITERS[reciter]?.bio && (
-            <div className="tajweed-cue" style={{ fontSize: '0.75rem', lineHeight: 1.45 }}>
-              <strong>{RECITERS[reciter].fullName}</strong> ({RECITERS[reciter].origin}) —{' '}
-              {RECITERS[reciter].bio}
-            </div>
-          )}
 
-          <div className="options-subrow">
-            <span className="options-sublabel">Playback</span>
             <button
               type="button"
               className={`toggle-btn ${repeatMode !== 1 ? 'active' : ''}`}
@@ -367,6 +335,7 @@ export function OptionsPanel({
               <Icon d={ICONS.repeat} size={14} />
               <span>Repeat: {repeatMode === 0 ? '∞' : `${repeatMode}×`}</span>
             </button>
+
             <label className="select-wrap" title="Silent pause after each ayah so learners can repeat aloud">
               <span className="toolbar-label">Pause</span>
               <select
@@ -381,6 +350,16 @@ export function OptionsPanel({
                 <option value={6}>6s</option>
               </select>
             </label>
+          </div>
+
+          {RECITERS[reciter]?.bio && (
+            <div className="tajweed-cue" style={{ fontSize: '0.75rem', lineHeight: 1.45 }}>
+              <strong>{RECITERS[reciter].fullName}</strong> ({RECITERS[reciter].origin}) —{' '}
+              {RECITERS[reciter].bio}
+            </div>
+          )}
+
+          <div className="options-subrow">
             <div className="ab-loop-wrap" title="Loop a range of verses (A–B) continuously for Hifz">
               <span className="toolbar-label">A–B</span>
               <input
@@ -434,6 +413,7 @@ export function OptionsPanel({
                 {abLoop?.active ? 'Clear' : 'Loop'}
               </button>
             </div>
+
             <button
               type="button"
               className={`toggle-btn ${autoAdvance ? 'active' : ''}`}
@@ -442,6 +422,7 @@ export function OptionsPanel({
             >
               <span>Auto-Next</span>
             </button>
+
             <label className="select-wrap" title="Audio sleep timer">
               <span className="toolbar-label">Sleep</span>
               <select
@@ -458,108 +439,158 @@ export function OptionsPanel({
             </label>
           </div>
         </div>
-      </div>
+      )}
 
-      <div className="options-section">
-        <span className="options-heading">Offline, Print &amp; Reset</span>
-        <div className="toolbar-group">
-          <button
-            type="button"
-            className={`toggle-btn ${offlineStatus === 'ready' ? 'active' : ''}`}
-            disabled={offlineStatus === 'downloading'}
-            title="Cache all 114 surahs, Tafsīr, Context, Search, active reciter timings, and Arabic fonts locally (~32 MB). Audio MP3s still require internet."
-            onClick={onDownloadOffline}
-          >
-            <Icon d={offlineStatus === 'ready' ? ICONS.check : ICONS.download} size={14} />
-            <span>
-              {offlineStatus === 'downloading'
-                ? `Caching ${offlineProgress.done}/${offlineProgress.total}...`
-                : offlineStatus === 'ready'
-                  ? 'Offline Ready (~32 MB cached)'
-                  : 'Download All for Offline (~32 MB)'}
-            </span>
-          </button>
-          <label className="select-wrap" title="Choose what to include when printing (Ctrl+P)">
-            <Icon d={ICONS.printer} size={14} />
-            <span className="toolbar-label">Print</span>
-            <select
-              className="mushaf-select"
-              value={printMode}
-              onChange={(e) => onChangePrintMode(e.target.value)}
-              aria-label="Print layout preset"
+      {optTab === 'more' && (
+        <div className="options-section">
+          <div className="toolbar-group">
+            <button
+              type="button"
+              className={`toggle-btn ${splitView && !wordByWord && !singleVerseMode ? 'active' : ''}`}
+              disabled={wordByWord || singleVerseMode}
+              title="Side-by-side 2-column layout on desktop (Continuous / Page view)"
+              onClick={onToggleSplitView}
             >
-              <option value="standard">Arabic + Translation</option>
-              <option value="compact">Compact 2-Column</option>
-              <option value="arabic">Arabic-Only Mushaf</option>
-            </select>
-          </label>
-          <button
-            type="button"
-            className="toggle-btn"
-            title="Export bookmarks, notes, read progress, and settings as JSON"
-            onClick={() => {
-              const data = {};
-              for (let i = 0; i < localStorage.length; i++) {
-                const k = localStorage.key(i);
-                if (k && k.startsWith('quran_')) data[k] = localStorage.getItem(k);
-              }
-              const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-              const a = document.createElement('a');
-              a.href = URL.createObjectURL(blob);
-              a.download = `mushaf-ca-backup-${new Date().toISOString().slice(0, 10)}.json`;
-              a.click();
-              URL.revokeObjectURL(a.href);
-            }}
-          >
-            <Icon d={ICONS.download} size={14} />
-            <span>Export Backup</span>
-          </button>
-          <label className="toggle-btn" style={{ cursor: 'pointer' }} title="Restore bookmarks, notes, and settings from a JSON backup">
-            <span>Import Backup</span>
-            <input
-              type="file"
-              accept=".json,application/json"
-              style={{ display: 'none' }}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = () => {
-                  try {
-                    const parsed = JSON.parse(String(reader.result || '{}'));
-                    Object.entries(parsed).forEach(([k, v]) => {
-                      if (k.startsWith('quran_') && typeof v === 'string') {
-                        localStorage.setItem(k, v);
-                      }
-                    });
-                    window.location.reload();
-                  } catch {
-                    // ignore invalid backup file
-                  }
-                };
-                reader.readAsText(file);
+              <Icon d={ICONS.columns} size={14} />
+              <span>Split View</span>
+            </button>
+            <button
+              type="button"
+              className={`toggle-btn ${focusMode && !singleVerseMode ? 'active' : ''}`}
+              disabled={singleVerseMode}
+              title="Dim inactive ayat for distraction-free focus (f)"
+              onClick={onToggleFocusMode}
+            >
+              <Icon d={ICONS.eye} size={14} />
+              <span>Focus Mode</span>
+            </button>
+            <button
+              type="button"
+              className={`toggle-btn ${connectedTranslit ? 'active' : ''}`}
+              title="Show how words blend together when recited aloud"
+              onClick={onToggleConnectedTranslit}
+            >
+              <Icon d={ICONS.connected} />
+              <span>Connected</span>
+            </button>
+            <label className="select-wrap" title="Hands-free silent auto-scroll">
+              <span className="toolbar-label">Auto-Scroll</span>
+              <select
+                className="mushaf-select"
+                value={autoScrollSpeed}
+                onChange={(e) => onChangeAutoScrollSpeed(e.target.value)}
+                aria-label="Silent auto-scroll speed"
+              >
+                <option value="off">Off</option>
+                <option value="slow">Slow</option>
+                <option value="medium">Medium</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="toolbar-group">
+            <button
+              type="button"
+              className={`toggle-btn ${offlineStatus === 'ready' ? 'active' : ''}`}
+              disabled={offlineStatus === 'downloading'}
+              title="Cache all 114 surahs, Tafsīr, Context, Search, active reciter timings, and fonts locally (~32 MB)."
+              onClick={onDownloadOffline}
+            >
+              <Icon d={offlineStatus === 'ready' ? ICONS.check : ICONS.download} size={14} />
+              <span>
+                {offlineStatus === 'downloading'
+                  ? `Caching ${offlineProgress.done}/${offlineProgress.total}...`
+                  : offlineStatus === 'ready'
+                    ? 'Offline Ready'
+                    : 'Offline (~32 MB)'}
+              </span>
+            </button>
+            <label className="select-wrap" title="Choose what to include when printing (Ctrl+P)">
+              <Icon d={ICONS.printer} size={14} />
+              <span className="toolbar-label">Print</span>
+              <select
+                className="mushaf-select"
+                value={printMode}
+                onChange={(e) => onChangePrintMode(e.target.value)}
+                aria-label="Print layout preset"
+              >
+                <option value="standard">Arabic + Translation</option>
+                <option value="compact">Compact 2-Column</option>
+                <option value="arabic">Arabic-Only Mushaf</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              className="toggle-btn"
+              title="Print current surah or page (Ctrl+P)"
+              onClick={() => window.print()}
+            >
+              <Icon d={ICONS.printer} size={14} />
+              <span>Print</span>
+            </button>
+            <button
+              type="button"
+              className="toggle-btn"
+              title="Export bookmarks, notes, read progress, and settings as JSON"
+              onClick={() => {
+                const data = {};
+                for (let i = 0; i < localStorage.length; i++) {
+                  const k = localStorage.key(i);
+                  if (k && k.startsWith('quran_')) data[k] = localStorage.getItem(k);
+                }
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `mushaf-ca-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(a.href);
               }}
-            />
-          </label>
-          <button
-            type="button"
-            className="toggle-btn"
-            title="Print current surah or page (Ctrl+P)"
-            onClick={() => window.print()}
-          >
-            <Icon d={ICONS.printer} size={14} />
-            <span>Print</span>
-          </button>
-          <button
-            type="button"
-            className="toggle-btn"
-            title="Restore default typography, study toggles, and audio settings"
-            onClick={onResetDefaults}
-          >
-            <span>Reset Defaults</span>
-          </button>
+            >
+              <Icon d={ICONS.download} size={14} />
+              <span>Export Backup</span>
+            </button>
+            <label
+              className="toggle-btn"
+              style={{ cursor: 'pointer' }}
+              title="Restore bookmarks, notes, and settings from a JSON backup"
+            >
+              <span>Import Backup</span>
+              <input
+                type="file"
+                accept=".json,application/json"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    try {
+                      const parsed = JSON.parse(String(reader.result || '{}'));
+                      Object.entries(parsed).forEach(([k, v]) => {
+                        if (k.startsWith('quran_') && typeof v === 'string') {
+                          localStorage.setItem(k, v);
+                        }
+                      });
+                      window.location.reload();
+                    } catch {
+                      // ignore invalid backup file
+                    }
+                  };
+                  reader.readAsText(file);
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className="toggle-btn"
+              title="Reset typography, translation, reciter, and display toggles back to defaults"
+              onClick={onResetDefaults}
+            >
+              <span>Reset Defaults</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }
