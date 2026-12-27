@@ -10,7 +10,15 @@ A fast, static, offline-capable React + Vite web app for reading, listening to, 
 
 | Continuous Mushaf, Tajweed & Options | Word-by-Word Breakdown |
 | :---: | :---: |
-| ![Mushaf Continuous & Tajweed View](docs/screenshots/mushaf-overview.png) | ![Word-by-Word Study View](docs/screenshots/word-by-word.png) |
+| ![Mushaf Continuous, Tajweed & Options View](docs/screenshots/mushaf-overview.png) | ![Word-by-Word Study View](docs/screenshots/word-by-word.png) |
+
+| Tafsīr & Anchored Word Lookup | Sepia Theme & Audio Mini-Player |
+| :---: | :---: |
+| ![Per-Ayah Tafsir & Word Lookup](docs/screenshots/tafsir-and-lookup.png) | ![Sepia Theme & Floating Mini-Player](docs/screenshots/audio-and-sepia.png) |
+
+| Full-Qur'an Search (`Ctrl+K`) | Tajweed Color Guide (`?`) |
+| :---: | :---: |
+| ![Full-Quran Search Modal](docs/screenshots/search-modal.png) | ![Tajweed Color Guide Modal](docs/screenshots/tajweed-guide.png) |
 
 ---
 
