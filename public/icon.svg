@@ -1,5 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <rect width="128" height="128" rx="28" fill="#181b1f"/>
-  <rect x="10" y="10" width="108" height="108" rx="22" fill="none" stroke="#f59e0b" stroke-width="3" opacity="0.45"/>
-  <text x="64" y="78" text-anchor="middle" font-family="serif" font-size="60" font-weight="700" fill="#f59e0b">ق</text>
+  <!-- 8-pointed Rub el-Hizb geometric frame -->
+  <rect x="26" y="26" width="76" height="76" rx="9" fill="none" stroke="#f59e0b" stroke-width="4.5" opacity="0.38"/>
+  <rect x="26" y="26" width="76" height="76" rx="9" transform="rotate(45 64 64)" fill="none" stroke="#f59e0b" stroke-width="4.5" opacity="0.78"/>
+  <!-- Open Mushaf pages -->
+  <path d="M64 46C57.2 42.3 48 41.4 39.5 43V81C48 79.4 57.2 80.3 64 84C70.8 80.3 80 79.4 88.5 81V43C80 41.4 70.8 42.3 64 46Z" fill="#181b1f" stroke="#f59e0b" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M64 46V84" stroke="#f59e0b" stroke-width="4.5"/>
+  <!-- Subtle text lines inside pages -->
+  <path d="M47 56H56.5M47 65H56.5M71.5 56H81M71.5 65H81" stroke="#f59e0b" stroke-width="3.8" stroke-linecap="round" opacity="0.75"/>
 </svg>
