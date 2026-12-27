@@ -1287,15 +1287,10 @@ export default function App() {
           {!focusMode && (
             <div className="page-masthead">
               <div className="masthead-brand">
-                <MushafLogo size={32} />
-                <div className="masthead-wordmark">
-                  <span className="masthead-arabic" lang="ar" dir="rtl">
-                    الْقُرْآنُ الْكَرِيمُ
-                  </span>
-                  <span className="masthead-title">
-                    mushaf<span className="masthead-tld">.ca</span>
-                  </span>
-                </div>
+                <MushafLogo height={38} />
+                <span className="masthead-arabic" lang="ar" dir="rtl">
+                  الْقُرْآنُ الْكَرِيمُ
+                </span>
               </div>
               <div className="masthead-meta">
                 {pageMode ? (
