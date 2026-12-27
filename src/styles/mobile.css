@@ -1,0 +1,311 @@
+@media (max-width: 640px) {
+  .app-shell {
+    overflow-x: clip;
+  }
+
+  .page-masthead {
+    gap: 0.45rem;
+    padding-bottom: 0.6rem;
+    margin-bottom: 0.65rem;
+  }
+
+  .masthead-brand {
+    gap: 0.35rem;
+  }
+
+  .mushaf-logo-svg {
+    height: 28px;
+    width: auto;
+  }
+
+  .masthead-arabic {
+    font-size: 1.05rem;
+    padding-left: 0.45rem;
+  }
+
+  .masthead-meta {
+    width: 100%;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .masthead-meta .pill-btn {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+
+  .mobile-topbar {
+    padding: 0.55rem 0.7rem;
+    gap: 0.45rem;
+  }
+
+  .topbar-left,
+  .nav-arrows {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.35rem;
+  }
+
+  .mobile-topbar .toggle-btn {
+    padding: 0.38rem 0.6rem;
+    font-size: 0.78rem;
+  }
+
+  .theme-select-pill {
+    padding: 0.25rem 0.5rem;
+  }
+
+  .icon-action-btn,
+  .pill-btn,
+  .toggle-btn {
+    min-height: 34px;
+  }
+
+  .options-tabs-bar {
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+    align-items: center;
+  }
+
+  .options-tabs-bar .toolbar-group {
+    flex: 1;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .options-tabs-bar .toolbar-group .pill-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 0.3rem 0.4rem;
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+
+  .options-minimize-text {
+    display: none;
+  }
+
+  .options-minimize-btn {
+    padding: 0.3rem 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .options-panel .options-sublabel {
+    min-width: 0;
+    flex-basis: 100%;
+    grid-column: 1 / -1;
+    margin-bottom: 0.1rem;
+  }
+
+  .options-panel .options-grid-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+    width: 100%;
+  }
+
+  .options-panel .options-grid-group .toggle-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .options-panel .select-wrap {
+    width: 100%;
+    justify-content: space-between;
+    padding: 0.2rem 0;
+  }
+
+  .options-panel .rich-select-trigger,
+  .options-panel .mushaf-select {
+    min-width: 145px;
+    justify-content: space-between;
+  }
+
+  .options-panel .options-subrow {
+    width: 100%;
+  }
+
+  .options-panel .ab-loop-wrap {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .options-panel .rich-select-menu {
+    left: auto;
+    right: 0;
+    max-width: calc(100vw - 2.5rem);
+  }
+
+  .options-panel .range-slider {
+    width: 145px;
+  }
+
+  .mini-player-bar {
+    left: 0.65rem;
+    right: 0.65rem;
+    transform: none;
+    max-width: none;
+    width: auto;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    padding: 0.6rem 0.7rem;
+    gap: 0.5rem;
+    border-radius: 14px;
+  }
+
+  .mini-player-primary {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
+
+  .mini-player-transport {
+    flex-shrink: 0;
+  }
+
+  .mini-player-end {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .mini-player-secondary {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.45rem;
+  }
+
+  .mini-player-scrub {
+    width: 100%;
+    flex: none;
+    gap: 0.45rem;
+  }
+
+  .mini-player-bar .mini-scrubber {
+    flex: 1;
+    width: auto;
+    min-width: 60px;
+  }
+
+  .mini-player-utils {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .mini-player-bar .icon-action-btn,
+  .mini-player-bar .pill-btn,
+  .mini-player-bar .mini-time {
+    flex-shrink: 0;
+  }
+
+  .mini-player-bar .mini-reciter-select {
+    max-width: 120px;
+  }
+
+  .search-input,
+  .search-modal-input,
+  .quick-ayah-input,
+  .ayah-note-textarea,
+  .share-range-input,
+  .bookmark-rename-input {
+    font-size: 16px;
+  }
+
+  .word-lookup-bar,
+  .word-lookup-bar.anchored,
+  .word-lookup-bar.anchored.above,
+  .word-lookup-bar.anchored.below {
+    position: fixed;
+    top: auto !important;
+    left: 0.65rem !important;
+    right: 0.65rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    transform: none !important;
+    max-width: none;
+    width: auto;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .app-shell.has-mini-player .word-lookup-bar,
+  .app-shell.has-mini-player .back-to-top {
+    bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .bookmarks-menu {
+    position: fixed;
+    left: 0.75rem;
+    right: 0.75rem;
+    top: auto;
+    min-width: 0;
+    max-width: none;
+    max-height: 50dvh;
+  }
+
+  .verse-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.45rem;
+  }
+
+  .verse-actions {
+    justify-content: flex-end;
+  }
+
+  .share-popover {
+    right: 0;
+    left: auto;
+    max-width: calc(100vw - 2rem);
+  }
+
+  .search-modal-backdrop {
+    padding: 0.75rem;
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .search-modal {
+    max-height: calc(100dvh - 1.5rem);
+  }
+
+  .help-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .help-tabs .pill-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .audio-error-toast {
+    max-width: calc(100vw - 1.5rem);
+    border-radius: 12px;
+    bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .hero-actions {
+    justify-content: center;
+    gap: 0.4rem;
+  }
+
+  .quick-ayah-form {
+    justify-content: center;
+  }
+
+  .sidebar {
+    width: min(300px, 86vw);
+  }
+
+  .learn-spotlight-main {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .learn-forms-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
