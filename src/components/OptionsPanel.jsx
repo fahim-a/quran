@@ -198,7 +198,7 @@ export function OptionsPanel({
 
           <label className="select-wrap" title="Adjust Arabic font size">
             <Icon d={ICONS.size} size={14} />
-            <span className="toolbar-label">Size ({arabicRem}rem)</span>
+            <span className="toolbar-label">Size ({Math.round((arabicRem / 2.8) * 100)}%)</span>
             <input
               type="range"
               min="1.5"

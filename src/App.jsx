@@ -1270,6 +1270,23 @@ export default function App() {
 
       <div className="main-area">
         <div className="container">
+          {!focusMode && (
+            <div className="page-masthead">
+              <div className="masthead-brand">
+                <span className="masthead-arabic" lang="ar" dir="rtl">
+                  الْقُرْآنُ الْكَرِيمُ
+                </span>
+                <span className="masthead-title">mushaf.ca</span>
+              </div>
+              <div className="masthead-meta">
+                {pageMode ? (
+                  <span className="masthead-page">Mushaf Page {activePage} / 604</span>
+                ) : (
+                  <span>Mushaf · Tajweed · Word-by-Word · Tafsīr</span>
+                )}
+              </div>
+            </div>
+          )}
           <div className="mobile-topbar">
             <div className="topbar-left">
               <button
