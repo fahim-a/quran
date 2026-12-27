@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ICONS } from '../constants';
 import { Icon } from './Icon';
 import { MushafLogo } from './MushafLogo';
@@ -80,18 +80,18 @@ const TASHKEEL_CARDS = [
 ];
 
 const SHORT_WORDS = [
-  { word: 'بِسْمِ', translit: 'bismi', meaning: 'In the name of', parts: ['بِ', 'سْ', 'مِ'] },
-  { word: 'قُلْ', translit: 'qul', meaning: 'Say', parts: ['قُ', 'لْ'] },
-  { word: 'رَبِّ', translit: 'rabbi', meaning: 'Lord', parts: ['رَ', 'بِّ'] },
-  { word: 'نُورٌ', translit: 'nūrun', meaning: 'Light', parts: ['نُو', 'رٌ'] },
-  { word: 'حَقٌّ', translit: 'ḥaqqun', meaning: 'Truth', parts: ['حَ', 'قٌّ'] },
-  { word: 'صَبْرٌ', translit: 'ṣabrun', meaning: 'Patience', parts: ['صَ', 'بْ', 'رٌ'] },
-  { word: 'سَلَامٌ', translit: 'salāmun', meaning: 'Peace', parts: ['سَ', 'لَا', 'مٌ'] },
-  { word: 'رَحْمَةٌ', translit: 'raḥmatun', meaning: 'Mercy', parts: ['رَ', 'حْ', 'مَ', 'ةٌ'] },
-  { word: 'كِتَابٌ', translit: 'kitābun', meaning: 'Book', parts: ['كِ', 'تَا', 'بٌ'] },
-  { word: 'هُدًى', translit: 'hudan', meaning: 'Guidance', parts: ['هُ', 'دًى'] },
-  { word: 'شَمْسٌ', translit: 'shamsun', meaning: 'Sun', parts: ['شَ', 'مْ', 'سٌ'] },
-  { word: 'قَمَرٌ', translit: 'qamarun', meaning: 'Moon', parts: ['قَ', 'مَ', 'رٌ'] },
+  { word: 'بِسْمِ', translit: 'bismi', meaning: 'In the name of', parts: ['بِ', 'سْ', 'مِ'], wbw: '001_001_001' },
+  { word: 'رَبِّ', translit: 'rabbi', meaning: 'Lord', parts: ['رَ', 'بِّ'], wbw: '001_002_003' },
+  { word: 'مَـٰلِكِ', translit: 'māliki', meaning: '(The) Master', parts: ['مَـٰ', 'لِ', 'كِ'], wbw: '001_004_001' },
+  { word: 'هُدًى', translit: 'hudan', meaning: 'Guidance', parts: ['هُ', 'دًى'], wbw: '002_002_006' },
+  { word: 'قُلْ', translit: 'qul', meaning: 'Say', parts: ['قُ', 'لْ'], wbw: '002_080_008' },
+  { word: 'حَقَّ', translit: 'ḥaqqa', meaning: 'Truth', parts: ['حَ', 'قَّ'], wbw: '002_121_005' },
+  { word: 'رَحْمَةِ', translit: 'raḥmati', meaning: 'Mercy', parts: ['رَ', 'حْ', 'مَ', 'ةِ'], wbw: '003_107_006' },
+  { word: 'نُورٌ', translit: 'nūrun', meaning: 'Light', parts: ['نُو', 'رٌ'], wbw: '005_015_021' },
+  { word: 'كِتَابٌ', translit: 'kitābun', meaning: 'Book', parts: ['كِ', 'تَا', 'بٌ'], wbw: '013_038_021' },
+  { word: 'سَلَـٰمٌ', translit: 'salāmun', meaning: 'Peace', parts: ['سَ', 'لَـٰ', 'مٌ'], wbw: '036_058_001' },
+  { word: 'أَحَدٌ', translit: 'aḥadun', meaning: 'the One', parts: ['أَ', 'حَ', 'دٌ'], wbw: '112_001_004' },
+  { word: 'ٱلسَّمَآءِ', translit: 'as-samāʾi', meaning: 'the heaven', parts: ['ٱلسَّ', 'مَآ', 'ءِ'], wbw: '002_029_012' },
 ];
 
 const SANDBOX_MARKS = [
@@ -103,28 +103,44 @@ const SANDBOX_MARKS = [
   ['Tanwīn', '\u064B'],
 ];
 
-function speakArabic(text) {
-  if (typeof window === 'undefined' || !window.speechSynthesis || !text) return;
-  try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'ar-SA';
-    utter.rate = 0.78;
-    window.speechSynthesis.speak(utter);
-  } catch {
-    // ignore speech synthesis errors
-  }
-}
-
 export function LearnModal({ open, onClose, activeFontFamily }) {
   const [tab, setTab] = useState('letters');
   const [selectedIdx, setSelectedIdx] = useState(1);
   const [sandboxText, setSandboxText] = useState('بَسَمَ');
+  const [playingWbw, setPlayingWbw] = useState(null);
+  const audioRef = useRef(null);
+
+  useEffect(() => {
+    if (!open && audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+      setPlayingWbw(null);
+    }
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    };
+  }, [open]);
 
   if (!open) return null;
 
   const activeLetter = ARABIC_LETTERS[selectedIdx] || ARABIC_LETTERS[0];
-  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+  const playWordAudio = (wbwCode) => {
+    if (!wbwCode) return;
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    const audio = new Audio(`https://audio.qurancdn.com/wbw/${wbwCode}.mp3`);
+    audioRef.current = audio;
+    setPlayingWbw(wbwCode);
+    audio.onended = () => setPlayingWbw((cur) => (cur === wbwCode ? null : cur));
+    audio.onerror = () => setPlayingWbw((cur) => (cur === wbwCode ? null : cur));
+    audio.play().catch(() => setPlayingWbw((cur) => (cur === wbwCode ? null : cur)));
+  };
 
   return (
     <div className="search-modal-backdrop" onClick={onClose}>
@@ -213,17 +229,6 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                         : 'Connects smoothly to letters before and after it.'}
                     </div>
                   </div>
-                  {canSpeak && (
-                    <button
-                      type="button"
-                      className="pill-btn"
-                      title={`Hear ${activeLetter.name}`}
-                      onClick={() => speakArabic(activeLetter.ch)}
-                    >
-                      <Icon d={ICONS.volume} size={13} />
-                      <span>Hear</span>
-                    </button>
-                  )}
                 </div>
 
                 <div className="learn-forms-row" dir="rtl">
@@ -248,20 +253,14 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                     ['Shaddah', `${activeLetter.ch}\u0651\u064E`],
                     ['Tanwīn', `${activeLetter.ch}\u064B`],
                   ].map(([lbl, sample]) => (
-                    <button
-                      key={lbl}
-                      type="button"
-                      className="learn-form-chip learn-form-btn"
-                      title={canSpeak ? `Tap to hear ${lbl}` : lbl}
-                      onClick={() => canSpeak && speakArabic(sample)}
-                    >
+                    <div key={lbl} className="learn-form-chip" title={lbl}>
                       <span className="learn-form-ar" style={{ fontFamily: activeFontFamily }}>
                         {sample}
                       </span>
                       <span className="learn-form-lbl" dir="ltr">
                         {lbl}
                       </span>
-                    </button>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -272,10 +271,7 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                     key={item.ch}
                     type="button"
                     className={`learn-alpha-tile ${idx === selectedIdx ? 'active' : ''}`}
-                    onClick={() => {
-                      setSelectedIdx(idx);
-                      if (canSpeak) speakArabic(item.ch);
-                    }}
+                    onClick={() => setSelectedIdx(idx)}
                   >
                     {item.heavy && <span className="learn-heavy-dot" title="Heavy letter" />}
                     <span className="learn-alpha-ar" style={{ fontFamily: activeFontFamily }}>
@@ -292,17 +288,6 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                 <div className="learn-sandbox-header">
                   <strong>Build a Word Sandbox</strong>
                   <div className="toolbar-group">
-                    {canSpeak && (
-                      <button
-                        type="button"
-                        className="pill-btn"
-                        disabled={!sandboxText}
-                        onClick={() => speakArabic(sandboxText)}
-                      >
-                        <Icon d={ICONS.volume} size={13} />
-                        <span>Hear Word</span>
-                      </button>
-                    )}
                     <button
                       type="button"
                       className="pill-btn"
@@ -366,20 +351,13 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                           {card.desc}
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        className="learn-speak-chip"
-                        title={canSpeak ? `Tap to hear ${card.name}` : card.name}
-                        onClick={() => canSpeak && speakArabic(card.mark.split(' · ')[0])}
+                      <span
+                        className="tajweed-arabic"
+                        dir="rtl"
+                        style={{ fontFamily: activeFontFamily }}
                       >
-                        <span
-                          className="tajweed-arabic"
-                          dir="rtl"
-                          style={{ fontFamily: activeFontFamily }}
-                        >
-                          {card.mark}
-                        </span>
-                      </button>
+                        {card.mark}
+                      </span>
                     </div>
                   </div>
                 ))}
@@ -391,15 +369,16 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
             <div className="help-block">
               <p className="learn-intro">
                 Practice blending individual letters and Tashkeel into real, familiar Qur&apos;anic
-                words. Tap any word to hear it spoken aloud.
+                words. Tap any word to hear a reciter pronounce it.
               </p>
               <div className="learn-words-grid">
                 {SHORT_WORDS.map((item) => (
                   <button
                     key={item.word}
                     type="button"
-                    className="learn-word-card"
-                    onClick={() => canSpeak && speakArabic(item.word)}
+                    className={`learn-word-card ${playingWbw === item.wbw ? 'active' : ''}`}
+                    title={`Hear ${item.translit}`}
+                    onClick={() => playWordAudio(item.wbw)}
                   >
                     <span
                       className="learn-word-ar"
@@ -416,7 +395,9 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                         </span>
                       ))}
                     </div>
-                    <span className="learn-word-tr">{item.translit}</span>
+                    <span className="learn-word-tr">
+                      <Icon d={ICONS.volume} size={12} /> {item.translit}
+                    </span>
                     <span className="learn-word-en">{item.meaning}</span>
                   </button>
                 ))}
