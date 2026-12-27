@@ -1,7 +1,7 @@
 {
-  "name": "Al-Qur'an Al-Kareem — Word-by-Word Study",
-  "short_name": "Qur'an",
-  "description": "Static word-by-word Qur'an reader with Uthmani/IndoPak/Imlaei scripts, Tajweed, transliteration, and Saheeh International translation.",
+  "name": "mushaf.ca — Al-Qur'an Al-Kareem",
+  "short_name": "mushaf.ca",
+  "description": "Calm, offline-capable Qur'an reader and study app with Uthmani, IndoPak, and Imlaei scripts, Tajweed, 12 reciters, 8 translations, and dual Tafsīrs.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#111315",

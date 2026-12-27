@@ -1,0 +1,558 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { RECITERS } from '../constants';
+import { pad3 } from '../utils/arabic';
+
+export function useQuranAudio({
+  surahId,
+  setSurahId,
+  currentChapter,
+  chapterMap,
+  versesLength,
+  reciter,
+  playbackRate,
+  repeatMode,
+  recitePauseSec,
+  autoAdvance,
+  abLoop,
+}) {
+  const [playingKey, setPlayingKey] = useState(null);
+  const [audioPaused, setAudioPaused] = useState(false);
+  const [audioBuffering, setAudioBuffering] = useState(false);
+  const [previewReciter, setPreviewReciter] = useState(null);
+  const [activeAudioWord, setActiveAudioWord] = useState(null);
+  const [audioProgress, setAudioProgress] = useState({ current: 0, duration: 0 });
+  const [sleepMode, setSleepMode] = useState('off');
+  const [sleepDeadline, setSleepDeadline] = useState(null);
+
+  const audioCacheRef = useRef(new Map());
+  const audioRef = useRef(null);
+  const rafRef = useRef(null);
+  const tickFnRef = useRef(null);
+  const repeatModeRef = useRef(repeatMode);
+  const repeatDoneRef = useRef(0);
+  const recitePauseRef = useRef(recitePauseSec);
+  const recitePauseTimerRef = useRef(null);
+  const abLoopRef = useRef(abLoop);
+  const playingKeyRef = useRef(playingKey);
+  const activeAudioWordRef = useRef(activeAudioWord);
+  const playbackRateRef = useRef(playbackRate);
+  const autoAdvanceRef = useRef(autoAdvance);
+  const sleepModeRef = useRef(sleepMode);
+  const sleepDeadlineRef = useRef(sleepDeadline);
+  const pendingAutoPlayRef = useRef(null);
+
+  useEffect(() => { abLoopRef.current = abLoop; }, [abLoop]);
+  useEffect(() => { playingKeyRef.current = playingKey; }, [playingKey]);
+  useEffect(() => { activeAudioWordRef.current = activeAudioWord; }, [activeAudioWord]);
+  useEffect(() => { repeatModeRef.current = repeatMode; }, [repeatMode]);
+  useEffect(() => { recitePauseRef.current = recitePauseSec; }, [recitePauseSec]);
+  useEffect(() => { autoAdvanceRef.current = autoAdvance; }, [autoAdvance]);
+  useEffect(() => {
+    playbackRateRef.current = playbackRate;
+    if (audioRef.current) audioRef.current.playbackRate = playbackRate;
+  }, [playbackRate]);
+
+  useEffect(() => {
+    sleepModeRef.current = sleepMode;
+    if (sleepMode === '15') setSleepDeadline(Date.now() + 15 * 60 * 1000);
+    else if (sleepMode === '30') setSleepDeadline(Date.now() + 30 * 60 * 1000);
+    else setSleepDeadline(null);
+  }, [sleepMode]);
+
+  useEffect(() => { sleepDeadlineRef.current = sleepDeadline; }, [sleepDeadline]);
+
+  const stopAudio = useCallback(() => {
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (recitePauseTimerRef.current) {
+      clearTimeout(recitePauseTimerRef.current);
+      recitePauseTimerRef.current = null;
+    }
+    tickFnRef.current = null;
+    if (audioRef.current) {
+      audioRef.current.pause();
+    }
+    setPlayingKey(null);
+    setAudioPaused(false);
+    setAudioBuffering(false);
+    setPreviewReciter(null);
+    setActiveAudioWord(null);
+    setAudioProgress({ current: 0, duration: 0 });
+  }, []);
+
+  useEffect(() => {
+    if (sleepMode !== '15' && sleepMode !== '30') return;
+    const id = setInterval(() => {
+      if (sleepDeadlineRef.current && Date.now() >= sleepDeadlineRef.current) {
+        stopAudio();
+        setSleepMode('off');
+      }
+    }, 5000);
+    return () => clearInterval(id);
+  }, [sleepMode, stopAudio]);
+
+  const attachAudioStatus = useCallback((audio) => {
+    audio.onloadstart = () => setAudioBuffering(true);
+    audio.onwaiting = () => setAudioBuffering(true);
+    audio.oncanplay = () => setAudioBuffering(false);
+    audio.onplaying = () => setAudioBuffering(false);
+  }, []);
+
+  const togglePauseAudio = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio || !playingKeyRef.current) return;
+    if (audio.paused) {
+      audio.playbackRate = playbackRateRef.current;
+      audio
+        .play()
+        .then(() => {
+          setAudioPaused(false);
+          if (tickFnRef.current) {
+            if (recitePauseTimerRef.current) {
+              clearTimeout(recitePauseTimerRef.current);
+              recitePauseTimerRef.current = null;
+            }
+            if (rafRef.current) cancelAnimationFrame(rafRef.current);
+            rafRef.current = requestAnimationFrame(tickFnRef.current);
+          }
+        })
+        .catch(() => stopAudio());
+    } else {
+      audio.pause();
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      setAudioPaused(true);
+    }
+  }, [stopAudio]);
+
+  const focusActiveAudio = useCallback(() => {
+    let targetS = activeAudioWordRef.current?.s;
+    let targetN = activeAudioWordRef.current?.n;
+    const curKey = playingKeyRef.current;
+    if ((!targetS || !targetN) && curKey) {
+      const parts = curKey.split(':');
+      if (parts.length >= 3) {
+        targetS = Number(parts[1]);
+        targetN = Number(parts[2]);
+      } else if (parts[0] === 'surah' && parts[1]) {
+        targetS = Number(parts[1]);
+        targetN = 1;
+      }
+    }
+    if (!targetS) return;
+    if (targetS !== surahId) {
+      setSurahId(targetS);
+    }
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const wordEl = document.querySelector('.audio-active');
+        if (wordEl) {
+          wordEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+          return;
+        }
+        if (targetN) {
+          const ayahEl = document.getElementById(`ayah-${targetS}-${targetN}`);
+          if (ayahEl) ayahEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+    });
+  }, [surahId, setSurahId]);
+
+  const playAudio = useCallback((key, url) => {
+    if (playingKeyRef.current === key) {
+      stopAudio();
+      return;
+    }
+    stopAudio();
+    const audio = new Audio(url);
+    attachAudioStatus(audio);
+    audioRef.current = audio;
+    setPlayingKey(key);
+    audio.onended = () => stopAudio();
+    audio.onerror = () => stopAudio();
+    audio.play().catch(() => stopAudio());
+  }, [stopAudio, attachAudioStatus]);
+
+  const loadAudioTimings = useCallback(async (targetSurah, targetReciter) => {
+    const cacheKey = `${targetReciter}:${targetSurah}`;
+    let timingData = audioCacheRef.current.get(cacheKey);
+    if (!timingData) {
+      const folder = RECITERS[targetReciter]?.folder || 'audio';
+      const res = await fetch(`./data/${folder}/${targetSurah}.json`);
+      if (!res.ok) throw new Error('No timing data');
+      timingData = await res.json();
+      audioCacheRef.current.set(cacheKey, timingData);
+    }
+    return timingData;
+  }, []);
+
+  const playSyncedAyah = useCallback(async (targetSurah, ayahNum, overrideReciter = null) => {
+    const activeRec = overrideReciter || reciter;
+    const key = `ayah:${targetSurah}:${ayahNum}`;
+    if (!overrideReciter && playingKeyRef.current === key) {
+      stopAudio();
+      return;
+    }
+    stopAudio();
+    repeatDoneRef.current = 0;
+    if (overrideReciter && overrideReciter !== reciter) setPreviewReciter(overrideReciter);
+    setPlayingKey(key);
+
+    try {
+      const timingData = await loadAudioTimings(targetSurah, activeRec);
+      const entry = timingData?.t?.[ayahNum];
+      if (!timingData?.url || !entry) {
+        playAudio(key, `https://verses.quran.com/Alafasy/mp3/${pad3(targetSurah)}${pad3(ayahNum)}.mp3`);
+        return;
+      }
+
+      const [fromMs, toMs, segments] = entry;
+      const srcKey = `${activeRec}:${targetSurah}`;
+      const audio =
+        audioRef.current && audioRef.current.dataset?.srcKey === srcKey
+          ? audioRef.current
+          : new Audio(timingData.url);
+      attachAudioStatus(audio);
+      audio.dataset.srcKey = srcKey;
+      audioRef.current = audio;
+
+      const startSec = fromMs / 1000;
+      const beginPlayback = () => {
+        audio.currentTime = startSec;
+        audio.playbackRate = playbackRateRef.current;
+        audio.play().catch(() => stopAudio());
+
+        let lastPos = -1;
+        const tick = () => {
+          if (audio.paused || audio.ended) return;
+          const ms = audio.currentTime * 1000;
+          if (ms >= toMs) {
+            const targetRepeats = repeatModeRef.current;
+            if (targetRepeats === 0 || repeatDoneRef.current + 1 < targetRepeats) {
+              repeatDoneRef.current += 1;
+              lastPos = -1;
+              const gapMs = recitePauseRef.current * 1000;
+              if (gapMs > 0) {
+                audio.pause();
+                recitePauseTimerRef.current = setTimeout(() => {
+                  if (!audioRef.current) return;
+                  audio.currentTime = startSec;
+                  audio.play().catch(() => stopAudio());
+                }, gapMs);
+              } else {
+                audio.currentTime = startSec;
+              }
+            } else {
+              stopAudio();
+              return;
+            }
+          }
+          let foundPos = null;
+          for (let i = 0; i < segments.length; i++) {
+            const [pos, s, e] = segments[i];
+            if (ms >= s && ms < e) {
+              foundPos = pos;
+              break;
+            }
+          }
+          if (foundPos !== null && foundPos !== lastPos) {
+            lastPos = foundPos;
+            setActiveAudioWord({ s: targetSurah, n: ayahNum, pos: foundPos });
+          }
+          rafRef.current = requestAnimationFrame(tick);
+        };
+        tickFnRef.current = tick;
+        rafRef.current = requestAnimationFrame(tick);
+      };
+
+      audio.onended = () => {
+        const targetRepeats = repeatModeRef.current;
+        if (targetRepeats === 0 || repeatDoneRef.current + 1 < targetRepeats) {
+          repeatDoneRef.current += 1;
+          audio.currentTime = startSec;
+          audio.play().catch(() => stopAudio());
+        } else {
+          stopAudio();
+        }
+      };
+      audio.onerror = () => stopAudio();
+
+      if (audio.readyState >= 1) beginPlayback();
+      else {
+        audio.addEventListener('loadedmetadata', beginPlayback, { once: true });
+        audio.load();
+      }
+    } catch {
+      playAudio(key, `https://verses.quran.com/Alafasy/mp3/${pad3(targetSurah)}${pad3(ayahNum)}.mp3`);
+    }
+  }, [reciter, stopAudio, loadAudioTimings, playAudio, attachAudioStatus]);
+
+  const playFullSurah = useCallback(async (targetSurah, startAyah = 1, overrideReciter = null) => {
+    const activeRec = overrideReciter || reciter;
+    const key = startAyah > 1 ? `surah:${targetSurah}:${startAyah}` : `surah:${targetSurah}`;
+    if (!overrideReciter && playingKeyRef.current === key) {
+      stopAudio();
+      return;
+    }
+    stopAudio();
+    repeatDoneRef.current = 0;
+    if (overrideReciter && overrideReciter !== reciter) setPreviewReciter(overrideReciter);
+    setPlayingKey(key);
+
+    try {
+      const timingData = await loadAudioTimings(targetSurah, activeRec);
+      if (!timingData?.url) {
+        stopAudio();
+        return;
+      }
+
+      const entries = Object.entries(timingData.t || {})
+        .map(([k, v]) => [Number(k), v])
+        .sort((a, b) => a[0] - b[0]);
+
+      const activeAb = abLoopRef.current?.active ? abLoopRef.current : null;
+      const effectiveStartAyah = activeAb ? activeAb.from : startAyah;
+      const startEntry = timingData?.t?.[effectiveStartAyah];
+      const startSec = effectiveStartAyah > 1 && startEntry ? startEntry[0] / 1000 : 0;
+      const abEndMs = activeAb && timingData?.t?.[activeAb.to] ? timingData.t[activeAb.to][1] : null;
+
+      const srcKey = `${activeRec}:${targetSurah}`;
+      const audio =
+        audioRef.current && audioRef.current.dataset?.srcKey === srcKey
+          ? audioRef.current
+          : new Audio(timingData.url);
+      attachAudioStatus(audio);
+      audio.dataset.srcKey = srcKey;
+      audioRef.current = audio;
+
+      const beginPlayback = () => {
+        audio.currentTime = startSec;
+        audio.playbackRate = playbackRateRef.current;
+        audio.play().catch(() => stopAudio());
+
+        let lastAyah = -1;
+        let lastPos = -1;
+        let lastProgUpdate = 0;
+        const tick = () => {
+          if (audio.paused || audio.ended) return;
+          const ms = audio.currentTime * 1000;
+          if (abLoopRef.current?.active && abEndMs && ms >= abEndMs) {
+            const gapMs = recitePauseRef.current * 1000;
+            lastAyah = -1;
+            lastPos = -1;
+            if (gapMs > 0) {
+              audio.pause();
+              recitePauseTimerRef.current = setTimeout(() => {
+                if (audioRef.current === audio) {
+                  audio.currentTime = startSec;
+                  audio.play().catch(() => stopAudio());
+                }
+              }, gapMs);
+              return;
+            }
+            audio.currentTime = startSec;
+          }
+          if (ms - lastProgUpdate > 400 || lastProgUpdate === 0) {
+            lastProgUpdate = ms;
+            setAudioProgress({
+              current: audio.currentTime || 0,
+              duration: Number.isFinite(audio.duration) ? audio.duration : 0,
+            });
+          }
+          let activeEntry = null;
+          for (let i = 0; i < entries.length; i++) {
+            const [num, data] = entries[i];
+            if (ms >= data[0] && ms < data[1]) {
+              activeEntry = [num, data];
+              break;
+            }
+          }
+          if (activeEntry) {
+            const [ayahNum, [, , segments]] = activeEntry;
+            if (ayahNum !== lastAyah) {
+              const prevAyah = lastAyah;
+              lastAyah = ayahNum;
+              lastPos = -1;
+              requestAnimationFrame(() => {
+                const el = document.getElementById(`ayah-${targetSurah}-${ayahNum}`);
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              });
+              if (prevAyah !== -1 && recitePauseRef.current > 0) {
+                audio.pause();
+                recitePauseTimerRef.current = setTimeout(() => {
+                  if (audioRef.current === audio) audio.play().catch(() => stopAudio());
+                }, recitePauseRef.current * 1000);
+                return;
+              }
+            }
+            let foundPos = null;
+            for (let i = 0; i < segments.length; i++) {
+              const [pos, s, e] = segments[i];
+              if (ms >= s && ms < e) {
+                foundPos = pos;
+                break;
+              }
+            }
+            if (foundPos !== null && foundPos !== lastPos) {
+              lastPos = foundPos;
+              setActiveAudioWord({ s: targetSurah, n: ayahNum, pos: foundPos });
+            }
+          }
+          rafRef.current = requestAnimationFrame(tick);
+        };
+        tickFnRef.current = tick;
+        rafRef.current = requestAnimationFrame(tick);
+      };
+
+      audio.onended = () => {
+        if (sleepModeRef.current === 'surah') {
+          setSleepMode('off');
+          stopAudio();
+        } else if (autoAdvanceRef.current && targetSurah < 114) {
+          pendingAutoPlayRef.current = targetSurah + 1;
+          setSurahId(targetSurah + 1);
+        } else {
+          stopAudio();
+        }
+      };
+      audio.onerror = () => stopAudio();
+
+      if (audio.readyState >= 1) beginPlayback();
+      else {
+        audio.addEventListener('loadedmetadata', beginPlayback, { once: true });
+        audio.load();
+      }
+    } catch {
+      stopAudio();
+    }
+  }, [reciter, stopAudio, loadAudioTimings, attachAudioStatus, setSurahId]);
+
+  useEffect(() => {
+    const curKey = playingKeyRef.current;
+    if (curKey && (curKey.startsWith('surah:') || curKey.startsWith('ayah:'))) {
+      const parts = curKey.split(':');
+      const s = activeAudioWordRef.current?.s || Number(parts[1]) || surahId;
+      const n = activeAudioWordRef.current?.n || Number(parts[2]) || 1;
+      setPreviewReciter(null);
+      if (curKey.startsWith('surah:')) playFullSurah(s, n, reciter);
+      else playSyncedAyah(s, n, reciter);
+    } else {
+      stopAudio();
+    }
+  }, [reciter]);
+
+  const stepAyahAudio = useCallback((delta) => {
+    const curKey = playingKeyRef.current;
+    if (!curKey) return;
+    let targetS = activeAudioWordRef.current?.s;
+    let targetN = activeAudioWordRef.current?.n;
+    if ((!targetS || !targetN) && curKey) {
+      const parts = curKey.split(':');
+      if (parts.length >= 3) {
+        targetS = Number(parts[1]);
+        targetN = Number(parts[2]);
+      } else if (parts[0] === 'surah' && parts[1]) {
+        targetS = Number(parts[1]);
+        targetN = 1;
+      }
+    }
+    if (!targetS) return;
+    const maxAyah = chapterMap.get(targetS)?.versesCount || versesLength || 286;
+    const nextN = Math.max(1, Math.min(maxAyah, (targetN || 1) + delta));
+    const activeRec = previewReciter || reciter;
+    if (curKey.startsWith('surah:')) {
+      const cached = audioCacheRef.current.get(`${activeRec}:${targetS}`);
+      const entry = cached?.t?.[nextN];
+      if (audioRef.current && entry && audioRef.current.dataset?.srcKey === `${activeRec}:${targetS}`) {
+        audioRef.current.currentTime = entry[0] / 1000;
+        if (audioRef.current.paused) togglePauseAudio();
+        return;
+      }
+      playFullSurah(targetS, nextN, activeRec);
+    } else if (curKey.startsWith('ayah:')) {
+      playSyncedAyah(targetS, nextN, activeRec);
+    }
+  }, [chapterMap, versesLength, previewReciter, reciter, togglePauseAudio, playFullSurah, playSyncedAyah]);
+
+  const handlePreviewReciter = useCallback((nextRec) => {
+    const curKey = playingKeyRef.current;
+    if (!curKey) return;
+    let targetS = activeAudioWordRef.current?.s;
+    let targetN = activeAudioWordRef.current?.n;
+    if ((!targetS || !targetN) && curKey) {
+      const parts = curKey.split(':');
+      if (parts.length >= 3) {
+        targetS = Number(parts[1]);
+        targetN = Number(parts[2]);
+      } else if (parts[0] === 'surah' && parts[1]) {
+        targetS = Number(parts[1]);
+        targetN = 1;
+      }
+    }
+    if (!targetS) return;
+    setPreviewReciter(nextRec === reciter ? null : nextRec);
+    if (curKey.startsWith('surah:')) playFullSurah(targetS, targetN || 1, nextRec);
+    else playSyncedAyah(targetS, targetN || 1, nextRec);
+  }, [reciter, playFullSurah, playSyncedAyah]);
+
+  const rewind10 = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - 10);
+    }
+  }, []);
+
+  const seekAudio = useCallback((val) => {
+    if (audioRef.current) audioRef.current.currentTime = val;
+  }, []);
+
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || !playingKey) return;
+    const chName = currentChapter?.name || `Surah ${surahId}`;
+    const recLabel = RECITERS[previewReciter || reciter]?.label || 'Alafasy';
+    const ayahLabel = activeAudioWord ? `${activeAudioWord.s}:${activeAudioWord.n}` : `Surah ${surahId}`;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: `${chName} (${ayahLabel})`,
+        artist: recLabel,
+        album: 'mushaf.ca',
+      });
+      navigator.mediaSession.setActionHandler('play', () => {
+        if (audioRef.current?.paused) togglePauseAudio();
+      });
+      navigator.mediaSession.setActionHandler('pause', () => {
+        if (audioRef.current && !audioRef.current.paused) togglePauseAudio();
+      });
+      navigator.mediaSession.setActionHandler('stop', () => stopAudio());
+      navigator.mediaSession.setActionHandler('previoustrack', () => stepAyahAudio(-1));
+      navigator.mediaSession.setActionHandler('nexttrack', () => stepAyahAudio(1));
+    } catch {
+      // ignore unsupported MediaSession handlers
+    }
+  }, [playingKey, surahId, currentChapter, reciter, previewReciter, activeAudioWord, togglePauseAudio, stopAudio, stepAyahAudio]);
+
+  return {
+    playingKey,
+    audioPaused,
+    audioBuffering,
+    previewReciter,
+    activeAudioWord,
+    audioProgress,
+    sleepMode,
+    setSleepMode,
+    pendingAutoPlayRef,
+    stopAudio,
+    togglePauseAudio,
+    focusActiveAudio,
+    playAudio,
+    playSyncedAyah,
+    playFullSurah,
+    stepAyahAudio,
+    handlePreviewReciter,
+    rewind10,
+    seekAudio,
+  };
+}

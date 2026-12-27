@@ -49,12 +49,26 @@ export function SearchModal({
             placeholder="Search English, Arabic, or jump (e.g. 2:255) across 6,236 ayat..."
             value={fullQuery}
             onChange={(e) => onChangeQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              if (directJumpMatch) {
+                e.preventDefault();
+                onClose();
+                onSelectSurah(directJumpMatch.s, directJumpMatch.n);
+              } else if (fullSearchResults.length > 0) {
+                e.preventDefault();
+                const first = fullSearchResults[0];
+                onClose();
+                onSelectSurah(first.s, first.n);
+              }
+            }}
             autoFocus
           />
           <button
             type="button"
             className="icon-action-btn"
             title="Close search (Esc)"
+            aria-label="Close search"
             onClick={onClose}
           >
             <Icon d={ICONS.close} size={15} />

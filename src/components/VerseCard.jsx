@@ -124,14 +124,9 @@ export const VerseCard = React.memo(function VerseCard({
           {noteText && (
             <button
               type="button"
-              className="muqattaat-badge"
-              style={{
-                cursor: 'pointer',
-                background: 'rgba(201, 168, 76, 0.14)',
-                borderColor: 'rgba(201, 168, 76, 0.35)',
-                color: 'var(--gold)',
-              }}
+              className="muqattaat-badge note-pill-btn"
               title="View or edit your study note"
+              aria-label={`View or edit study note for ayah ${verse.n}`}
               onClick={() => {
                 setNoteDraft(noteText || '');
                 onToggleNote(verse.n);
@@ -150,6 +145,7 @@ export const VerseCard = React.memo(function VerseCard({
                 ? 'Stop recitation'
                 : 'Play this ayah with word-synced highlighting'
             }
+            aria-label={isPlayingThisAyah ? `Stop ayah ${verse.n}` : `Play ayah ${verse.n}`}
             onClick={() => onPlayAyah(surahId, verse.n)}
           >
             <Icon d={isPlayingThisAyah ? ICONS.stop : ICONS.play} size={13} />
@@ -158,6 +154,8 @@ export const VerseCard = React.memo(function VerseCard({
             type="button"
             className={`icon-action-btn ${isTafsirOpen ? 'active' : ''}`}
             title="Read Tafsīr for this ayah"
+            aria-label={`Read Tafsīr for ayah ${verse.n}`}
+            aria-expanded={isTafsirOpen}
             onClick={() => onToggleTafsir(verse.n)}
           >
             <Icon d={ICONS.wordTrans} size={14} />
@@ -168,6 +166,7 @@ export const VerseCard = React.memo(function VerseCard({
               type="button"
               className={`icon-action-btn ${copiedMode || isShareOpen ? 'active' : ''}`}
               title="More actions: Play from here, Study note, Copy, Share PNG"
+              aria-label={`More actions for ayah ${verse.n}`}
               aria-expanded={isShareOpen}
               onClick={(e) => {
                 e.stopPropagation();

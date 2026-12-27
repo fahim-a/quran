@@ -32,22 +32,14 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
       >
         <div className="search-modal-header">
           <MushafLogo height={24} />
-          <span
-            style={{
-              flex: 1,
-              fontSize: '0.88rem',
-              fontWeight: 600,
-              color: 'var(--muted)',
-              paddingLeft: '0.55rem',
-              borderLeft: '1px solid var(--border)',
-            }}
-          >
+          <span className="help-modal-subtitle">
             Live Guide
           </span>
           <button
             type="button"
             className="icon-action-btn"
             title="Close (Esc)"
+            aria-label="Close guide"
             onClick={onClose}
           >
             <Icon d={ICONS.close} size={15} />

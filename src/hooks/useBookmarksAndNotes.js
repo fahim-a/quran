@@ -1,0 +1,94 @@
+import { useCallback, useEffect, useState } from 'react';
+import { getJsonStorage, setJsonStorage } from '../utils/storage';
+
+function loadInitialBookmarks() {
+  const list = getJsonStorage('quran_bookmarks', null);
+  if (Array.isArray(list)) return list;
+  const legacy = getJsonStorage('quran_bookmark', null);
+  if (legacy?.s && legacy?.n) {
+    return [{ id: `${legacy.s}:${legacy.n}`, s: legacy.s, n: legacy.n, label: `Ayah ${legacy.s}:${legacy.n}` }];
+  }
+  return [];
+}
+
+export function useBookmarksAndNotes() {
+  const [bookmarks, setBookmarks] = useState(loadInitialBookmarks);
+  const [readSurahs, setReadSurahs] = useState(() => new Set(getJsonStorage('quran_read_surahs', [])));
+  const [notesMap, setNotesMap] = useState(() => getJsonStorage('quran_notes', {}));
+  const [openNoteAyah, setOpenNoteAyah] = useState(null);
+
+  useEffect(() => {
+    setJsonStorage('quran_bookmarks', bookmarks);
+  }, [bookmarks]);
+
+  useEffect(() => {
+    setJsonStorage('quran_read_surahs', [...readSurahs]);
+  }, [readSurahs]);
+
+  useEffect(() => {
+    setJsonStorage('quran_notes', notesMap);
+  }, [notesMap]);
+
+  const toggleBookmark = useCallback((surahId, ayahNum, chapterMap) => {
+    const id = `${surahId}:${ayahNum}`;
+    setBookmarks((prev) => {
+      if (prev.some((b) => b.id === id)) {
+        return prev.filter((b) => b.id !== id);
+      }
+      const chName = chapterMap.get(surahId)?.name || `Surah ${surahId}`;
+      return [{ id, s: surahId, n: ayahNum, label: `${chName} ${surahId}:${ayahNum}` }, ...prev];
+    });
+  }, []);
+
+  const removeBookmark = useCallback((id) => {
+    setBookmarks((prev) => prev.filter((x) => x.id !== id));
+  }, []);
+
+  const toggleSurahRead = useCallback((id) => {
+    setReadSurahs((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const handleSaveNote = useCallback((key, text) => {
+    setNotesMap((prev) => {
+      const next = { ...prev };
+      const trimmed = (text || '').trim();
+      if (trimmed) next[key] = trimmed;
+      else delete next[key];
+      return next;
+    });
+    setOpenNoteAyah(null);
+  }, []);
+
+  const handleExportNotes = useCallback(() => {
+    const entries = Object.entries(notesMap);
+    if (!entries.length) return;
+    const md = entries.map(([ref, txt]) => `### Qur'an ${ref}\n${txt}\n`).join('\n');
+    const blob = new Blob([`# mushaf.ca Study Notes\n\n${md}`], { type: 'text/markdown' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `mushaf-notes-${new Date().toISOString().slice(0, 10)}.md`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }, [notesMap]);
+
+  return {
+    bookmarks,
+    setBookmarks,
+    readSurahs,
+    setReadSurahs,
+    notesMap,
+    setNotesMap,
+    openNoteAyah,
+    setOpenNoteAyah,
+    toggleBookmark,
+    removeBookmark,
+    toggleSurahRead,
+    handleSaveNote,
+    handleExportNotes,
+  };
+}

@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 export function RichSelect({ value, onChange, options, ariaLabel, title }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
+  const listRef = useRef(null);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -12,11 +13,35 @@ export function RichSelect({ value, onChange, options, ariaLabel, title }) {
       }
     };
     const handleKey = (e) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        setOpen(false);
+        return;
+      }
+      if (!listRef.current) return;
+      const items = [...listRef.current.querySelectorAll('[role="option"]')];
+      if (!items.length) return;
+      const idx = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        items[(idx + 1) % items.length].focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        items[(idx - 1 + items.length) % items.length].focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        items[0].focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        items[items.length - 1].focus();
+      }
     };
     document.addEventListener('mousedown', handleOutside);
     document.addEventListener('touchstart', handleOutside);
     document.addEventListener('keydown', handleKey);
+    requestAnimationFrame(() => {
+      const selected = listRef.current?.querySelector('[aria-selected="true"]');
+      selected?.focus();
+    });
     return () => {
       document.removeEventListener('mousedown', handleOutside);
       document.removeEventListener('touchstart', handleOutside);
@@ -43,7 +68,7 @@ export function RichSelect({ value, onChange, options, ariaLabel, title }) {
         </span>
       </button>
       {open && (
-        <div className="rich-select-menu" role="listbox" aria-label={ariaLabel}>
+        <div ref={listRef} className="rich-select-menu" role="listbox" aria-label={ariaLabel}>
           {options.map((opt) => {
             const selected = opt.id === value;
             return (

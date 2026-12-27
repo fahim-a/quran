@@ -31,7 +31,7 @@ export function MiniPlayer({
   const showAyahStep = playingKey.startsWith('surah:') || playingKey.startsWith('ayah:');
 
   return (
-    <div className="mini-player-bar" role="status" aria-live="polite">
+    <div className="mini-player-bar" role="region" aria-label="Audio recitation player">
       <button
         type="button"
         className={`icon-action-btn ${!audioPaused ? 'active' : ''} ${
@@ -124,6 +124,7 @@ export function MiniPlayer({
             value={Math.min(audioProgress.current, audioProgress.duration)}
             className="mini-scrubber"
             title="Seek audio position"
+            aria-label="Seek audio position"
             onChange={(e) => onSeek(Number(e.target.value))}
           />
           <span className="mini-time">
@@ -140,6 +141,7 @@ export function MiniPlayer({
         type="button"
         className="pill-btn"
         title="Cycle playback speed (0.75x / 1x / 1.25x / 1.5x)"
+        aria-label={`Playback speed ${playbackRate}x`}
         onClick={onCycleSpeed}
       >
         {playbackRate}x
@@ -149,6 +151,7 @@ export function MiniPlayer({
           type="button"
           className={`pill-btn ${repeatMode !== 1 ? 'active' : ''}`}
           title="Cycle ayah repeat (1x / 3x / 5x / ∞)"
+          aria-label={`Ayah repeat ${repeatMode === 0 ? 'infinite' : `${repeatMode} times`}`}
           onClick={onCycleRepeat}
         >
           {repeatMode === 0 ? '∞' : `${repeatMode}×`}
@@ -159,6 +162,7 @@ export function MiniPlayer({
           type="button"
           className="pill-btn active"
           title="Clear A–B verse range loop"
+          aria-label={`Clear A-B loop ${abLoop.from} to ${abLoop.to}`}
           onClick={onClearAbLoop}
         >
           A–B {abLoop.from}–{abLoop.to} ×
@@ -168,6 +172,7 @@ export function MiniPlayer({
         type="button"
         className="icon-action-btn active"
         title="Stop audio playback"
+        aria-label="Stop audio playback"
         onClick={onStop}
       >
         <Icon d={ICONS.stop} size={13} />
