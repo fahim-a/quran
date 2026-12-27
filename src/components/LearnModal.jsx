@@ -106,7 +106,7 @@ const SANDBOX_MARKS = [
 export function LearnModal({ open, onClose, activeFontFamily }) {
   const [tab, setTab] = useState('letters');
   const [selectedIdx, setSelectedIdx] = useState(1);
-  const [sandboxText, setSandboxText] = useState('بَسَمَ');
+  const [sandboxText, setSandboxText] = useState('فَهِيم');
   const [playingWbw, setPlayingWbw] = useState(null);
   const audioRef = useRef(null);
 
