@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ICONS } from '../constants';
 import { Icon } from './Icon';
+import { MushafLogo } from './MushafLogo';
 
 export function HelpModal({ open, onClose, activeFontFamily }) {
   const [tab, setTab] = useState('tajweed');
@@ -30,8 +31,19 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="search-modal-header">
-          <Icon d={ICONS.help} size={16} />
-          <strong style={{ flex: 1 }}>mushaf.ca — Live Guide</strong>
+          <MushafLogo height={24} />
+          <span
+            style={{
+              flex: 1,
+              fontSize: '0.88rem',
+              fontWeight: 600,
+              color: 'var(--muted)',
+              paddingLeft: '0.55rem',
+              borderLeft: '1px solid var(--border)',
+            }}
+          >
+            Live Guide
+          </span>
           <button
             type="button"
             className="icon-action-btn"
