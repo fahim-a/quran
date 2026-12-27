@@ -17,7 +17,8 @@ A fast, static, offline-capable React + Vite web app for reading, listening to, 
 ## Features
 
 ### Reading & Study Modes
-- **Continuous Mode (Default):** Opens in dark mode with `Uthmani` script, `Scheherazade New` font, **Tajweed** color-coding, a full-verse **Connected Transliteration** line, and **Saheeh International** translation.
+- **Themes (Dark, Sepia, Light):** Switch between **Dark**, **Sepia** (warm low-glare paper), and **Light** from the palette dropdown in the top bar.
+- **Continuous Mode (Default):** Opens in dark mode with `Uthmani` script, `Scheherazade New` font, **Tajweed** color-coding, a full-verse **Connected Transliteration** line, and **Saheeh International** translation. All verses in a surah render automatically with CSS `content-visibility: auto` for smooth scrolling.
 - **Pure Mushaf Flow:** Toggle **Transliteration** and **Full Verse** off in **Options ▾** for an unbroken Mushaf page with inline `﴿١﴾` markers.
 - **Word-by-Word Mode:** Toggle **Word-by-Word** in **Options ▾** (or press `w`) to display every word as an RTL card with its transliteration and English meaning stacked underneath.
 - **Split-Screen View:** Toggle **Split View** in **Options ▾** to read Arabic and English translation side-by-side in two columns.
@@ -26,7 +27,7 @@ A fast, static, offline-capable React + Vite web app for reading, listening to, 
 - **Dual Translations:** Switch between **Saheeh International**, **M.A.S. Abdel Haleem**, or **Both** side-by-side in **Options ▾ → Translation & Tafsīr**.
 
 ### Context, Tafsīr & Structural Markers
-- **Dual Per-Ayah Tafsīr (Offline-Bundled):** Click the book icon on any ayah header to read **Tafsīr Ibn Kathīr (Abridged)** or **Tazkirul Quran** across all `6,236` ayat (`public/data/tafsir/` and `public/data/tafsir-817/`).
+- **Dual Per-Ayah Tafsīr (Offline-Bundled, On-Demand):** Click the book icon on any ayah header to read **Tafsīr Ibn Kathīr (Abridged)** or **Tazkirul Quran** across all `6,236` ayat (`public/data/tafsir/` and `public/data/tafsir-817/`), with automatic resolution for grouped ayah passages.
 - **Surah Historical Context & Stats:** Click **Context ▾** under any Surah title for a concise summary, expandable historical background (`public/data/info/`), and Surah stats (ayat count, word count, Juz span, and chronological revelation order).
 - **Arabic Roots:** `50,268` triliteral Arabic roots (sourced from `quran-morphology.txt`) shown in word-card tooltips and the anchored inline word popup.
 - ***Sajdah* & *Rub el-Hizb* Markers:** Displays `۩ Sajdah` badges on all 15 verses of prostration and `۞` *Rub el-Hizb* quarter-juz markers (`public/data/rubs.json`).
@@ -42,13 +43,13 @@ A fast, static, offline-capable React + Vite web app for reading, listening to, 
 - **114 Surahs, 30-Juz Tree & Pages:** Browse by **Surahs (114)** or an expandable **Juz (30)** tree in the sidebar (`public/data/juzs.json`, `public/data/pages.json`).
 - **Curated Bookmarks & Reading Tracker:** Save multiple named bookmarks (plus a quick **Resume `Surah:Ayah`** pill), track completed surahs (`Mark Read` / `X/114 read`), and get a Friday **Surah Al-Kahf** reminder pill.
 - **Full-Text Search & Direct Jump (`Ctrl+K` / `Cmd+K`):** Search across all `6,236` ayat by English phrase or Arabic text (Tashkeel-insensitive) via `public/data/search.json`, or jump directly with `S:A` (e.g. `2:255`) or **Daily / Random Ayah**.
-- **Copy, Quote & PNG Share Cards:** Copy Arabic + translation, copy a formatted quote with a `mushaf.ca/#S:N` link (**❝** button), or download a styled **PNG quote card** for sharing.
+- **Share Menu (Copy, Quote & PNG Card):** Click the Share icon on any ayah header to copy Arabic + translation, copy a formatted quote with a `mushaf.ca/#S:N` link, or download a styled **PNG quote card**.
 - **Mushaf Typography (`Options ▾`):**
   - **Scripts:** `Uthmani`, `IndoPak` (auto-selects `Noto Nastaliq Urdu` and strips proprietary PUA glyphs), `Imlaei`
   - **Fonts:** `Scheherazade New`, `Amiri`, `Noto Naskh Arabic`, `Noto Nastaliq Urdu`
-  - **Smooth Sliders:** Continuous Arabic font size (`1.5–3.6 rem`) and line spacing (`1.6–2.8`) sliders
+  - **Smooth Sliders & Reset:** Percentage-based Arabic **Size** and **Spacing** sliders (`100%` default), plus a **Reset Defaults** button.
   - **Tashkeel & Connected Recitation Toggles:** Strip vowel marks for reading practice, or toggle cross-word *Idgham* / *Iqlab* and ayah-end *Waqf* transliteration adjustments (`hudan lil'muttaqīna` → `hudal lil'muttaqīn`).
-- **Top Reading Progress Bar & Offline PWA:** Subtle top reading progress bar, `manifest.webmanifest`, `icon.svg`, and `sw.js` (`quran-static-v9`), plus a one-click **Download All for Offline** button in **Options ▾** to cache all text, Tafsīr, search, timing JSONs, and Google Fonts `.woff2` files locally. *(Audio MP3s stream on demand from QuranicAudio when online.)*
+- **Top Reading Progress Bar & Offline PWA (`~32 MB`):** Ref-driven top reading progress bar, `manifest.webmanifest`, scalable SVG `MushafLogo` & `icon.svg`, and `sw.js` split into `STATIC_CACHE` (`quran-static-v22`) + persistent `DATA_CACHE` (`quran-data-v1`). Click **Download All for Offline (~32 MB)** in **Options ▾** to cache all text, Tafsīr, search, active reciter timing JSONs, and Google Fonts `.woff2` files locally. *(Audio MP3s stream on demand from QuranicAudio when online.)*
 
 ---
 
@@ -59,6 +60,7 @@ A fast, static, offline-capable React + Vite web app for reading, listening to, 
 | `←` / `→` | Previous / Next Surah |
 | `Ctrl+K` / `Cmd+K` | Open full-Qur'an search |
 | `/` | Open sidebar & focus Surah/Juz filter |
+| `Space` | Pause / Resume mini-player audio |
 | `w` | Toggle Word-by-Word mode |
 | `o` | Toggle Options panel |
 | `f` | Toggle Focus (distraction-free) mode |
