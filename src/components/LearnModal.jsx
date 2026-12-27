@@ -61,9 +61,9 @@ const TASHKEEL_CARDS = [
   },
   {
     name: 'Shaddah',
-    mark: 'رَبِّ',
-    sound: '"rab-bi" (double / hold)',
-    desc: 'Looks like a tiny "w" above the letter. Press and hold the letter twice as long.',
+    mark: 'رَبَّ',
+    sound: '"rab-ba" (double / hold)',
+    desc: 'Looks like a tiny "w" above the letter. Press and hold the letter twice as long. (Tip: when paired with Kasrah, the dash often sits right under the Shaddah — رَبِّ — instead of below the letter.)',
   },
   {
     name: 'Tanwīn',
