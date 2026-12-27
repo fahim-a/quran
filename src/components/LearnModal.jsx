@@ -638,10 +638,17 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
               <ul className="tajweed-guide-list">
                 <li className="tajweed-guide-item">
                   <div>
-                    <strong>Sun vs. Moon Letters (الـ):</strong> Before 14 &ldquo;Sun&rdquo;
-                    letters (like <code>ش ت ث د ذ ر ز س ص ض ط ظ ل ن</code>), the{' '}
-                    <code>ل</code> in &ldquo;al-&rdquo; is silent and doubles the next letter.
-                    Before &ldquo;Moon&rdquo; letters, you pronounce the <code>ل</code> clearly.
+                    <strong>Sun vs. Moon Letters (الـ):</strong> Named after the words{' '}
+                    <em>ash-shamsu</em> (the sun) and <em>al-qamaru</em> (the moon), the 28 letters
+                    split evenly into two groups after <code>الـ</code> (&ldquo;the&rdquo;):
+                    <div className="tajweed-cue" style={{ marginTop: '0.3rem' }}>
+                      <strong>14 Sun Letters</strong> (<code>ت ث د ذ ر ز س ش ص ض ط ظ ل ن</code>):{' '}
+                      <code>ل</code> is silent and the next letter gets a Shaddah (<code>ّ</code>).
+                    </div>
+                    <div className="tajweed-cue" style={{ marginTop: '0.2rem' }}>
+                      <strong>14 Moon Letters</strong> (<code>ا ب ج ح خ ع غ ف ق ك م ه و ي</code>):{' '}
+                      <code>ل</code> has a Sukūn (<code>الْـ</code>) and is pronounced clearly.
+                    </div>
                   </div>
                   <div className="tajweed-guide-example">
                     <span className="tajweed-cue">
