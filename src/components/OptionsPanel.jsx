@@ -50,6 +50,8 @@ export function OptionsPanel({
   offlineStatus,
   offlineProgress,
   onDownloadOffline,
+  printMode,
+  onChangePrintMode,
   onResetDefaults,
 }) {
   if (!open) return null;
@@ -346,7 +348,7 @@ export function OptionsPanel({
       </div>
 
       <div className="options-section">
-        <span className="options-heading">Offline &amp; Reset</span>
+        <span className="options-heading">Offline, Print &amp; Reset</span>
         <div className="toolbar-group">
           <button
             type="button"
@@ -363,6 +365,28 @@ export function OptionsPanel({
                   ? 'Offline Ready (~32 MB cached)'
                   : 'Download All for Offline (~32 MB)'}
             </span>
+          </button>
+          <label className="select-wrap" title="Choose what to include when printing (Ctrl+P)">
+            <Icon d={ICONS.printer} size={14} />
+            <span className="toolbar-label">Print</span>
+            <select
+              className="mushaf-select"
+              value={printMode}
+              onChange={(e) => onChangePrintMode(e.target.value)}
+              aria-label="Print layout preset"
+            >
+              <option value="standard">Arabic + Translation</option>
+              <option value="arabic">Arabic-Only Mushaf</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            className="toggle-btn"
+            title="Print current surah or page (Ctrl+P)"
+            onClick={() => window.print()}
+          >
+            <Icon d={ICONS.printer} size={14} />
+            <span>Print</span>
           </button>
           <button
             type="button"

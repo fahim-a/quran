@@ -81,6 +81,9 @@ export const ICONS = {
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   prev: 'M15 18l-6-6 6-6',
   next: 'M9 18l6-6-6-6',
+  skipPrev: ['M19 20L9 12l10-8v16z', 'M5 19V5'],
+  skipNext: ['M5 4l10 8-10 8V4z', 'M19 5v14'],
+  printer: ['M6 9V2h12v7', 'M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2', 'M6 14h12v8H6z'],
 };
 
 export const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
@@ -135,4 +138,19 @@ export const CURATED_DAILY = [
   [1, 5], [2, 152], [2, 186], [2, 255], [2, 286], [3, 139],
   [13, 28], [14, 7], [16, 97], [24, 35], [29, 69], [39, 53],
   [40, 60], [49, 13], [55, 13], [65, 3], [93, 5], [94, 5], [103, 1], [112, 1],
+];
+
+export const FAMOUS_PASSAGES = [
+  { title: 'Al-Fatihah', subtitle: 'The Opening · 1:1–7', s: 1, n: 1 },
+  { title: 'Ayat al-Kursi', subtitle: 'Verse of the Throne · 2:255', s: 2, n: 255 },
+  { title: 'Amanar-Rasulu', subtitle: 'Last 2 Ayat of Al-Baqarah · 2:285–286', s: 2, n: 285 },
+  { title: 'Light Verse (An-Nur)', subtitle: 'Allah is the Light · 24:35', s: 24, n: 35 },
+  { title: 'Surah Al-Kahf', subtitle: 'Friday Sunnah · 18:1–110', s: 18, n: 1 },
+  { title: 'Surah Yasin', subtitle: 'Heart of the Qur’an · 36:1–83', s: 36, n: 1 },
+  { title: 'Surah Ar-Rahman', subtitle: 'The Most Merciful · 55:1–78', s: 55, n: 1 },
+  { title: 'Surah Al-Waqiah', subtitle: 'The Inevitable · 56:1–96', s: 56, n: 1 },
+  { title: 'Surah Al-Mulk', subtitle: 'Nightly Sunnah · 67:1–30', s: 67, n: 1 },
+  { title: "Surah Al-A'la", subtitle: 'The Most High · 87:1–19', s: 87, n: 1 },
+  { title: 'Al-Ikhlas', subtitle: 'One-third of the Qur’an · 112:1–4', s: 112, n: 1 },
+  { title: "Al-Mu'awwidhat", subtitle: 'Surah Al-Falaq & An-Nas · 113–114', s: 113, n: 1 },
 ];

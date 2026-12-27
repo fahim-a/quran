@@ -13,6 +13,9 @@ export function MiniPlayer({
   playbackRate,
   loopAyah,
   onTogglePause,
+  onPrevAyah,
+  onNextAyah,
+  onPreviewReciter,
   onFocusActive,
   onRewind10,
   onSeek,
@@ -21,6 +24,8 @@ export function MiniPlayer({
   onStop,
 }) {
   if (!playingKey) return null;
+
+  const showAyahStep = playingKey.startsWith('surah:') || playingKey.startsWith('ayah:');
 
   return (
     <div className="mini-player-bar" role="status" aria-live="polite">
@@ -33,13 +38,49 @@ export function MiniPlayer({
       >
         <Icon d={audioPaused ? ICONS.play : ICONS.pause} size={13} />
       </button>
+      {showAyahStep && (
+        <>
+          <button
+            type="button"
+            className="icon-action-btn"
+            title="Previous ayah"
+            aria-label="Previous ayah"
+            onClick={onPrevAyah}
+          >
+            <Icon d={ICONS.skipPrev} size={13} />
+          </button>
+          <button
+            type="button"
+            className="icon-action-btn"
+            title="Next ayah"
+            aria-label="Next ayah"
+            onClick={onNextAyah}
+          >
+            <Icon d={ICONS.skipNext} size={13} />
+          </button>
+        </>
+      )}
       <span className="mini-player-label">
-        {RECITERS[reciter]?.label || 'Alafasy'} ·{' '}
         {activeAudioWord
           ? `${activeAudioWord.s}:${activeAudioWord.n}`
           : playingKey.replace(/^(ayah|surah|word):/, '')}
         {audioPaused ? ' (Paused)' : ''}
       </span>
+      {showAyahStep && (
+        <select
+          className="mini-reciter-select"
+          title="Preview current ayah with another reciter (does not change default)"
+          aria-label="Preview reciter"
+          value={reciter}
+          onChange={(e) => onPreviewReciter(e.target.value)}
+        >
+          {Object.entries(RECITERS).map(([id, cfg]) => (
+            <option key={id} value={id}>
+              {cfg.label}
+            </option>
+          ))}
+        </select>
+      )}
       <button
         type="button"
         className="pill-btn"

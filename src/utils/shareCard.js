@@ -1,6 +1,41 @@
 import { stripTashkeel } from './arabic';
 
-export function downloadAyahCard({ verse, surahId, chName, activeScript, showTashkeel }) {
+const CARD_THEMES = {
+  dark: {
+    bg: '#111315',
+    border: 'rgba(245, 158, 11, 0.35)',
+    accent: '#f59e0b',
+    arabic: '#f3f4f6',
+    english: '#cbd5e1',
+    footer: '#6b7280',
+  },
+  sepia: {
+    bg: '#f4ecd8',
+    border: 'rgba(154, 72, 13, 0.35)',
+    accent: '#9a480d',
+    arabic: '#3b2f22',
+    english: '#5c4b3a',
+    footer: '#786754',
+  },
+  light: {
+    bg: '#faf9f6',
+    border: 'rgba(180, 83, 9, 0.35)',
+    accent: '#b45309',
+    arabic: '#1c1917',
+    english: '#44403c',
+    footer: '#6b645b',
+  },
+};
+
+export function downloadAyahCard({
+  verse,
+  surahId,
+  chName,
+  activeScript,
+  showTashkeel,
+  theme = 'dark',
+}) {
+  const palette = CARD_THEMES[theme] || CARD_THEMES.dark;
   const arabicLine = verse.w
     .map((w) => {
       const raw = w[activeScript.key] || w.a || '';
@@ -15,13 +50,13 @@ export function downloadAyahCard({ verse, surahId, chName, activeScript, showTas
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  ctx.fillStyle = '#111315';
+  ctx.fillStyle = palette.bg;
   ctx.fillRect(0, 0, 1200, 675);
-  ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
+  ctx.strokeStyle = palette.border;
   ctx.lineWidth = 3;
   ctx.strokeRect(28, 28, 1144, 619);
 
-  ctx.fillStyle = '#f59e0b';
+  ctx.fillStyle = palette.accent;
   ctx.font = '600 22px "IBM Plex Sans", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(`QUR'AN · ${chName.toUpperCase()} ${surahId}:${verse.n}`, 600, 86);
@@ -46,7 +81,7 @@ export function downloadAyahCard({ verse, surahId, chName, activeScript, showTas
 
   const arFont = '700 44px "Scheherazade New", "Amiri", serif';
   const arLines = wrapLines(arabicLine, 1020, arFont).slice(0, 4);
-  ctx.fillStyle = '#f3f4f6';
+  ctx.fillStyle = palette.arabic;
   ctx.font = arFont;
   ctx.direction = 'rtl';
   let y = 175;
@@ -58,7 +93,7 @@ export function downloadAyahCard({ verse, surahId, chName, activeScript, showTas
   ctx.direction = 'ltr';
   const enFont = '400 26px "Newsreader", Georgia, serif';
   const enLines = wrapLines(trText, 980, enFont).slice(0, 4);
-  ctx.fillStyle = '#cbd5e1';
+  ctx.fillStyle = palette.english;
   ctx.font = enFont;
   y += 28;
   for (const line of enLines) {
@@ -66,7 +101,7 @@ export function downloadAyahCard({ verse, surahId, chName, activeScript, showTas
     y += 38;
   }
 
-  ctx.fillStyle = '#6b7280';
+  ctx.fillStyle = palette.footer;
   ctx.font = '500 18px "IBM Plex Sans", sans-serif';
   ctx.fillText('mushaf.ca', 600, 616);
 

@@ -7,6 +7,7 @@ import { Icon } from './Icon';
 export const VerseCard = React.memo(function VerseCard({
   verse,
   surahId,
+  totalVerses,
   rubNum,
   isSajdah,
   splitView,
@@ -40,6 +41,8 @@ export const VerseCard = React.memo(function VerseCard({
   onToggleTafsir,
   onSetTafsirSource,
   onCopyAyah,
+  onCopyRange,
+  onShareNative,
   onDownloadCard,
   onToggleBookmark,
   onInspectInlineWord,
@@ -143,6 +146,44 @@ export const VerseCard = React.memo(function VerseCard({
                 >
                   <Icon d={ICONS.quote} size={13} />
                   <span>Copy Quote + Link</span>
+                </button>
+                {totalVerses > verse.n && (
+                  <form
+                    className="share-range-row"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const endVal = Number(e.currentTarget.elements.endAyah.value);
+                      onCopyRange(verse.n, endVal);
+                      onToggleShare(null);
+                    }}
+                  >
+                    <span className="share-range-label">
+                      Range {verse.n}–
+                    </span>
+                    <input
+                      type="number"
+                      name="endAyah"
+                      min={verse.n + 1}
+                      max={totalVerses}
+                      defaultValue={Math.min(totalVerses, verse.n + 2)}
+                      className="share-range-input"
+                      aria-label="End ayah for range copy"
+                    />
+                    <button type="submit" className="pill-btn">
+                      Copy
+                    </button>
+                  </form>
+                )}
+                <button
+                  type="button"
+                  className="share-popover-item"
+                  onClick={() => {
+                    onShareNative(verse);
+                    onToggleShare(null);
+                  }}
+                >
+                  <Icon d={ICONS.share} size={13} />
+                  <span>Share Link...</span>
                 </button>
                 <button
                   type="button"

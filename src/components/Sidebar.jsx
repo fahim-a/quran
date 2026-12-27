@@ -1,4 +1,5 @@
 import React from 'react';
+import { FAMOUS_PASSAGES } from '../constants';
 import { MushafLogo } from './MushafLogo';
 
 export function Sidebar({
@@ -7,6 +8,8 @@ export function Sidebar({
   readCount,
   navMode,
   onChangeNavMode,
+  surahSort,
+  onChangeSurahSort,
   searchInputRef,
   search,
   onChangeSearch,
@@ -39,7 +42,7 @@ export function Sidebar({
               114 Surahs · 30 Juz · 604 Pages · {readCount}/114 read
             </span>
           </div>
-          <div className="sidebar-tabs sidebar-tabs-3" role="tablist" aria-label="Navigation mode">
+          <div className="sidebar-tabs sidebar-tabs-4" role="tablist" aria-label="Navigation mode">
             <button
               type="button"
               role="tab"
@@ -58,7 +61,7 @@ export function Sidebar({
               title="Browse by Juz tree (1–30) with surah ayah ranges"
               onClick={() => onChangeNavMode('juz')}
             >
-              Juz (30)
+              Juz
             </button>
             <button
               type="button"
@@ -70,6 +73,16 @@ export function Sidebar({
             >
               Pages
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={navMode === 'passages'}
+              className={`sidebar-tab ${navMode === 'passages' ? 'active' : ''}`}
+              title="Browse famous passages and Sunnah surahs"
+              onClick={() => onChangeNavMode('passages')}
+            >
+              Passages
+            </button>
           </div>
           <input
             ref={searchInputRef}
@@ -80,13 +93,35 @@ export function Sidebar({
                 ? 'Filter page # (1–604) or surah...'
                 : navMode === 'juz'
                   ? 'Filter Juz or surah name...'
-                  : 'Search surah (name, #, meaning)...'
+                  : navMode === 'passages'
+                    ? 'Filter famous passages...'
+                    : 'Search surah (name, #, meaning)...'
             }
-            title="Filter surahs or Juz by number, name, or meaning"
+            title="Filter surahs, Juz, pages, or passages"
             value={search}
             onChange={(e) => onChangeSearch(e.target.value)}
-            aria-label="Search surahs or Juz"
+            aria-label="Search navigation"
           />
+          {navMode === 'surahs' && (
+            <div className="sidebar-sort-row" role="group" aria-label="Surah sort order">
+              <button
+                type="button"
+                className={`sidebar-sort-btn ${surahSort === 'mushaf' ? 'active' : ''}`}
+                title="Sort by Mushaf order (1–114)"
+                onClick={() => onChangeSurahSort('mushaf')}
+              >
+                Mushaf (1–114)
+              </button>
+              <button
+                type="button"
+                className={`sidebar-sort-btn ${surahSort === 'revelation' ? 'active' : ''}`}
+                title="Sort by chronological revelation order"
+                onClick={() => onChangeSurahSort('revelation')}
+              >
+                Revelation Order
+              </button>
+            </div>
+          )}
         </div>
 
         <nav className="surah-list">
@@ -111,6 +146,7 @@ export function Sidebar({
                   </span>
                   <span className="surah-meaning">
                     {ch.meaning} · {ch.versesCount} ayat
+                    {surahSort === 'revelation' && ch.revOrder ? ` · Rev #${ch.revOrder}` : ''}
                   </span>
                 </span>
                 <span className="surah-ar" lang="ar" dir="rtl">
@@ -201,6 +237,29 @@ export function Sidebar({
                 </button>
               );
             })}
+          {navMode === 'passages' &&
+            FAMOUS_PASSAGES.filter((p) => {
+              const q = search.trim().toLowerCase();
+              return (
+                !q ||
+                p.title.toLowerCase().includes(q) ||
+                p.subtitle.toLowerCase().includes(q)
+              );
+            }).map((p) => (
+              <button
+                key={`${p.s}:${p.n}-${p.title}`}
+                type="button"
+                className={`surah-item ${p.s === surahId ? 'active' : ''}`}
+                title={`Jump to ${p.title} (${p.s}:${p.n})`}
+                onClick={() => onSelectSurah(p.s, p.n)}
+              >
+                <span className="surah-num">{p.s}</span>
+                <span className="surah-meta">
+                  <span className="surah-en">{p.title}</span>
+                  <span className="surah-meaning">{p.subtitle}</span>
+                </span>
+              </button>
+            ))}
         </nav>
       </aside>
     </>
