@@ -103,7 +103,7 @@ export function OptionsPanel({
           <button
             type="button"
             className={`toggle-btn ${showTranslit ? 'active' : ''}`}
-            title="Show or hide transliteration"
+            title="Show English-letter pronunciation guide below the Arabic"
             onClick={onToggleTranslit}
           >
             <Icon d={ICONS.translit} />
@@ -178,7 +178,7 @@ export function OptionsPanel({
       )}
 
       <div className="options-section">
-        <span className="options-heading">Mushaf Typography</span>
+        <span className="options-heading">Arabic Script &amp; Font</span>
         <div className="toolbar-group">
           <div className="select-wrap" title="Choose Arabic orthography / mushaf script">
             <Icon d={ICONS.script} size={14} />
@@ -257,7 +257,7 @@ export function OptionsPanel({
       </div>
 
       <div className="options-section">
-        <span className="options-heading">Translation &amp; Tafsīr</span>
+        <span className="options-heading">English Translation &amp; Explanation (Tafsīr)</span>
         <div className="toolbar-group">
           <div className="select-wrap" title="Choose English translation">
             <Icon d={ICONS.fullVerse} size={14} />

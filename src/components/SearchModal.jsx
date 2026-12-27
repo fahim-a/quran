@@ -124,7 +124,7 @@ export function SearchModal({
                 ))}
               </div>
 
-              <div className="search-section-label">Qur'anic Du'as (Rabbana)</div>
+              <div className="search-section-label">Qur'anic Prayers (Du'as)</div>
               <div className="quick-jump-chips">
                 {QURAN_DUAS.map((d) => (
                   <button
@@ -141,7 +141,7 @@ export function SearchModal({
                 ))}
               </div>
 
-              <div className="search-section-label">Sunnah Surahs</div>
+              <div className="search-section-label">Often-Recited Chapters (Sunnah)</div>
               <div className="quick-jump-chips">
                 {SUNNAH_SURAHS.map((ss) => (
                   <button
@@ -158,7 +158,7 @@ export function SearchModal({
                 ))}
               </div>
 
-              <div className="search-section-label">Sajdah (Prostration) Verses · 15</div>
+              <div className="search-section-label">Verses of Prostration (Sajdah · 15)</div>
               <div className="quick-jump-chips">
                 {SAJDAH_LIST.map((sj) => (
                   <button

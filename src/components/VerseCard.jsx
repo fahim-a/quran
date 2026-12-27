@@ -66,20 +66,23 @@ export const VerseCard = React.memo(function VerseCard({
           {rubNum && (
             <span
               className="rub-badge"
-              title={`Rub' el-Hizb ${rubNum} (Hizb ${Math.ceil(rubNum / 4)}, Quarter ${((rubNum - 1) % 4) + 1}/4)`}
+              title={`Reading checkpoint: 1/30th Juz → Hizb ${Math.ceil(rubNum / 4)}, Quarter ${((rubNum - 1) % 4) + 1} of 4`}
             >
               ۞ Hizb {Math.ceil(rubNum / 4)} · {((rubNum - 1) % 4) + 1}/4
             </span>
           )}
           {isSajdah && (
-            <span className="sajdah-badge" title="Ayah of Prostration (Sajdah al-Tilawah)">
+            <span
+              className="sajdah-badge"
+              title="Verse of Prostration (Sajdah) — readers traditionally pause here to bow"
+            >
               ۩ Sajdah
             </span>
           )}
           {muqattaat && (
             <span
               className="muqattaat-badge"
-              title="Ḥurūf al-Muqaṭṭaʿāt (Disjoined Opening Letters) — pronounced by letter name; numbers show Madd elongation counts"
+              title="Opening Disjoined Letters — recited by letter name; numbers show how many beats to hold each sound"
             >
               Muqaṭṭaʿāt · {muqattaat}
             </span>

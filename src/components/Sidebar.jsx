@@ -48,7 +48,7 @@ export function Sidebar({
               role="tab"
               aria-selected={navMode === 'surahs'}
               className={`sidebar-tab ${navMode === 'surahs' ? 'active' : ''}`}
-              title="Browse by Surah (1–114)"
+              title="Browse all 114 chapters (Surahs)"
               onClick={() => onChangeNavMode('surahs')}
             >
               Surahs
@@ -58,7 +58,7 @@ export function Sidebar({
               role="tab"
               aria-selected={navMode === 'juz'}
               className={`sidebar-tab ${navMode === 'juz' ? 'active' : ''}`}
-              title="Browse by Juz tree (1–30) with surah ayah ranges"
+              title="Browse the 30 daily reading parts (Juz) of the Qur'an"
               onClick={() => onChangeNavMode('juz')}
             >
               Juz
@@ -68,7 +68,7 @@ export function Sidebar({
               role="tab"
               aria-selected={navMode === 'pages'}
               className={`sidebar-tab ${navMode === 'pages' ? 'active' : ''}`}
-              title="Browse by Madani Mushaf Page (1–604)"
+              title="Browse by printed book page (Madani Mushaf, pages 1–604)"
               onClick={() => onChangeNavMode('pages')}
             >
               Pages
@@ -78,7 +78,7 @@ export function Sidebar({
               role="tab"
               aria-selected={navMode === 'passages'}
               className={`sidebar-tab ${navMode === 'passages' ? 'active' : ''}`}
-              title="Browse famous passages and Sunnah surahs"
+              title="Browse well-known verses and frequently recited chapters"
               onClick={() => onChangeNavMode('passages')}
             >
               Passages
@@ -107,7 +107,7 @@ export function Sidebar({
               <button
                 type="button"
                 className={`sidebar-sort-btn ${surahSort === 'mushaf' ? 'active' : ''}`}
-                title="Sort by Mushaf order (1–114)"
+                title="Traditional chapter order in the printed Qur'an (1–114)"
                 onClick={() => onChangeSurahSort('mushaf')}
               >
                 Mushaf (1–114)
@@ -115,7 +115,7 @@ export function Sidebar({
               <button
                 type="button"
                 className={`sidebar-sort-btn ${surahSort === 'revelation' ? 'active' : ''}`}
-                title="Sort by chronological revelation order"
+                title="Chronological order revealed over 23 years"
                 onClick={() => onChangeSurahSort('revelation')}
               >
                 Revelation Order
