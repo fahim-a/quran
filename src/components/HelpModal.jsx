@@ -263,10 +263,6 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
                   <li>
                     <strong>Last Data Sync:</strong> {lastSynced || '2026-12-26'}
                   </li>
-                  <li>
-                    <strong>Source Code:</strong> Open-source (MIT) at{' '}
-                    <a href="https://github.com/fahim-a/quran" target="_blank" rel="noopener noreferrer">github.com/fahim-a/quran</a>.
-                  </li>
                 </ul>
               </div>
             </>
