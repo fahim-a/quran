@@ -234,10 +234,10 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
                     <strong>Themes:</strong> Switch between <strong>Dark</strong>, <strong>Dark Sepia</strong>, <strong>Sepia</strong> (warm low-glare paper), and <strong>Light</strong> from the palette dropdown in the top bar.
                   </li>
                   <li>
-                    <strong>Reading Modes (Options ▾):</strong> Read in <strong>Continuous</strong> flow, <strong>Word-by-Word</strong> cards (<code>w</code>), <strong>Split View</strong> (Arabic + English side-by-side), <strong>Page Mode</strong> (604 Madani Mushaf pages), <strong>Single Verse</strong> (<code>z</code>, supports mobile swipe &amp; <code>←/→</code> keys), or <strong>Focus</strong> (<code>f</code>, with a floating <strong>Exit Focus</strong> pill). Your scroll place is preserved when toggling modes, and you can minimize the top bar (<code>▲</code>) or tap outside Options to close it.
+                    <strong>Reading Modes (Options ▾):</strong> Organized into 4 compact tabs (<strong>Reading · Appearance · Audio · More</strong>) with a <strong>Minimize ▲</strong> button. Pick a mutually exclusive <strong>View</strong> — <strong>Continuous</strong>, <strong>Word-by-Word</strong> (<code>w</code>), <strong>Single Verse</strong> (<code>z</code>, supports mobile swipe &amp; <code>←/→</code> keys), or <strong>Page (604)</strong> — plus <strong>Split View</strong> and <strong>Focus</strong> (<code>f</code>, with a floating <strong>Exit Focus</strong> pill). Your scroll place is preserved when toggling views, and you can minimize the top bar (<code>▲</code>) or tap outside Options to close it.
                   </li>
                   <li>
-                    <strong>Scripts, Fonts &amp; Tashkeel Peek:</strong> Switch between <strong>Uthmani</strong>, <strong>IndoPak</strong> (auto-selects <em>Noto Nastaliq Urdu</em>), and <strong>Imlaei</strong>, toggle <strong>Tashkeel</strong> (with tap-to-peek vowel reveal when hidden), and adjust <strong>Size</strong> and <strong>Spacing</strong> sliders.
+                    <strong>Scripts, Fonts &amp; Tashkeel Peek (Options ▾ → Appearance):</strong> Switch between <strong>Uthmani</strong>, <strong>IndoPak</strong> (auto-selects <em>Noto Nastaliq Urdu</em>), and <strong>Imlaei</strong>, toggle <strong>Tajweed</strong> and <strong>Tashkeel</strong> (with tap-to-peek vowel reveal when hidden), and adjust <strong>Size</strong> and <strong>Spacing</strong> sliders.
                   </li>
                   <li>
                     <strong>Connected Transliteration:</strong> Adjusts transliteration for cross-word <em>Idgham/Iqlab</em> and ayah-end <em>Waqf</em> pauses (e.g. <code>hudan lil...</code> → <code>hudal-lil...</code>).
@@ -255,7 +255,7 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
                     <strong>8 Translations &amp; Dual Tafsīr:</strong> Choose from <strong>Saheeh International</strong>, <strong>M.A.S. Abdel Haleem</strong> (or both side-by-side), <strong>Fadel Soliman (Bridges)</strong>, <strong>Mufti Taqi Usmani</strong>, <strong>Yusuf Ali</strong>, <strong>Pickthall</strong>, <strong>Al-Hilali &amp; Khan</strong>, or <strong>Maududi</strong>, plus <strong>Ibn Kathīr</strong> or <strong>Tazkirul Quran</strong> Tafsīr (with <code>‹ / ›</code> Prev/Next ayah stepping, <code>S / M / L</code> text sizing, and 1-click <strong>Copy Verse + Tafsīr</strong>).
                   </li>
                   <li>
-                    <strong>Surah Context, Notes &amp; Markers:</strong> Click <strong>Context ▾</strong> for historical background and stats, or click the pencil icon on any verse to save local <strong>Study Notes</strong> (exportable as <code>.md</code>). <code>۩ Sajdah</code>, <code>۞ Hizb · 1/4–4/4</code>, and <code>ع Rukūʿ</code> badges mark prostration verses, quarter-juz, and thematic section breaks (with <strong>Next Section ›</strong> jump).
+                    <strong>Surah Context, Notes &amp; Markers:</strong> Click <strong>Context ▾</strong> for historical background and stats, or open the <strong>More / Share</strong> menu on any verse to add local <strong>Study Notes</strong> (saved notes also show a clickable <strong>Note</strong> pill in the verse header, exportable as <code>.md</code>). <code>۩ Sajdah</code>, <code>۞ Hizb · 1/4–4/4</code>, and <code>ع Rukūʿ</code> badges mark prostration verses, quarter-juz, and thematic section breaks (with <strong>Next Section ›</strong> jump).
                   </li>
                 </ul>
               </div>
@@ -264,10 +264,10 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
                 <h3>Audio Recitation &amp; Hifz</h3>
                 <ul>
                   <li>
-                    <strong>12 Reciters with Word Sync:</strong> Choose from <strong>Alafasy</strong>, <strong>Al-Husary</strong> (Standard &amp; <em>Muʿallim</em>), <strong>Al-Minshawi</strong> (Murattal &amp; Mujawwad), <strong>Abdul Basit</strong> (Murattal &amp; Mujawwad), <strong>As-Sudais</strong>, <strong>Ash-Shuraym</strong>, <strong>Abu Bakr al-Shatri</strong>, <strong>Hani ar-Rifai</strong>, or <strong>Al-Tablawi</strong> in <strong>Options ▾</strong>.
+                    <strong>12 Reciters with Word Sync:</strong> Choose from <strong>Alafasy</strong>, <strong>Al-Husary</strong> (Standard &amp; <em>Muʿallim</em>), <strong>Al-Minshawi</strong> (Murattal &amp; Mujawwad), <strong>Abdul Basit</strong> (Murattal &amp; Mujawwad), <strong>As-Sudais</strong>, <strong>Ash-Shuraym</strong>, <strong>Abu Bakr al-Shatri</strong>, <strong>Hani ar-Rifai</strong>, or <strong>Al-Tablawi</strong> in <strong>Options ▾ → Audio</strong>.
                   </li>
                   <li>
-                    <strong>Floating Mini-Player, A–B Loop &amp; Repeat Pause:</strong> Pause/Resume (<code>Space</code>), jump back to the currently recited word with <strong>Focus</strong>, rewind <strong>-10s</strong>, scrub the timeline, cycle speed (<code>0.75x / 1x / 1.25x / 1.5x</code>), cycle ayah <strong>Repeat</strong> (<code>1× / 3× / 5× / ∞</code>), loop a multi-verse <strong>A–B</strong> range, add a <strong>Repeat-After-Reciter Pause</strong> (<code>2s / 4s / 6s</code>), switch reciters seamlessly mid-ayah, or set a <strong>Sleep</strong> timer.
+                    <strong>Floating Mini-Player, A–B Loop &amp; Repeat Pause:</strong> Pause/Resume (<code>Space</code>), jump back to the currently recited word with <strong>Focus</strong>, rewind <strong>-10s</strong>, scrub the timeline, cycle speed (<code>0.75x / 1x / 1.25x / 1.5x</code>), cycle ayah <strong>Repeat</strong> (<code>1× / 3× / 5× / ∞</code>), loop a multi-verse <strong>A–B</strong> range, add a <strong>Repeat-After-Reciter Pause</strong> (<code>2s / 4s / 6s</code>), start <strong>Play From Here</strong> from any verse&apos;s <strong>More / Share</strong> menu, switch reciters seamlessly mid-ayah, or set a <strong>Sleep</strong> timer.
                   </li>
                 </ul>
               </div>
@@ -282,10 +282,10 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
                     <strong>Learn Arabic:</strong> Open <strong>Learn Arabic</strong> in the header for the 28-letter spotlight &amp; <strong>Letter Quiz</strong>, 4-Form Connecting Letters Cheat Sheet, Build-a-Word Sandbox, Tashkeel guide, 28 real Qur&apos;anic words with reciter audio &amp; <strong>Audio Quiz</strong>, Interactive Tajweed Color Spotter, and <strong>Sun vs. Moon Letter Sorter</strong>.
                   </li>
                   <li>
-                    <strong>Share &amp; Bookmarks:</strong> Save multiple bookmarks in the top bar, mark completed surahs with <strong>Mark Read</strong>, and use the <strong>Share</strong> icon on any ayah to copy text, copy a formatted <code>mushaf.ca</code> quote link, or download a PNG quote card.
+                    <strong>Share &amp; Bookmarks:</strong> Save multiple bookmarks in the top bar and mark completed surahs with <strong>Mark Read</strong>. Each verse header has 4 clean icons (<strong>Play</strong>, <strong>Tafsīr</strong>, <strong>More / Share</strong>, <strong>Bookmark</strong>) — open <strong>More / Share</strong> for <strong>Play From Here</strong>, <strong>Add/Edit Study Note</strong>, copying text/quote links, or downloading themed PNG quote cards (including <strong>Dark Sepia</strong>).
                   </li>
                   <li>
-                    <strong>Offline Mode &amp; JSON Backup:</strong> Click <strong>Options ▾ → Download All for Offline (~32 MB)</strong> to cache surahs, Tafsīrs, search, timings, and fonts locally, or use <strong>Export / Import Backup</strong> to save and restore your bookmarks, notes, and settings across devices.
+                    <strong>Offline Mode &amp; JSON Backup:</strong> Click <strong>Options ▾ → More → Download All for Offline (~32 MB)</strong> to cache surahs, Tafsīrs, search, timings, and fonts locally, or use <strong>Export / Import Backup</strong> to save and restore your bookmarks, notes, and settings across devices.
                   </li>
                 </ul>
               </div>
