@@ -52,21 +52,66 @@ export const ARABIC_FONTS = {
 export const TRANSLATIONS = [
   {
     id: 'saheeh',
+    folder: null,
     label: 'Saheeh Intl',
     sub: 'Clear, literal modern English',
     tooltip: 'Saheeh International — widely used, faithful modern English rendering.',
   },
   {
     id: 'haleem',
+    folder: 'tr85',
     label: 'Abdel Haleem',
     sub: 'Idiomatic Oxford translation',
     tooltip: 'M.A.S. Abdel Haleem — smooth, contemporary Oxford World’s Classics style.',
   },
   {
     id: 'both',
-    label: 'Both',
+    folder: 'tr85',
+    label: 'Both (Saheeh + Haleem)',
     sub: 'Side-by-side comparison',
     tooltip: 'Display Saheeh International and Abdel Haleem together on each verse.',
+  },
+  {
+    id: 'tr149',
+    folder: 'tr149',
+    label: 'Fadel Soliman (Bridges)',
+    sub: 'Modern · Arabic grammar-aware',
+    tooltip: 'Bridges’ Translation by Fadel Soliman — clear modern English attentive to Arabic shifts.',
+  },
+  {
+    id: 'tr84',
+    folder: 'tr84',
+    label: 'Mufti Taqi Usmani',
+    sub: 'Contemporary classical scholar',
+    tooltip: 'Mufti Taqi Usmani — accurate, lucid modern English grounded in traditional scholarship.',
+  },
+  {
+    id: 'tr22',
+    folder: 'tr22',
+    label: 'Abdullah Yusuf Ali',
+    sub: 'Classic poetic English (1934)',
+    tooltip: 'Abdullah Yusuf Ali — renowned literary and poetic 20th-century translation.',
+  },
+  {
+    id: 'tr19',
+    folder: 'tr19',
+    label: 'M. Pickthall',
+    sub: 'Classic literary English (1930)',
+    tooltip: 'Mohammed Marmaduke Pickthall — The Meaning of the Glorious Koran (1930).',
+  },
+  {
+    id: 'tr203',
+    folder: 'tr203',
+    label: 'Al-Hilali & Khan',
+    sub: 'Traditional · Explanatory notes',
+    tooltip: 'The Noble Qur’an by Al-Hilali & Khan — traditional rendering with inline clarifications.',
+  },
+  {
+    id: 'tr95',
+    folder: 'tr95',
+    label: 'A. Maududi (Tafhim)',
+    sub: 'Interpretive fluent English',
+    tooltip: 'Sayyid Abul Ala Maududi — Tafhīm al-Qur’ān English translation.',
   },
 ];
 

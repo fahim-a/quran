@@ -32,7 +32,7 @@ A fast, static, offline-capable React + Vite web app for reading, listening to, 
 - **Split-Screen View:** Toggle **Split View** in **Options ▾** to read Arabic and English translation side-by-side in two columns.
 - **Focus / Distraction-Free Mode:** Press `f` (or toggle **Focus** in the top bar) to hide navigation and chrome for uninterrupted reading, with a floating **Exit Focus** pill.
 - **Anchored Word Lookup (Continuous Mode):** Clicking any Arabic word opens an anchored popup showing its Arabic, transliteration, English meaning, **3-letter Arabic root**, and single-word pronunciation audio (`Esc` or `×` to close).
-- **Dual Translations:** Switch between **Saheeh International**, **M.A.S. Abdel Haleem**, or **Both** side-by-side in **Options ▾ → Translation & Tafsīr**.
+- **8 English Translations:** Switch between **Saheeh International**, **M.A.S. Abdel Haleem** (or **Both** side-by-side), **Fadel Soliman (Bridges)**, **Mufti Taqi Usmani**, **Abdullah Yusuf Ali**, **M. Pickthall**, **Al-Hilali & Khan**, and **A. Maududi** in **Options ▾ → Translation & Tafsīr**.
 
 ### Context, Tafsīr & Structural Markers
 - **Dual Per-Ayah Tafsīr (Offline-Bundled, On-Demand):** Click the book icon on any ayah header to read **Tafsīr Ibn Kathīr (Abridged)** or **Tazkirul Quran** across all `6,236` ayat (`public/data/tafsir/` and `public/data/tafsir-817/`), with automatic resolution for grouped ayah passages.

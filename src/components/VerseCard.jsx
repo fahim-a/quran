@@ -22,7 +22,7 @@ export const VerseCard = React.memo(function VerseCard({
   showWordTrans,
   showVerseTrans,
   translationSource,
-  tr85Text,
+  altTrText,
   scale,
   activeFontFamily,
   arabicLineHeight,
@@ -364,7 +364,7 @@ export const VerseCard = React.memo(function VerseCard({
             </p>
           )}
 
-          {showVerseTrans && (verse.tr || tr85Text) && (
+          {showVerseTrans && (verse.tr || altTrText) && (
             <div className="verse-full-translation">
               {(translationSource === 'saheeh' || translationSource === 'both') && verse.tr && (
                 <p className="tr-line">
@@ -372,9 +372,9 @@ export const VerseCard = React.memo(function VerseCard({
                   {translationSource === 'both' && <span className="tr-tag">Saheeh Intl</span>}
                 </p>
               )}
-              {(translationSource === 'haleem' || translationSource === 'both') && tr85Text && (
+              {translationSource !== 'saheeh' && altTrText && (
                 <p className="tr-line">
-                  <span className="verse-num-inline">{verse.n}.</span> {tr85Text}
+                  <span className="verse-num-inline">{verse.n}.</span> {altTrText}
                   {translationSource === 'both' && <span className="tr-tag">Abdel Haleem</span>}
                 </p>
               )}

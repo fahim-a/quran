@@ -186,28 +186,33 @@ async function syncRoots() {
   updateMeta(['roots']);
 }
 
-async function syncTr85() {
-  const dir = path.join(DATA_DIR, 'tr85');
-  fs.mkdirSync(dir, { recursive: true });
-  let done = 0;
-  await runBatched(8, async (id) => {
-    const map = {};
-    let page = 1;
-    while (true) {
-      const data = await fetchJson(
-        `${API_BASE}/verses/by_chapter/${id}?translations=85&per_page=50&page=${page}`
-      );
-      for (const v of data.verses || []) {
-        map[v.verse_number] = stripFootnotes(v.translations?.[0]?.text || '');
+const EXTRA_TRANSLATIONS = [85, 149, 84, 22, 19, 203, 95];
+
+async function syncTranslations(ids = EXTRA_TRANSLATIONS) {
+  for (const trId of ids) {
+    const folder = `tr${trId}`;
+    const dir = path.join(DATA_DIR, folder);
+    fs.mkdirSync(dir, { recursive: true });
+    let done = 0;
+    await runBatched(8, async (id) => {
+      const map = {};
+      let page = 1;
+      while (true) {
+        const data = await fetchJson(
+          `${API_BASE}/verses/by_chapter/${id}?translations=${trId}&per_page=50&page=${page}`
+        );
+        for (const v of data.verses || []) {
+          map[v.verse_number] = stripFootnotes(v.translations?.[0]?.text || '');
+        }
+        if (!data.pagination?.next_page) break;
+        page = data.pagination.next_page;
       }
-      if (!data.pagination?.next_page) break;
-      page = data.pagination.next_page;
-    }
-    fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify(map));
-    done++;
-    if (done % 30 === 0 || done === 114) console.log(`tr85: ${done}/114`);
-  });
-  updateMeta(['tr85']);
+      fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify(map));
+      done++;
+      if (done % 30 === 0 || done === 114) console.log(`${folder}: ${done}/114`);
+    });
+    updateMeta([folder]);
+  }
 }
 
 async function syncTafsir() {
@@ -314,7 +319,8 @@ async function main() {
   const runAll = args.size === 0 || args.has('--all');
   if (runAll || args.has('--quran')) await syncQuran();
   if (runAll || args.has('--roots')) await syncRoots();
-  if (runAll || args.has('--tr85')) await syncTr85();
+  if (runAll || args.has('--translations')) await syncTranslations();
+  else if (args.has('--tr85')) await syncTranslations([85]);
   if (runAll || args.has('--tafsir')) await syncTafsir();
   if (runAll || args.has('--info')) await syncInfo();
   if (runAll || args.has('--rubs')) await syncRubs();

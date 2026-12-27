@@ -252,7 +252,7 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
                     <strong>Click Any Word:</strong> In Continuous mode, click any Arabic word for an anchored popup with its transliteration, English meaning, <strong>3-letter Arabic root</strong>, and word audio. In Word-by-Word mode, tapping a word card plays its pronunciation directly.
                   </li>
                   <li>
-                    <strong>Dual Translations &amp; Tafsīr:</strong> Compare <strong>Saheeh International</strong> and <strong>M.A.S. Abdel Haleem</strong>, or click the book icon on any ayah for <strong>Ibn Kathīr</strong> or <strong>Tazkirul Quran</strong> Tafsīr.
+                    <strong>8 Translations &amp; Dual Tafsīr:</strong> Choose from <strong>Saheeh International</strong>, <strong>M.A.S. Abdel Haleem</strong> (or both side-by-side), <strong>Fadel Soliman (Bridges)</strong>, <strong>Mufti Taqi Usmani</strong>, <strong>Yusuf Ali</strong>, <strong>Pickthall</strong>, <strong>Al-Hilali &amp; Khan</strong>, or <strong>Maududi</strong>, plus <strong>Ibn Kathīr</strong> or <strong>Tazkirul Quran</strong> Tafsīr.
                   </li>
                   <li>
                     <strong>Surah Context &amp; Markers:</strong> Click <strong>Context ▾</strong> under the surah title for historical background, ayat/word counts, Juz span, and chronological revelation order. <code>۩ Sajdah</code> and <code>۞ Hizb · 1/4–4/4</code> badges mark prostration verses and quarter-juz divisions.

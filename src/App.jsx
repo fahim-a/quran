@@ -8,6 +8,7 @@ import {
   RECITERS,
   SAJDAH_AYAHS,
   SCRIPTS,
+  TRANSLATIONS,
   TRANSLIT_JUMPS,
 } from './constants';
 import { normalizeArabic, pad3, resolveTafsirText, stripTashkeel, toArabicDigits } from './utils/arabic';
@@ -127,7 +128,7 @@ export default function App() {
   const [translationSource, setTranslationSource] = useState(
     () => localStorage.getItem('quran_tr') || 'saheeh'
   );
-  const [tr85Map, setTr85Map] = useState({});
+  const [altTrMap, setAltTrMap] = useState({});
   const [infoOpen, setInfoOpen] = useState(false);
   const [infoExpanded, setInfoExpanded] = useState(false);
   const [surahInfo, setSurahInfo] = useState(null);
@@ -184,7 +185,7 @@ export default function App() {
 
   const surahCacheRef = useRef(new Map());
   const audioCacheRef = useRef(new Map());
-  const tr85CacheRef = useRef(new Map());
+  const altTrCacheRef = useRef(new Map());
   const infoCacheRef = useRef(new Map());
   const tafsirCacheRef = useRef(new Map());
   const tafsir817CacheRef = useRef(new Map());
@@ -281,19 +282,22 @@ export default function App() {
   }, [readSurahs]);
 
   useEffect(() => {
-    if (translationSource === 'saheeh') return;
-    const cached = tr85CacheRef.current.get(surahId);
+    const trCfg = TRANSLATIONS.find((t) => t.id === translationSource);
+    const folder = trCfg?.folder;
+    if (!folder) return;
+    const cacheKey = `${folder}:${surahId}`;
+    const cached = altTrCacheRef.current.get(cacheKey);
     if (cached) {
-      setTr85Map(cached);
+      setAltTrMap(cached);
       return;
     }
     let cancelled = false;
-    fetch(`./data/tr85/${surahId}.json`)
+    fetch(`./data/${folder}/${surahId}.json`)
       .then((r) => (r.ok ? r.json() : {}))
       .then((data) => {
         if (cancelled) return;
-        tr85CacheRef.current.set(surahId, data);
-        setTr85Map(data);
+        altTrCacheRef.current.set(cacheKey, data);
+        setAltTrMap(data);
       })
       .catch(() => {});
     return () => {
@@ -1369,13 +1373,14 @@ export default function App() {
       './data/search.json',
     ];
     const reciterFolder = RECITERS[reciter]?.folder || 'audio';
+    const trFolder = TRANSLATIONS.find((t) => t.id === translationSource)?.folder || 'tr85';
     for (let id = 1; id <= 114; id++) {
       urls.push(
         `./data/surahs/${id}.json`,
         `./data/tafsir/${id}.json`,
         `./data/tafsir-817/${id}.json`,
         `./data/info/${id}.json`,
-        `./data/tr85/${id}.json`,
+        `./data/${trFolder}/${id}.json`,
         `./data/${reciterFolder}/${id}.json`
       );
     }
@@ -1994,7 +1999,7 @@ export default function App() {
                         showWordTrans={showWordTrans}
                         showVerseTrans={showVerseTrans}
                         translationSource={translationSource}
-                        tr85Text={tr85Map[verse.n]}
+                        altTrText={altTrMap[verse.n]}
                         scale={scale}
                         activeFontFamily={activeFontFamily}
                         arabicLineHeight={arabicLineHeight}
