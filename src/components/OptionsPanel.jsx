@@ -352,7 +352,7 @@ export function OptionsPanel({
             type="button"
             className={`toggle-btn ${offlineStatus === 'ready' ? 'active' : ''}`}
             disabled={offlineStatus === 'downloading'}
-            title="Cache all 114 surahs, Tafsīr, Context, Search, and Arabic fonts locally (~33 MB). Audio MP3s still require internet."
+            title="Cache all 114 surahs, Tafsīr, Context, Search, active reciter timings, and Arabic fonts locally (~32 MB). Audio MP3s still require internet."
             onClick={onDownloadOffline}
           >
             <Icon d={offlineStatus === 'ready' ? ICONS.check : ICONS.download} size={14} />
@@ -360,8 +360,8 @@ export function OptionsPanel({
               {offlineStatus === 'downloading'
                 ? `Caching ${offlineProgress.done}/${offlineProgress.total}...`
                 : offlineStatus === 'ready'
-                  ? 'Offline Ready (~33 MB cached)'
-                  : 'Download All for Offline (~33 MB)'}
+                  ? 'Offline Ready (~32 MB cached)'
+                  : 'Download All for Offline (~32 MB)'}
             </span>
           </button>
           <button

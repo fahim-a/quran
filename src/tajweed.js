@@ -111,8 +111,13 @@ export function getRecitationTranslit(words, index) {
  * Converts Quran.com's <rule class=...>...</rule> markup into sanitized
  * <span class="tj-...">...</span> HTML (escaping any unexpected text).
  */
+const TAJWEED_HTML_CACHE = new Map();
+
 export function renderTajweedHtml(rawMarkup) {
   const s = String(rawMarkup || '');
+  const cached = TAJWEED_HTML_CACHE.get(s);
+  if (cached !== undefined) return cached;
+
   // Match <rule class=...> and </rule>, escaping everything else
   const parts = [];
   const tokenRe = /<rule\s+class=["']?([a-z0-9_-]+)["']?\s*>|<\/rule>/gi;
@@ -138,7 +143,9 @@ export function renderTajweedHtml(rawMarkup) {
     parts.push(esc(s.slice(lastIdx)));
   }
 
-  return parts.join('');
+  const out = parts.join('');
+  TAJWEED_HTML_CACHE.set(s, out);
+  return out;
 }
 
 export const TAJWEED_LEGEND = [

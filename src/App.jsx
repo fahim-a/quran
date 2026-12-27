@@ -8,7 +8,7 @@ import {
   SAJDAH_AYAHS,
   SCRIPTS,
 } from './constants';
-import { pad3, resolveTafsirText, stripTashkeel, toArabicDigits } from './utils/arabic';
+import { normalizeArabic, pad3, resolveTafsirText, stripTashkeel, toArabicDigits } from './utils/arabic';
 import { downloadAyahCard } from './utils/shareCard';
 import { Icon } from './components/Icon';
 import { VerseCard } from './components/VerseCard';
@@ -674,6 +674,20 @@ export default function App() {
     });
   }
 
+  useEffect(() => {
+    if (surahId >= 114 || surahCacheRef.current.has(surahId + 1)) return;
+    const timer = setTimeout(() => {
+      const nextId = surahId + 1;
+      fetch(`./data/surahs/${nextId}.json`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data?.v) surahCacheRef.current.set(nextId, data.v);
+        })
+        .catch(() => {});
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [surahId]);
+
   function openFullSearch() {
     setSearchOpen(true);
     requestAnimationFrame(() => fullSearchInputRef.current?.focus());
@@ -682,7 +696,15 @@ export default function App() {
       fetch('./data/search.json')
         .then((r) => (r.ok ? r.json() : []))
         .then((rows) => {
-          setSearchIndex(rows);
+          const normalized = rows.map(([s, n, tr, ar]) => [
+            s,
+            n,
+            tr,
+            ar,
+            String(tr || '').toLowerCase(),
+            normalizeArabic(ar),
+          ]);
+          setSearchIndex(normalized);
           setSearchLoading(false);
         })
         .catch(() => setSearchLoading(false));
@@ -1038,10 +1060,10 @@ export default function App() {
     const q = fullQuery.trim();
     if (q.length < 2) return [];
     const qLower = q.toLowerCase();
-    const qAr = stripTashkeel(q);
+    const qAr = normalizeArabic(q);
     const out = [];
-    for (const [s, n, tr, ar] of searchIndex) {
-      if (tr.toLowerCase().includes(qLower) || (qAr && ar.includes(qAr))) {
+    for (const [s, n, tr, ar, trLower, arNorm] of searchIndex) {
+      if (trLower.includes(qLower) || (qAr && arNorm.includes(qAr))) {
         out.push({ s, n, tr, ar });
         if (out.length >= 40) break;
       }
@@ -1105,6 +1127,7 @@ export default function App() {
       './data/rubs.json',
       './data/search.json',
     ];
+    const reciterFolder = RECITERS[reciter]?.folder || 'audio';
     for (let id = 1; id <= 114; id++) {
       urls.push(
         `./data/surahs/${id}.json`,
@@ -1112,11 +1135,7 @@ export default function App() {
         `./data/tafsir-817/${id}.json`,
         `./data/info/${id}.json`,
         `./data/tr85/${id}.json`,
-        `./data/audio/${id}.json`,
-        `./data/audio-husary/${id}.json`,
-        `./data/audio-minshawi/${id}.json`,
-        `./data/audio-abdulbasit/${id}.json`,
-        `./data/audio-sudais/${id}.json`
+        `./data/${reciterFolder}/${id}.json`
       );
     }
 
@@ -1165,36 +1184,47 @@ export default function App() {
     }
   }
 
+  async function loadTafsirForSource(targetSurah, source) {
+    if (source === '817') {
+      if (tafsir817CacheRef.current.has(targetSurah)) return;
+      try {
+        const res = await fetch(`./data/tafsir-817/${targetSurah}.json`);
+        if (res.ok) {
+          const data = await res.json();
+          tafsir817CacheRef.current.set(targetSurah, data);
+          if (targetSurah === surahId) setTafsir817Map(data);
+        }
+      } catch {
+        // ignore offline miss
+      }
+      return;
+    }
+    if (tafsirCacheRef.current.has(targetSurah)) return;
+    try {
+      const res = await fetch(`./data/tafsir/${targetSurah}.json`);
+      if (res.ok) {
+        const data = await res.json();
+        tafsirCacheRef.current.set(targetSurah, data);
+        if (targetSurah === surahId) setTafsirMap(data);
+      }
+    } catch {
+      // ignore offline miss
+    }
+  }
+
+  useEffect(() => {
+    if (openTafsirAyah !== null) {
+      loadTafsirForSource(surahId, tafsirSource);
+    }
+  }, [openTafsirAyah, tafsirSource, surahId]);
+
   async function handleToggleTafsir(ayahNum) {
     if (openTafsirAyah === ayahNum) {
       setOpenTafsirAyah(null);
       return;
     }
     setOpenTafsirAyah(ayahNum);
-    if (!tafsirCacheRef.current.has(surahId)) {
-      try {
-        const res = await fetch(`./data/tafsir/${surahId}.json`);
-        if (res.ok) {
-          const data = await res.json();
-          tafsirCacheRef.current.set(surahId, data);
-          setTafsirMap(data);
-        }
-      } catch {
-        // ignore offline miss
-      }
-    }
-    if (!tafsir817CacheRef.current.has(surahId)) {
-      try {
-        const res = await fetch(`./data/tafsir-817/${surahId}.json`);
-        if (res.ok) {
-          const data = await res.json();
-          tafsir817CacheRef.current.set(surahId, data);
-          setTafsir817Map(data);
-        }
-      } catch {
-        // ignore offline miss
-      }
-    }
+    loadTafsirForSource(surahId, tafsirSource);
   }
 
   const handleToggleTafsirCb = useCallback((ayahNum) => {
