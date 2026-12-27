@@ -17,6 +17,7 @@ import { OptionsPanel } from './components/OptionsPanel';
 import { Sidebar } from './components/Sidebar';
 import { SearchModal } from './components/SearchModal';
 import { HelpModal } from './components/HelpModal';
+import { LearnModal } from './components/LearnModal';
 import { MiniPlayer } from './components/MiniPlayer';
 import { MushafLogo } from './components/MushafLogo';
 
@@ -60,6 +61,7 @@ export default function App() {
   const [splitView, setSplitView] = useState(() => localStorage.getItem('quran_split') === '1');
   const [focusMode, setFocusMode] = useState(() => localStorage.getItem('quran_focus') === '1');
   const [helpOpen, setHelpOpen] = useState(false);
+  const [learnOpen, setLearnOpen] = useState(false);
   const [verses, setVerses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -421,6 +423,7 @@ export default function App() {
         setHelpOpen((h) => !h);
       } else if (e.key === 'Escape') {
         setHelpOpen(false);
+        setLearnOpen(false);
         setSearchOpen(false);
         setBookmarksOpen(false);
         setOpenShareAyah(null);
@@ -1507,6 +1510,15 @@ export default function App() {
               >
                 <Icon d={ICONS.help} size={14} />
               </button>
+              <button
+                type="button"
+                className={`toggle-btn ${learnOpen ? 'active' : ''}`}
+                title="Learn how to read Arabic (28 letters, Tashkeel & Tajweed basics)"
+                onClick={() => setLearnOpen((l) => !l)}
+              >
+                <Icon d={ICONS.wordTrans} size={14} />
+                <span>Learn Arabic</span>
+              </button>
               {bookmarks.length > 0 && (
                 <div className="bookmarks-dropdown-wrap" data-popover="bookmarks">
                   <button
@@ -2100,6 +2112,12 @@ export default function App() {
       <HelpModal
         open={helpOpen}
         onClose={() => setHelpOpen(false)}
+        activeFontFamily={activeFontFamily}
+      />
+
+      <LearnModal
+        open={learnOpen}
+        onClose={() => setLearnOpen(false)}
         activeFontFamily={activeFontFamily}
       />
 
