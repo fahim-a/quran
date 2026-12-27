@@ -5,6 +5,7 @@
 
   .app-shell,
   .app-shell.theme-dark,
+  .app-shell.theme-dusk,
   .app-shell.theme-sepia,
   .app-shell.theme-light {
     --bg: #ffffff;
@@ -34,6 +35,10 @@
   .load-more-bar,
   .word-lookup-bar,
   .search-modal-backdrop,
+  .exit-focus-pill,
+  .audio-error-toast,
+  .single-verse-nav,
+  .subpage-header,
   .footer-shortcuts {
     display: none !important;
   }

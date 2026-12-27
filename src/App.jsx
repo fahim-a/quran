@@ -1230,6 +1230,34 @@ export default function App() {
     focusActiveAudio();
   }, [focusActiveAudio, surahId]);
 
+  const handleVerseTouchStart = useCallback(
+    (e) => {
+      if (!singleVerseMode || !e.touches?.[0]) return;
+      swipeStartRef.current = {
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY,
+      };
+    },
+    [singleVerseMode]
+  );
+
+  const handleVerseTouchEnd = useCallback(
+    (e) => {
+      if (!singleVerseMode || !swipeStartRef.current || !e.changedTouches?.[0]) return;
+      const dx = e.changedTouches[0].clientX - swipeStartRef.current.x;
+      const dy = e.changedTouches[0].clientY - swipeStartRef.current.y;
+      swipeStartRef.current = null;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) {
+          if (singleVerseNum < verses.length) setSingleVerseNum((n) => n + 1);
+        } else if (singleVerseNum > 1) {
+          setSingleVerseNum((n) => n - 1);
+        }
+      }
+    },
+    [singleVerseMode, singleVerseNum, verses.length]
+  );
+
   const effectiveFocusMode = focusMode && !singleVerseMode;
   const noteEntries = useMemo(() => Object.entries(notesMap), [notesMap]);
 
@@ -1856,7 +1884,13 @@ export default function App() {
                 </div>
               )}
               {!wordByWord && !showVerseTrans && !showTranslit ? (
-                <main className="mushaf-flow-card" dir="rtl" lang="ar">
+                <main
+                  className="mushaf-flow-card"
+                  dir="rtl"
+                  lang="ar"
+                  onTouchStart={handleVerseTouchStart}
+                  onTouchEnd={handleVerseTouchEnd}
+                >
                   <p
                     className="mushaf-flow-text"
                     style={{
@@ -1929,26 +1963,8 @@ export default function App() {
               ) : (
                 <main
                   className="verses-list"
-                  onTouchStart={(e) => {
-                    if (!singleVerseMode || !e.touches?.[0]) return;
-                    swipeStartRef.current = {
-                      x: e.touches[0].clientX,
-                      y: e.touches[0].clientY,
-                    };
-                  }}
-                  onTouchEnd={(e) => {
-                    if (!singleVerseMode || !swipeStartRef.current || !e.changedTouches?.[0]) return;
-                    const dx = e.changedTouches[0].clientX - swipeStartRef.current.x;
-                    const dy = e.changedTouches[0].clientY - swipeStartRef.current.y;
-                    swipeStartRef.current = null;
-                    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-                      if (dx < 0) {
-                        if (singleVerseNum < verses.length) setSingleVerseNum((n) => n + 1);
-                      } else if (singleVerseNum > 1) {
-                        setSingleVerseNum((n) => n - 1);
-                      }
-                    }
-                  }}
+                  onTouchStart={handleVerseTouchStart}
+                  onTouchEnd={handleVerseTouchEnd}
                 >
                   {displayedVerses.map((verse) => {
                     const isPlayingThisAyah =

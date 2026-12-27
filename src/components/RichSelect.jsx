@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 
 export function RichSelect({ value, onChange, options, ariaLabel, title }) {
   const [open, setOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(false);
   const wrapRef = useRef(null);
   const listRef = useRef(null);
 
@@ -60,7 +61,16 @@ export function RichSelect({ value, onChange, options, ariaLabel, title }) {
         aria-haspopup="listbox"
         aria-expanded={open}
         title={title || active?.tooltip || active?.label}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          setOpen((o) => {
+            const next = !o;
+            if (next && wrapRef.current) {
+              const rect = wrapRef.current.getBoundingClientRect();
+              setOpenUpward(window.innerHeight - rect.bottom < 260 && rect.top > 260);
+            }
+            return next;
+          });
+        }}
       >
         <span>{active?.label}</span>
         <span className="rich-select-caret" aria-hidden="true">
@@ -68,7 +78,12 @@ export function RichSelect({ value, onChange, options, ariaLabel, title }) {
         </span>
       </button>
       {open && (
-        <div ref={listRef} className="rich-select-menu" role="listbox" aria-label={ariaLabel}>
+        <div
+          ref={listRef}
+          className={`rich-select-menu ${openUpward ? 'open-upward' : ''}`}
+          role="listbox"
+          aria-label={ariaLabel}
+        >
           {options.map((opt) => {
             const selected = opt.id === value;
             return (

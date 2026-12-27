@@ -181,6 +181,11 @@
   gap: 0.15rem;
 }
 
+.rich-select-menu.open-upward {
+  top: auto;
+  bottom: calc(100% + 0.35rem);
+}
+
 .rich-select-item {
   appearance: none;
   display: flex;
