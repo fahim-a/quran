@@ -191,6 +191,13 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('quran_theme', theme);
     localStorage.setItem('quran_dark', theme === 'dark' ? '1' : '0');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute(
+        'content',
+        theme === 'sepia' ? '#f4ecd8' : theme === 'light' ? '#faf9f6' : '#111315'
+      );
+    }
   }, [theme]);
 
   useEffect(() => {

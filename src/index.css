@@ -1277,6 +1277,7 @@ body {
 .word-lookup-bar.anchored {
   bottom: auto;
   z-index: 45;
+  max-width: calc(100vw - 1.5rem);
 }
 
 .word-lookup-bar.anchored.above {
