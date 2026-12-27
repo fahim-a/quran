@@ -2,26 +2,88 @@ export const SCRIPTS = {
   uthmani: {
     label: 'Uthmani',
     key: 'u',
+    sub: 'Madani Mushaf · Tajweed-ready',
+    tooltip: 'Standard Madani Uthmani orthography (supports Tajweed color-coding).',
     bismillah: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
   },
   indopak: {
     label: 'IndoPak',
     key: 'i',
+    sub: 'South Asian Nastaʿlīq script',
+    tooltip: '15-line South Asian IndoPak script; auto-selects Noto Nastaliq Urdu.',
     bismillah: 'بِسۡمِ اللهِ الرَّحۡمٰنِ الرَّحِيۡمِ',
   },
   imlaei: {
     label: 'Imlaei',
     key: 'm',
+    sub: 'Modern standard Arabic',
+    tooltip: 'Clean modern Arabic spelling without archaic Uthmani letter forms.',
     bismillah: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
   },
 };
 
 export const ARABIC_FONTS = {
-  amiri: { label: 'Amiri', family: "'Amiri', serif" },
-  scheherazade: { label: 'Scheherazade', family: "'Scheherazade New', serif" },
-  noto: { label: 'Noto Naskh', family: "'Noto Naskh Arabic', serif" },
-  nastaliq: { label: 'Nastaliq (IndoPak)', family: "'Noto Nastaliq Urdu', 'Scheherazade New', serif" },
+  amiri: {
+    label: 'Amiri',
+    family: "'Amiri', serif",
+    sub: 'Classic Cairo Naskh',
+    tooltip: 'Traditional Naskh typeface modeled after the Bulaq/Cairo print.',
+  },
+  scheherazade: {
+    label: 'Scheherazade',
+    family: "'Scheherazade New', serif",
+    sub: 'Crisp wide-spaced Naskh',
+    tooltip: 'Highly legible Naskh font with generous Tashkeel clarity (default).',
+  },
+  noto: {
+    label: 'Noto Naskh',
+    family: "'Noto Naskh Arabic', serif",
+    sub: 'Clean geometric Naskh',
+    tooltip: 'Balanced, modern Google Noto Naskh Arabic typeface.',
+  },
+  nastaliq: {
+    label: 'Nastaliq (IndoPak)',
+    family: "'Noto Nastaliq Urdu', 'Scheherazade New', serif",
+    sub: 'Slanted South Asian calligraphy',
+    tooltip: 'Traditional slanted Nastaʿlīq script used in IndoPak Mushafs.',
+  },
 };
+
+export const TRANSLATIONS = [
+  {
+    id: 'saheeh',
+    label: 'Saheeh Intl',
+    sub: 'Clear, literal modern English',
+    tooltip: 'Saheeh International — widely used, faithful modern English rendering.',
+  },
+  {
+    id: 'haleem',
+    label: 'Abdel Haleem',
+    sub: 'Idiomatic Oxford translation',
+    tooltip: 'M.A.S. Abdel Haleem — smooth, contemporary Oxford World’s Classics style.',
+  },
+  {
+    id: 'both',
+    label: 'Both',
+    sub: 'Side-by-side comparison',
+    tooltip: 'Display Saheeh International and Abdel Haleem together on each verse.',
+  },
+];
+
+export const TAFSIRS = [
+  {
+    id: '169',
+    label: 'Ibn Kathīr',
+    sub: 'Classic 14th-c. narration-based',
+    tooltip: 'Tafsīr Ibn Kathīr (Abridged) — classic Qur’an, Hadith, and Companion commentary.',
+  },
+  {
+    id: '817',
+    label: 'Tazkirul Quran',
+    sub: 'Modern thematic reflection',
+    tooltip: 'Maulana Wahiduddin Khan — concise, contemporary thematic commentary.',
+  },
+];
 
 export const RECITERS = {
   alafasy: {

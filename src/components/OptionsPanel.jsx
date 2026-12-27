@@ -1,7 +1,8 @@
 import React from 'react';
-import { ARABIC_FONTS, ICONS, RECITERS, SCRIPTS } from '../constants';
+import { ARABIC_FONTS, ICONS, RECITERS, SCRIPTS, TAFSIRS, TRANSLATIONS } from '../constants';
 import { TAJWEED_LEGEND } from '../tajweed';
 import { Icon } from './Icon';
+import { RichSelect } from './RichSelect';
 
 export function OptionsPanel({
   open,
@@ -179,39 +180,39 @@ export function OptionsPanel({
       <div className="options-section">
         <span className="options-heading">Mushaf Typography</span>
         <div className="toolbar-group">
-          <label className="select-wrap" title="Choose Arabic orthography / mushaf script">
+          <div className="select-wrap" title="Choose Arabic orthography / mushaf script">
             <Icon d={ICONS.script} size={14} />
             <span className="toolbar-label">Script</span>
-            <select
-              className="mushaf-select"
+            <RichSelect
               value={scriptType}
-              onChange={(e) => onChangeScript(e.target.value)}
-              aria-label="Arabic script style"
-            >
-              {Object.entries(SCRIPTS).map(([id, cfg]) => (
-                <option key={id} value={id}>
-                  {cfg.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={onChangeScript}
+              ariaLabel="Arabic script style"
+              title="Choose Arabic orthography / mushaf script"
+              options={Object.entries(SCRIPTS).map(([id, cfg]) => ({
+                id,
+                label: cfg.label,
+                sub: cfg.sub,
+                tooltip: cfg.tooltip,
+              }))}
+            />
+          </div>
 
-          <label className="select-wrap" title="Choose Arabic typeface">
+          <div className="select-wrap" title="Choose Arabic typeface">
             <Icon d={ICONS.font} size={14} />
             <span className="toolbar-label">Font</span>
-            <select
-              className="mushaf-select"
+            <RichSelect
               value={arabicFont}
-              onChange={(e) => onChangeArabicFont(e.target.value)}
-              aria-label="Arabic font family"
-            >
-              {Object.entries(ARABIC_FONTS).map(([id, cfg]) => (
-                <option key={id} value={id}>
-                  {cfg.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={onChangeArabicFont}
+              ariaLabel="Arabic font family"
+              title="Choose Arabic typeface"
+              options={Object.entries(ARABIC_FONTS).map(([id, cfg]) => ({
+                id,
+                label: cfg.label,
+                sub: cfg.sub,
+                tooltip: cfg.tooltip,
+              }))}
+            />
+          </div>
 
           <label className="select-wrap" title="Adjust Arabic font size">
             <Icon d={ICONS.size} size={14} />
@@ -258,33 +259,28 @@ export function OptionsPanel({
       <div className="options-section">
         <span className="options-heading">Translation &amp; Tafsīr</span>
         <div className="toolbar-group">
-          <label className="select-wrap" title="Choose English translation">
+          <div className="select-wrap" title="Choose English translation">
             <Icon d={ICONS.fullVerse} size={14} />
             <span className="toolbar-label">Translation</span>
-            <select
-              className="mushaf-select"
+            <RichSelect
               value={translationSource}
-              onChange={(e) => onChangeTranslationSource(e.target.value)}
-              aria-label="English translation"
-            >
-              <option value="saheeh">Saheeh Intl</option>
-              <option value="haleem">Abdel Haleem</option>
-              <option value="both">Both</option>
-            </select>
-          </label>
+              onChange={onChangeTranslationSource}
+              ariaLabel="English translation"
+              title="Choose English translation"
+              options={TRANSLATIONS}
+            />
+          </div>
 
-          <label className="select-wrap" title="Choose Tafsīr commentary source">
+          <div className="select-wrap" title="Choose Tafsīr commentary source">
             <span className="toolbar-label">Tafsīr</span>
-            <select
-              className="mushaf-select"
+            <RichSelect
               value={tafsirSource}
-              onChange={(e) => onChangeTafsirSource(e.target.value)}
-              aria-label="Tafsīr source"
-            >
-              <option value="169">Ibn Kathīr</option>
-              <option value="817">Tazkirul Quran</option>
-            </select>
-          </label>
+              onChange={onChangeTafsirSource}
+              ariaLabel="Tafsīr source"
+              title="Choose Tafsīr commentary source"
+              options={TAFSIRS}
+            />
+          </div>
         </div>
       </div>
 
@@ -293,22 +289,22 @@ export function OptionsPanel({
         <div className="options-stack">
           <div className="options-subrow">
             <span className="options-sublabel">Voice</span>
-            <label className="select-wrap" title="Choose Qur'an reciter">
+            <div className="select-wrap" title="Choose Qur'an reciter">
               <Icon d={ICONS.volume} size={14} />
               <span className="toolbar-label">Reciter</span>
-              <select
-                className="mushaf-select"
+              <RichSelect
                 value={reciter}
-                onChange={(e) => onChangeReciter(e.target.value)}
-                aria-label="Reciter"
-              >
-                {Object.entries(RECITERS).map(([id, cfg]) => (
-                  <option key={id} value={id}>
-                    {cfg.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={onChangeReciter}
+                ariaLabel="Reciter"
+                title="Choose Qur'an reciter"
+                options={Object.entries(RECITERS).map(([id, cfg]) => ({
+                  id,
+                  label: cfg.label,
+                  sub: `${cfg.origin} · ${cfg.style}`,
+                  tooltip: `${cfg.fullName} — ${cfg.bio}`,
+                }))}
+              />
+            </div>
 
             <label className="select-wrap" title="Adjust audio playback speed">
               <span className="toolbar-label">Speed</span>
