@@ -1342,7 +1342,8 @@ body {
 }
 
 .verse-card.jump-highlight {
-  animation: ayahJumpPulse 1.8s ease-out;
+  scroll-margin-top: 4.5rem;
+  animation: ayahJumpPulse 2.2s ease-out;
 }
 
 @keyframes ayahJumpPulse {
@@ -1362,6 +1363,8 @@ body {
 }
 
 .app-shell.focus-mode .verse-card:hover,
+.app-shell.focus-mode .verse-card:focus-within,
+.app-shell.focus-mode .verse-card.jump-highlight,
 .app-shell.focus-mode .verse-card.playing-card {
   opacity: 1;
 }
