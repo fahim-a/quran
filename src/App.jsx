@@ -688,6 +688,26 @@ export default function App() {
     handleSelectSurah(pick[0], pick[1]);
   }
 
+  const hijriDate = useMemo(() => {
+    try {
+      return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }).format(new Date());
+    } catch {
+      try {
+        return new Intl.DateTimeFormat('en-u-ca-islamic', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        }).format(new Date());
+      } catch {
+        return '';
+      }
+    }
+  }, []);
+
   const dailyAyah = useMemo(() => {
     const dayKey = new Date().toISOString().slice(0, 10);
     let hash = 0;
@@ -1430,11 +1450,45 @@ export default function App() {
                 </span>
               </div>
               <div className="masthead-meta">
-                {pageMode ? (
-                  <span className="masthead-page">Mushaf Page {activePage} / 604</span>
-                ) : (
-                  <span>Mushaf · Tajweed · Word-by-Word · Tafsīr</span>
+                {pageMode && (
+                  <span className="masthead-page">Page {activePage} / 604</span>
                 )}
+                {hijriDate && (
+                  <span className="masthead-hijri" title="Today's Hijri date">
+                    {hijriDate}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="pill-btn"
+                  title={`Jump to Ayah of the Day (${dailyAyah.ch?.name || `Surah ${dailyAyah.s}`} ${dailyAyah.s}:${dailyAyah.n})`}
+                  onClick={() => handleSelectSurah(dailyAyah.s, dailyAyah.n)}
+                >
+                  Daily {dailyAyah.s}:{dailyAyah.n} ↗
+                </button>
+                <button
+                  type="button"
+                  className={`pill-btn ${wordByWord ? 'active' : ''}`}
+                  title="Toggle Word-by-Word mode (w) — synced with Options"
+                  onClick={() => setWordByWord((w) => !w)}
+                >
+                  Word-by-Word
+                </button>
+                <button
+                  type="button"
+                  className={`pill-btn ${showTajweed ? 'active' : ''}`}
+                  title="Toggle Tajweed colors on Uthmani script — synced with Options"
+                  onClick={() => {
+                    setShowTajweed((t) => {
+                      const next = !t;
+                      if (next && scriptType !== 'uthmani') setScriptType('uthmani');
+                      if (next && !showTashkeel) setShowTashkeel(true);
+                      return next;
+                    });
+                  }}
+                >
+                  Tajweed
+                </button>
               </div>
             </div>
           )}

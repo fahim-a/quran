@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'quran-static-v32';
+const STATIC_CACHE = 'quran-static-v33';
 const DATA_CACHE = 'quran-data-v1';
 const CORE_ASSETS = [
   './',
