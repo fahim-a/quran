@@ -168,6 +168,7 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [fullQuery, setFullQuery] = useState('');
   const [searchIndex, setSearchIndex] = useState(null);
+  const [rootsIndex, setRootsIndex] = useState(null);
   const [searchLoading, setSearchLoading] = useState(false);
   const [bookmarks, setBookmarks] = useState(() => {
     try {
@@ -1311,6 +1312,21 @@ export default function App() {
     if (!searchIndex) return [];
     const q = fullQuery.trim();
     if (q.length < 2) return [];
+    if (q.startsWith('root:') && rootsIndex) {
+      const rt = q.slice(5).trim();
+      const refs = rootsIndex[rt] || [];
+      if (!refs.length) return [];
+      const refSet = new Map(refs.map(([s, n, w]) => [`${s}:${n}`, w]));
+      const out = [];
+      for (const [s, n, tr, ar] of searchIndex) {
+        const key = `${s}:${n}`;
+        if (refSet.has(key)) {
+          out.push({ s, n, tr, ar });
+          if (out.length >= 25) break;
+        }
+      }
+      return out;
+    }
     const qLower = q.toLowerCase();
     const qAr = normalizeArabic(q);
     const out = [];
@@ -1321,7 +1337,33 @@ export default function App() {
       }
     }
     return out;
-  }, [searchIndex, fullQuery]);
+  }, [searchIndex, rootsIndex, fullQuery]);
+
+  async function openRootExplorer(rawRoot) {
+    if (!rawRoot) return;
+    setInspectedWord(null);
+    setFullQuery(`root:${rawRoot}`);
+    setSearchOpen(true);
+    if (!searchIndex || !rootsIndex) {
+      setSearchLoading(true);
+      try {
+        const [sRes, rRes] = await Promise.all([
+          searchIndex ? null : fetch('./data/search.json').then((r) => r.json()),
+          rootsIndex ? null : fetch('./data/roots-index.json').then((r) => r.json()),
+        ]);
+        if (sRes) {
+          setSearchIndex(
+            sRes.map(([s, n, tr, ar]) => [s, n, tr, ar, tr.toLowerCase(), normalizeArabic(ar)])
+          );
+        }
+        if (rRes) setRootsIndex(rRes);
+      } catch {
+        // ignore
+      } finally {
+        setSearchLoading(false);
+      }
+    }
+  }
 
   function handleInspectInlineWord(verse, idx, event) {
     const word = verse.w[idx];
@@ -1355,6 +1397,7 @@ export default function App() {
       note: translitInfo.note,
       meaning: word.t || '',
       root: word.rt ? word.rt.split('').join(' ') : '',
+      rawRoot: word.rt || '',
       pos,
     });
   }
@@ -2214,10 +2257,16 @@ export default function App() {
             <span className="lookup-meaning">
               {inspectedWord.meaning}
               {inspectedWord.root && (
-                <span className="lookup-root" dir="rtl" lang="ar">
-                  {' '}
-                  · {inspectedWord.root}
-                </span>
+                <button
+                  type="button"
+                  className="lookup-root-btn"
+                  dir="rtl"
+                  lang="ar"
+                  title="Explore other verses sharing this 3-letter Arabic root"
+                  onClick={() => openRootExplorer(inspectedWord.rawRoot)}
+                >
+                  · Root: {inspectedWord.root} ↗
+                </button>
               )}
             </span>
           </div>

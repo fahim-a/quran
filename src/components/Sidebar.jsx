@@ -1,5 +1,5 @@
 import React from 'react';
-import { FAMOUS_PASSAGES, SAJDAH_LIST } from '../constants';
+import { FAMOUS_PASSAGES, PROPHETS_INDEX, SAJDAH_LIST } from '../constants';
 import { MushafLogo } from './MushafLogo';
 
 export function Sidebar({
@@ -252,6 +252,9 @@ export function Sidebar({
                 (ch && ch.name.toLowerCase().includes(q))
               );
             });
+            const matchingProphets = PROPHETS_INDEX.filter(
+              (pr) => !q || pr.label.toLowerCase().includes(q) || pr.sub.toLowerCase().includes(q)
+            );
             return (
               <>
                 <div className="sidebar-passages-intro">
@@ -298,6 +301,24 @@ export function Sidebar({
                     </button>
                   );
                 })}
+                {matchingProphets.length > 0 && (
+                  <div className="sidebar-section-divider">Stories of the Prophets</div>
+                )}
+                {matchingProphets.map((pr) => (
+                  <button
+                    key={pr.label}
+                    type="button"
+                    className={`surah-item ${pr.s === surahId ? 'active' : ''}`}
+                    title={`Jump to ${pr.label} — ${pr.sub}`}
+                    onClick={() => onSelectSurah(pr.s, pr.n)}
+                  >
+                    <span className="surah-num">{pr.s}</span>
+                    <span className="surah-meta">
+                      <span className="surah-en">{pr.label}</span>
+                      <span className="surah-meaning">{pr.sub}</span>
+                    </span>
+                  </button>
+                ))}
               </>
             );
           })()}

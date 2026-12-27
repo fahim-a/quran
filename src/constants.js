@@ -410,3 +410,14 @@ export const SAJDAH_LIST = Array.from(SAJDAH_AYAHS).map((ref) => {
   const [s, n] = ref.split(':').map(Number);
   return { ref, s, n };
 });
+
+export const PROPHETS_INDEX = [
+  { label: 'Ādam (2:30)', sub: 'Creation & stewardship', s: 2, n: 30 },
+  { label: 'Nūḥ (71:1)', sub: 'Perseverance & calling his people', s: 71, n: 1 },
+  { label: 'Ibrāhīm (2:124)', sub: 'Building the Kaʿbah & legacy', s: 2, n: 124 },
+  { label: 'Yūsuf (12:4)', sub: 'Patience through trials ("Best of Stories")', s: 12, n: 4 },
+  { label: 'Mūsā (20:9)', sub: 'The burning bush at Ṭuwā', s: 20, n: 9 },
+  { label: 'Maryam (19:16)', sub: 'Miraculous birth of ʿĪsā', s: 19, n: 16 },
+  { label: 'ʿĪsā (3:45)', sub: 'Glad tidings & message', s: 3, n: 45 },
+  { label: 'Muḥammad ﷺ (48:27)', sub: 'Mercy to the worlds', s: 48, n: 27 },
+];

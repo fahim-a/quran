@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ICONS } from '../constants';
 import { getRecitationTranslit, renderTajweedHtml } from '../tajweed';
 import { stripTashkeel, toArabicDigits } from '../utils/arabic';
@@ -49,7 +49,19 @@ export const VerseCard = React.memo(function VerseCard({
   onInspectInlineWord,
   onSelectWordTile,
 }) {
+  const [copiedTafsir, setCopiedTafsir] = useState(false);
   const isPlayingVerse = activeWordPos !== null;
+
+  const handleCopyVerseAndTafsir = () => {
+    const ar = verse.w.map((w) => w[activeScriptKey] || w.a || '').join(' ');
+    const tr = verse.tr || altTrText || '';
+    const srcName = tafsirSource === '817' ? 'Tazkirul Quran' : 'Tafsīr Ibn Kathīr';
+    const out = `${ar}\n\n"${tr}" — Qur'an ${surahId}:${verse.n}\n\n[${srcName}]\n${tafsirText || ''}\n\nhttps://mushaf.ca/#${surahId}:${verse.n}`;
+    navigator.clipboard?.writeText(out).then(() => {
+      setCopiedTafsir(true);
+      setTimeout(() => setCopiedTafsir(false), 1800);
+    }).catch(() => {});
+  };
 
   return (
     <article
@@ -405,6 +417,15 @@ export const VerseCard = React.memo(function VerseCard({
                     onClick={() => onSetTafsirSource('817')}
                   >
                     Tazkirul
+                  </button>
+                  <button
+                    type="button"
+                    className={`pill-btn ${copiedTafsir ? 'active' : ''}`}
+                    title="Copy Arabic, translation, and Tafsīr together"
+                    onClick={handleCopyVerseAndTafsir}
+                  >
+                    <Icon d={copiedTafsir ? ICONS.check : ICONS.copy} size={12} />
+                    <span>{copiedTafsir ? 'Copied' : 'Copy'}</span>
                   </button>
                   <button
                     type="button"

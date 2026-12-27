@@ -110,6 +110,21 @@ const SHORT_WORDS = [
   { word: 'أَحَدٌ', translit: 'aḥadun', meaning: 'the One', parts: ['أَ', 'حَ', 'دٌ'], wbw: '112_001_004' },
 ];
 
+const SUN_MOON_SORTER_ITEMS = [
+  { word: 'الشَّمْسُ', letter: 'ش', sun: true, reading: 'ash-shamsu', meaning: 'the sun' },
+  { word: 'الْقَمَرُ', letter: 'ق', sun: false, reading: 'al-qamaru', meaning: 'the moon' },
+  { word: 'النَّاسُ', letter: 'ن', sun: true, reading: 'an-nāsu', meaning: 'mankind' },
+  { word: 'الْحَمْدُ', letter: 'ح', sun: false, reading: 'al-ḥamdu', meaning: 'all praise' },
+  { word: 'الصِّرَاطَ', letter: 'ص', sun: true, reading: 'aṣ-ṣirāṭa', meaning: 'the path' },
+  { word: 'الْكِتَابُ', letter: 'ك', sun: false, reading: 'al-kitābu', meaning: 'the Book' },
+  { word: 'الدِّينِ', letter: 'د', sun: true, reading: 'ad-dīni', meaning: 'the religion / judgment' },
+  { word: 'الْفَجْرِ', letter: 'ف', sun: false, reading: 'al-fajri', meaning: 'the dawn' },
+  { word: 'الرَّحْمَـٰنِ', letter: 'ر', sun: true, reading: 'ar-raḥmāni', meaning: 'the Most Merciful' },
+  { word: 'الْمُلْكُ', letter: 'م', sun: false, reading: 'al-mulku', meaning: 'the dominion' },
+  { word: 'التَّوَّابُ', letter: 'ت', sun: true, reading: 'at-tawwābu', meaning: 'the Acceptor of Repentance' },
+  { word: 'الْعَالَمِينَ', letter: 'ع', sun: false, reading: 'al-ʿālamīna', meaning: 'the worlds' },
+];
+
 const SANDBOX_MARKS = [
   ['Fathah', '\u064E'],
   ['Kasrah', '\u0650'],
@@ -208,6 +223,14 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
   const [quizChoices, setQuizChoices] = useState([]);
   const [quizPicked, setQuizPicked] = useState(null);
   const [quizStats, setQuizStats] = useState({ right: 0, total: 0, streak: 0 });
+  const [letterQuizMode, setLetterQuizMode] = useState(false);
+  const [letterTarget, setLetterTarget] = useState(null);
+  const [letterChoices, setLetterChoices] = useState([]);
+  const [letterPicked, setLetterPicked] = useState(null);
+  const [letterStats, setLetterStats] = useState({ right: 0, total: 0, streak: 0 });
+  const [sorterIdx, setSorterIdx] = useState(0);
+  const [sorterPicked, setSorterPicked] = useState(null);
+  const [sorterStats, setSorterStats] = useState({ right: 0, total: 0 });
   const [playingWbw, setPlayingWbw] = useState(null);
   const audioRef = useRef(null);
 
@@ -254,6 +277,17 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
     setQuizChoices(choices);
     setQuizPicked(null);
     if (autoPlay) playWordAudio(target.wbw);
+  };
+
+  const startLetterQuiz = () => {
+    const candidates = ARABIC_LETTERS.filter((l) => !letterTarget || l.ch !== letterTarget.ch);
+    const target = candidates[Math.floor(Math.random() * candidates.length)];
+    const distractors = ARABIC_LETTERS.filter((l) => l.ch !== target.ch)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
+    setLetterTarget(target);
+    setLetterChoices([target, ...distractors].sort(() => Math.random() - 0.5));
+    setLetterPicked(null);
   };
 
   return (
@@ -315,12 +349,105 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
         <div className="help-modal-body">
           {tab === 'letters' && (
             <div className="help-block">
-              <p className="learn-intro">
-                Arabic is read from <strong>right to left</strong>. Tap any letter to see its sound,
-                how it connects in words, and how it looks with Tashkeel. Letters marked{' '}
-                <span className="learn-heavy-tag">Heavy</span> are pronounced with a deep, full mouth.
-              </p>
+              <div className="learn-words-top">
+                <p className="learn-intro" style={{ margin: 0 }}>
+                  {letterQuizMode
+                    ? 'Look at the Arabic letter below and tap its matching name.'
+                    : 'Arabic is read from right to left. Tap any letter to see its sound, shapes, and Tashkeel.'}
+                </p>
+                <div className="quick-jump-chips">
+                  <button
+                    type="button"
+                    className={`pill-btn ${!letterQuizMode ? 'active' : ''}`}
+                    onClick={() => setLetterQuizMode(false)}
+                  >
+                    Browse Letters
+                  </button>
+                  <button
+                    type="button"
+                    className={`pill-btn ${letterQuizMode ? 'active' : ''}`}
+                    onClick={() => {
+                      setLetterQuizMode(true);
+                      if (!letterTarget) startLetterQuiz();
+                    }}
+                  >
+                    Letter Quiz
+                  </button>
+                </div>
+              </div>
 
+              {letterQuizMode && letterTarget ? (
+                <div className="learn-quiz-box">
+                  <div className="learn-quiz-actions">
+                    <span
+                      className="learn-big-letter"
+                      dir="rtl"
+                      lang="ar"
+                      style={{ fontFamily: activeFontFamily }}
+                    >
+                      {letterTarget.ch}
+                    </span>
+                    <button type="button" className="pill-btn" onClick={startLetterQuiz}>
+                      Next Letter →
+                    </button>
+                    {letterStats.total > 0 && (
+                      <span className="tajweed-cue">
+                        Score: <strong>{letterStats.right}/{letterStats.total}</strong> · Streak:{' '}
+                        <strong>{letterStats.streak}</strong>
+                      </span>
+                    )}
+                  </div>
+                  <div className="learn-words-grid">
+                    {letterChoices.map((opt) => {
+                      const isCorrect = opt.ch === letterTarget.ch;
+                      const isPicked = letterPicked === opt.ch;
+                      const cls =
+                        letterPicked !== null
+                          ? isCorrect
+                            ? 'quiz-correct'
+                            : isPicked
+                              ? 'quiz-wrong'
+                              : ''
+                          : '';
+                      return (
+                        <button
+                          key={opt.ch}
+                          type="button"
+                          className={`learn-word-card ${cls}`}
+                          onClick={() => {
+                            if (letterPicked !== null) return;
+                            setLetterPicked(opt.ch);
+                            setLetterStats((s) => ({
+                              right: s.right + (isCorrect ? 1 : 0),
+                              total: s.total + 1,
+                              streak: isCorrect ? s.streak + 1 : 0,
+                            }));
+                          }}
+                        >
+                          <span className="learn-word-tr">{opt.name}</span>
+                          <span className="learn-word-en">Sound: {opt.sound}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {letterPicked !== null && (
+                    <div className="learn-quiz-feedback">
+                      {letterPicked === letterTarget.ch ? (
+                        <strong>
+                          Nice! {letterTarget.ch} is {letterTarget.name} ({letterTarget.sound})
+                          {letterTarget.heavy ? ' — Heavy letter' : ''}.
+                        </strong>
+                      ) : (
+                        <span>
+                          Not quite — <strong>{letterTarget.ch}</strong> is{' '}
+                          <strong>{letterTarget.name}</strong> ({letterTarget.sound}).
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : (
+              <>
               <div className="learn-spotlight">
                 <div className="learn-spotlight-main">
                   <span
@@ -527,6 +654,8 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                   </>
                 )}
               </div>
+              </>
+              )}
             </div>
           )}
 
@@ -790,6 +919,99 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                   </div>
                 )}
               </div>
+
+              {(() => {
+                const item = SUN_MOON_SORTER_ITEMS[sorterIdx % SUN_MOON_SORTER_ITEMS.length];
+                const isCorrect = sorterPicked !== null && sorterPicked === item.sun;
+                return (
+                  <div className="tajweed-spotter">
+                    <div className="tajweed-spotter-top">
+                      <strong>Sun vs. Moon Letter Sorter</strong>
+                      <div className="quick-jump-chips">
+                        {sorterStats.total > 0 && (
+                          <span className="tajweed-cue">
+                            Score: <strong>{sorterStats.right}/{sorterStats.total}</strong>
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          className="pill-btn"
+                          onClick={() => {
+                            setSorterIdx((i) => (i + 1) % SUN_MOON_SORTER_ITEMS.length);
+                            setSorterPicked(null);
+                          }}
+                        >
+                          Next Word →
+                        </button>
+                      </div>
+                    </div>
+                    <p className="learn-intro" style={{ marginBottom: '0.45rem' }}>
+                      Look at the letter right after <code>الـ</code> ({item.letter}) — is the{' '}
+                      <code>ل</code> silent (Sun) or pronounced (Moon)?
+                    </p>
+                    <div
+                      className="tajweed-spotter-verse"
+                      dir="rtl"
+                      lang="ar"
+                      style={{ fontFamily: activeFontFamily }}
+                    >
+                      {item.word}
+                    </div>
+                    <div className="learn-quiz-actions" style={{ marginTop: '0.6rem' }}>
+                      <button
+                        type="button"
+                        className={`pill-btn ${
+                          sorterPicked !== null && item.sun
+                            ? 'quiz-correct-pill'
+                            : sorterPicked === true && !item.sun
+                              ? 'quiz-wrong-pill'
+                              : ''
+                        }`}
+                        onClick={() => {
+                          if (sorterPicked !== null) return;
+                          setSorterPicked(true);
+                          setSorterStats((s) => ({
+                            right: s.right + (item.sun ? 1 : 0),
+                            total: s.total + 1,
+                          }));
+                        }}
+                      >
+                        Sun Letter (Silent ل)
+                      </button>
+                      <button
+                        type="button"
+                        className={`pill-btn ${
+                          sorterPicked !== null && !item.sun
+                            ? 'quiz-correct-pill'
+                            : sorterPicked === false && item.sun
+                              ? 'quiz-wrong-pill'
+                              : ''
+                        }`}
+                        onClick={() => {
+                          if (sorterPicked !== null) return;
+                          setSorterPicked(false);
+                          setSorterStats((s) => ({
+                            right: s.right + (!item.sun ? 1 : 0),
+                            total: s.total + 1,
+                          }));
+                        }}
+                      >
+                        Moon Letter (Clear ل)
+                      </button>
+                    </div>
+                    {sorterPicked !== null && (
+                      <div className="learn-quiz-feedback" style={{ marginTop: '0.55rem' }}>
+                        {isCorrect ? <strong>Correct! </strong> : <strong>Not quite — </strong>}
+                        <strong>{item.word}</strong> (<em>{item.reading}</em> — {item.meaning}):{' '}
+                        <code>{item.letter}</code> is a{' '}
+                        <strong>{item.sun ? 'Sun' : 'Moon'}</strong> letter (
+                        {item.sun ? 'ل blends silently into ' + item.letter : 'ل has a Sukūn and is pronounced clearly'}
+                        ).
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               <p className="learn-intro">
                 Key <strong>Tajweed</strong> and reading rules to keep in mind as you start reading
