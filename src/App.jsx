@@ -1154,6 +1154,8 @@ export default function App() {
   return (
     <div
       className={`app-shell theme-${theme} ${effectiveFocusMode ? 'focus-mode' : ''} ${
+        playingKey ? 'has-mini-player' : ''
+      } ${
         printMode === 'arabic'
           ? 'print-arabic-only'
           : printMode === 'compact'
