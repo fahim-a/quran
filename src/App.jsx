@@ -691,26 +691,6 @@ export default function App() {
     handleSelectSurah(pick[0], pick[1]);
   }
 
-  const hijriDate = useMemo(() => {
-    try {
-      return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      }).format(new Date());
-    } catch {
-      try {
-        return new Intl.DateTimeFormat('en-u-ca-islamic', {
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric',
-        }).format(new Date());
-      } catch {
-        return '';
-      }
-    }
-  }, []);
-
   function handleCopyAyah(verse, asMarkdown = false) {
     const arabicLine = verse.w
       .map((w) => {
@@ -1447,11 +1427,6 @@ export default function App() {
               <div className="masthead-meta">
                 {pageMode && (
                   <span className="masthead-page">Page {activePage} / 604</span>
-                )}
-                {hijriDate && (
-                  <span className="masthead-hijri" title="Today's Hijri date">
-                    {hijriDate}
-                  </span>
                 )}
                 <button
                   type="button"
