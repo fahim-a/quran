@@ -103,18 +103,19 @@ export function OptionsPanel({
         {onClose && (
           <button
             type="button"
-            className="pill-btn"
+            className="pill-btn options-minimize-btn"
             title="Minimize options panel"
+            aria-label="Minimize options panel"
             onClick={onClose}
           >
-            Minimize ▲
+            <span className="options-minimize-text">Minimize </span>▲
           </button>
         )}
       </div>
 
       {optTab === 'reading' && (
         <div className="options-section">
-          <div className="toolbar-group">
+          <div className="toolbar-group options-grid-group">
             <span className="options-sublabel">View</span>
             {[
               ['continuous', 'Continuous', 'Flowing reading view of the whole surah'],
@@ -134,7 +135,7 @@ export function OptionsPanel({
             ))}
           </div>
 
-          <div className="toolbar-group">
+          <div className="toolbar-group options-grid-group">
             <span className="options-sublabel">Layers</span>
             <button
               type="button"
