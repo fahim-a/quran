@@ -1,4 +1,4 @@
-﻿.search-modal-backdrop {
+.search-modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -302,4 +302,47 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
+}
+
+.search-count-bar {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.74rem;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.backup-msg {
+  margin-top: 0.35rem;
+  font-size: 0.76rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+}
+
+.backup-msg.ok {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.backup-msg.error {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.12);
+}
+
+.audio-error-toast {
+  position: fixed;
+  bottom: 4.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #f87171;
+  font-size: 0.78rem;
+  font-weight: 500;
+  box-shadow: var(--shadow);
 }

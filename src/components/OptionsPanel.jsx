@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ARABIC_FONTS, ICONS, RECITERS, SCRIPTS, TAFSIRS, TRANSLATIONS } from '../constants';
 import { TAJWEED_LEGEND } from '../tajweed';
+import { getStorage, setStorage } from '../utils/storage';
 import { Icon } from './Icon';
 import { RichSelect } from './RichSelect';
 
@@ -51,6 +52,7 @@ export function OptionsPanel({
   onChangeRecitePauseSec,
   abLoop,
   onChangeAbLoop,
+  onStartAbLoop,
   totalVerses,
   autoAdvance,
   onToggleAutoAdvance,
@@ -64,6 +66,7 @@ export function OptionsPanel({
   onResetDefaults,
 }) {
   const [optTab, setOptTab] = useState('reading');
+  const [backupMsg, setBackupMsg] = useState(null);
 
   if (!open) return null;
 
@@ -406,7 +409,8 @@ export function OptionsPanel({
                   } else {
                     const from = Math.max(1, abLoop?.from || 1);
                     const to = Math.max(from, abLoop?.to || Math.min(totalVerses || 7, from + 2));
-                    onChangeAbLoop({ from, to, active: true });
+                    if (onStartAbLoop) onStartAbLoop(from, to);
+                    else onChangeAbLoop({ from, to, active: true });
                   }
                 }}
               >
@@ -502,7 +506,9 @@ export function OptionsPanel({
                   ? `Caching ${offlineProgress.done}/${offlineProgress.total}...`
                   : offlineStatus === 'ready'
                     ? 'Offline Ready'
-                    : 'Offline (~32 MB)'}
+                    : offlineStatus === 'stale'
+                      ? 'Update Offline'
+                      : 'Offline (~32 MB)'}
               </span>
             </button>
             <label className="select-wrap" title="Choose what to include when printing (Ctrl+P)">
@@ -534,16 +540,21 @@ export function OptionsPanel({
               title="Export bookmarks, notes, read progress, and settings as JSON"
               onClick={() => {
                 const data = {};
-                for (let i = 0; i < localStorage.length; i++) {
-                  const k = localStorage.key(i);
-                  if (k && k.startsWith('quran_')) data[k] = localStorage.getItem(k);
+                try {
+                  for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && k.startsWith('quran_')) data[k] = getStorage(k);
+                  }
+                  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                  const a = document.createElement('a');
+                  a.href = URL.createObjectURL(blob);
+                  a.download = `mushaf-ca-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                  a.click();
+                  URL.revokeObjectURL(a.href);
+                  setBackupMsg({ type: 'ok', text: `Exported ${Object.keys(data).length} settings & notes.` });
+                } catch {
+                  setBackupMsg({ type: 'err', text: 'Could not export backup.' });
                 }
-                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(blob);
-                a.download = `mushaf-ca-backup-${new Date().toISOString().slice(0, 10)}.json`;
-                a.click();
-                URL.revokeObjectURL(a.href);
               }}
             >
               <Icon d={ICONS.download} size={14} />
@@ -561,19 +572,28 @@ export function OptionsPanel({
                 style={{ display: 'none' }}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
+                  e.target.value = '';
                   if (!file) return;
                   const reader = new FileReader();
                   reader.onload = () => {
                     try {
-                      const parsed = JSON.parse(String(reader.result || '{}'));
-                      Object.entries(parsed).forEach(([k, v]) => {
-                        if (k.startsWith('quran_') && typeof v === 'string') {
-                          localStorage.setItem(k, v);
-                        }
-                      });
-                      window.location.reload();
+                      const parsed = JSON.parse(String(reader.result || ''));
+                      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                        setBackupMsg({ type: 'err', text: 'Invalid backup file format.' });
+                        return;
+                      }
+                      const entries = Object.entries(parsed).filter(
+                        ([k, v]) => k.startsWith('quran_') && typeof v === 'string'
+                      );
+                      if (entries.length === 0) {
+                        setBackupMsg({ type: 'err', text: 'No valid mushaf.ca settings found in file.' });
+                        return;
+                      }
+                      entries.forEach(([k, v]) => setStorage(k, v));
+                      setBackupMsg({ type: 'ok', text: `Restored ${entries.length} entries. Reloading...` });
+                      setTimeout(() => window.location.reload(), 600);
                     } catch {
-                      // ignore invalid backup file
+                      setBackupMsg({ type: 'err', text: 'Invalid JSON backup file.' });
                     }
                   };
                   reader.readAsText(file);
@@ -589,6 +609,11 @@ export function OptionsPanel({
               <span>Reset Defaults</span>
             </button>
           </div>
+          {backupMsg && (
+            <div className={`backup-msg ${backupMsg.type === 'err' ? 'error' : 'ok'}`} role="status">
+              {backupMsg.text}
+            </div>
+          )}
         </div>
       )}
     </section>

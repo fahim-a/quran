@@ -82,6 +82,9 @@ export default function App() {
     typeof window !== 'undefined' ? window.innerWidth > 900 : true
   );
   const [bookmarksOpen, setBookmarksOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [editingBookmarkId, setEditingBookmarkId] = useState(null);
+  const [bookmarkDraft, setBookmarkDraft] = useState('');
   const [openShareAyah, setOpenShareAyah] = useState(null);
   const [topbarMinimized, setTopbarMinimized] = useState(false);
   const [visibleMeta, setVisibleMeta] = useState({ n: 1, j: 1, p: 1 });
@@ -146,6 +149,8 @@ export default function App() {
     setOpenNoteAyah,
     toggleBookmark,
     removeBookmark,
+    renameBookmark,
+    deleteNote,
     toggleSurahRead,
     handleSaveNote,
     handleExportNotes,
@@ -183,6 +188,8 @@ export default function App() {
     audioProgress,
     sleepMode,
     setSleepMode,
+    audioError,
+    clearAudioError,
     pendingAutoPlayRef,
     stopAudio,
     togglePauseAudio,
@@ -384,13 +391,13 @@ export default function App() {
         setSidebarOpen(true);
         requestAnimationFrame(() => searchInputRef.current?.focus());
       } else if (e.key.toLowerCase() === 'w') {
-        setWordByWord((w) => !w);
+        handleSelectViewMode(wordByWord ? 'continuous' : 'wbw');
       } else if (e.key.toLowerCase() === 'o') {
         setOptionsOpen((o) => !o);
       } else if (e.key.toLowerCase() === 'f') {
         setFocusMode((f) => !f);
       } else if (e.key.toLowerCase() === 'z') {
-        setSingleVerseMode((v) => !v);
+        handleSelectViewMode(singleVerseMode ? 'continuous' : 'single');
       } else if (e.key === '?') {
         setHelpOpen((h) => !h);
       } else if (e.key === 'Escape') {
@@ -398,6 +405,7 @@ export default function App() {
         setLearnOpen(false);
         setSearchOpen(false);
         setBookmarksOpen(false);
+        setNotesOpen(false);
         setOpenShareAyah(null);
         setInspectedWord(null);
         setOptionsOpen(false);
@@ -406,12 +414,16 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [searchIndex, playingKey, singleVerseMode, verses.length]);
+  }, [searchIndex, playingKey, singleVerseMode, wordByWord, verses.length, handleSelectViewMode]);
 
   useEffect(() => {
     const onDocClick = (e) => {
       if (!e.target?.closest?.('[data-popover="bookmarks"]')) {
         setBookmarksOpen(false);
+        setEditingBookmarkId(null);
+      }
+      if (!e.target?.closest?.('[data-popover="notes"]')) {
+        setNotesOpen(false);
       }
       if (!e.target?.closest?.('[data-popover="share"]')) {
         setOpenShareAyah(null);
@@ -507,6 +519,10 @@ export default function App() {
       setLoading(false);
       setError('');
       if (targetAyah) {
+        if (pageMode) {
+          const foundPage = cached.find((v) => v.n === targetAyah)?.p;
+          if (foundPage) setActivePage(foundPage);
+        }
         scrollToAyah(surahId, targetAyah);
       } else {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -530,6 +546,10 @@ export default function App() {
           pendingAutoPlayRef.current = null;
           playFullSurah(surahId, 1);
         } else if (targetAyah) {
+          if (pageMode) {
+            const foundPage = list.find((v) => v.n === targetAyah)?.p;
+            if (foundPage) setActivePage(foundPage);
+          }
           scrollToAyah(surahId, targetAyah);
         } else {
           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -596,10 +616,6 @@ export default function App() {
   }, [mushafPages, chapterMap, search]);
 
   useEffect(() => {
-    localStorage.setItem('quran_single_verse', singleVerseMode ? '1' : '0');
-  }, [singleVerseMode]);
-
-  useEffect(() => {
     if (singleVerseMode && activeAudioWord?.s === surahId && activeAudioWord?.n) {
       setSingleVerseNum(activeAudioWord.n);
     }
@@ -624,7 +640,19 @@ export default function App() {
   }, [verses, activePage]);
 
   function handleSelectSurah(id, ayahNum = null, targetPage = null) {
-    if (targetPage) setActivePage(targetPage);
+    if (targetPage) {
+      setActivePage(targetPage);
+    } else if (pageMode && ayahNum) {
+      if (id === surahId) {
+        const foundPage = verses.find((v) => v.n === ayahNum)?.p;
+        if (foundPage) setActivePage(foundPage);
+      } else if (mushafPages.length > 0) {
+        const matchPage = mushafPages.find((p) =>
+          p.ranges.some((r) => r.s === id && ayahNum >= r.from && ayahNum <= r.to)
+        );
+        if (matchPage) setActivePage(matchPage.id);
+      }
+    }
     setSingleVerseNum(ayahNum || 1);
     const nextHash = ayahNum && ayahNum > 1 ? `#${id}:${ayahNum}` : `#${id}`;
     if (window.location.hash !== nextHash) {
@@ -640,6 +668,22 @@ export default function App() {
       setSidebarOpen(false);
     }
   }
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const hash = window.location.hash.replace(/^#/, '');
+      const m = hash.match(/^(\d{1,3})(?::(\d{1,3}))?/);
+      if (m) {
+        const s = Number(m[1]);
+        const n = m[2] ? Number(m[2]) : 1;
+        if (s >= 1 && s <= 114) {
+          handleSelectSurah(s, n);
+        }
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  });
 
   function handleGoToPage(pageNum) {
     const pObj = mushafPages.find((p) => p.id === pageNum);
@@ -764,7 +808,7 @@ export default function App() {
       fetch(`./data/surahs/${nextId}.json`)
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
-          if (data?.v) surahCacheRef.current.set(nextId, data.v);
+          if (data?.verses) surahCacheRef.current.set(nextId, data.verses);
         })
         .catch(() => {});
     }, 1200);
@@ -872,35 +916,37 @@ export default function App() {
     return null;
   }, [fullQuery, chapterMap]);
 
-  const fullSearchResults = useMemo(() => {
-    if (!searchIndex) return [];
+  const fullSearchData = useMemo(() => {
+    if (!searchIndex) return { items: [], total: 0 };
     const q = fullQuery.trim();
-    if (q.length < 2) return [];
+    if (q.length < 2) return { items: [], total: 0 };
     if (q.startsWith('root:') && rootsIndex) {
       const rt = q.slice(5).trim();
       const refs = rootsIndex[rt] || [];
-      if (!refs.length) return [];
+      if (!refs.length) return { items: [], total: 0 };
       const refSet = new Map(refs.map(([s, n, w]) => [`${s}:${n}`, w]));
-      const out = [];
+      const items = [];
+      let total = 0;
       for (const [s, n, tr, ar] of searchIndex) {
         const key = `${s}:${n}`;
         if (refSet.has(key)) {
-          out.push({ s, n, tr, ar });
-          if (out.length >= 25) break;
+          total += 1;
+          if (items.length < 25) items.push({ s, n, tr, ar });
         }
       }
-      return out;
+      return { items, total };
     }
     const qLower = q.toLowerCase();
     const qAr = normalizeArabic(q);
-    const out = [];
+    const items = [];
+    let total = 0;
     for (const [s, n, tr, ar, trLower, arNorm] of searchIndex) {
       if (trLower.includes(qLower) || (qAr && arNorm.includes(qAr))) {
-        out.push({ s, n, tr, ar });
-        if (out.length >= 40) break;
+        total += 1;
+        if (items.length < 40) items.push({ s, n, tr, ar });
       }
     }
-    return out;
+    return { items, total };
   }, [searchIndex, rootsIndex, fullQuery]);
 
   async function openRootExplorer(rawRoot) {
@@ -1027,21 +1073,49 @@ export default function App() {
     loadTafsirForSource(surahId, tafsirSource);
   }
 
-  const handleToggleTafsirCb = useCallback((ayahNum) => {
-    if (ayahNum === null) {
-      setOpenTafsirAyah(null);
-      return;
-    }
-    handleToggleTafsir(ayahNum);
-  }, [surahId, openTafsirAyah]);
+  const handleToggleTafsirCb = useCallback(
+    (ayahNum) => {
+      if (ayahNum === null) {
+        setOpenTafsirAyah(null);
+        return;
+      }
+      setOpenTafsirAyah((cur) => {
+        const next = cur === ayahNum ? null : ayahNum;
+        if (next !== null) loadTafsirForSource(surahId, tafsirSource);
+        return next;
+      });
+    },
+    [surahId, tafsirSource]
+  );
+
+  const handleStepTafsir = useCallback(
+    (currentAyah, delta) => {
+      const next = Math.max(1, Math.min(verses.length || 1, currentAyah + delta));
+      if (singleVerseMode) setSingleVerseNum(next);
+      setOpenTafsirAyah(next);
+      loadTafsirForSource(surahId, tafsirSource);
+    },
+    [verses.length, singleVerseMode, surahId, tafsirSource]
+  );
+
+  const handleStartAbLoop = useCallback(
+    (from, to) => {
+      setAbLoop({ from, to, active: true });
+      playFullSurah(surahId, from);
+    },
+    [playFullSurah, surahId]
+  );
 
   const handleToggleShare = useCallback((ayahNum) => {
     setOpenShareAyah((prev) => (prev === ayahNum ? null : ayahNum));
   }, []);
 
+  const effectiveFocusMode = focusMode && !singleVerseMode;
+  const noteEntries = useMemo(() => Object.entries(notesMap), [notesMap]);
+
   return (
     <div
-      className={`app-shell theme-${theme} ${focusMode && !singleVerseMode ? 'focus-mode' : ''} ${
+      className={`app-shell theme-${theme} ${effectiveFocusMode ? 'focus-mode' : ''} ${
         printMode === 'arabic'
           ? 'print-arabic-only'
           : printMode === 'compact'
@@ -1079,7 +1153,7 @@ export default function App() {
 
       <div className="main-area">
         <div className="container">
-          {!focusMode && (
+          {!effectiveFocusMode && (
             <div className="page-masthead">
               <div className="masthead-brand">
                 <MushafLogo height={38} />
@@ -1168,15 +1242,50 @@ export default function App() {
                     <div className="bookmarks-menu">
                       {bookmarks.map((b) => (
                         <div key={b.id} className="bookmark-menu-row">
+                          {editingBookmarkId === b.id ? (
+                            <form
+                              className="bookmark-rename-form"
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                renameBookmark(b.id, bookmarkDraft);
+                                setEditingBookmarkId(null);
+                              }}
+                            >
+                              <input
+                                type="text"
+                                className="bookmark-rename-input"
+                                value={bookmarkDraft}
+                                autoFocus
+                                onChange={(e) => setBookmarkDraft(e.target.value)}
+                                onBlur={() => {
+                                  renameBookmark(b.id, bookmarkDraft);
+                                  setEditingBookmarkId(null);
+                                }}
+                              />
+                            </form>
+                          ) : (
+                            <button
+                              type="button"
+                              className="bookmark-jump-btn"
+                              onClick={() => {
+                                setBookmarksOpen(false);
+                                handleSelectSurah(b.s, b.n);
+                              }}
+                            >
+                              {b.label}
+                            </button>
+                          )}
                           <button
                             type="button"
-                            className="bookmark-jump-btn"
+                            className="icon-action-btn"
+                            title="Rename bookmark"
+                            aria-label="Rename bookmark"
                             onClick={() => {
-                              setBookmarksOpen(false);
-                              handleSelectSurah(b.s, b.n);
+                              setEditingBookmarkId(b.id);
+                              setBookmarkDraft(b.label);
                             }}
                           >
-                            {b.label}
+                            <Icon d={ICONS.script} size={12} />
                           </button>
                           <button
                             type="button"
@@ -1189,6 +1298,64 @@ export default function App() {
                           </button>
                         </div>
                       ))}
+                    </div>
+                  )}
+                </div>
+              )}
+              {noteEntries.length > 0 && (
+                <div className="bookmarks-dropdown-wrap" data-popover="notes">
+                  <button
+                    type="button"
+                    className={`toggle-btn ${notesOpen ? 'active' : ''}`}
+                    title="View all saved study notes"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setNotesOpen((o) => !o);
+                    }}
+                  >
+                    <Icon d={ICONS.script} size={14} />
+                    <span>Notes ({noteEntries.length})</span>
+                  </button>
+                  {notesOpen && (
+                    <div className="bookmarks-menu">
+                      {noteEntries.map(([ref, txt]) => {
+                        const [ns, na] = ref.split(':').map(Number);
+                        const chName = chapterMap.get(ns)?.name || `Surah ${ns}`;
+                        return (
+                          <div key={ref} className="bookmark-menu-row">
+                            <button
+                              type="button"
+                              className="bookmark-jump-btn"
+                              title={txt}
+                              onClick={() => {
+                                setNotesOpen(false);
+                                if (ns && na) handleSelectSurah(ns, na);
+                              }}
+                            >
+                              <strong>{chName} {ref}</strong> — {txt.slice(0, 34)}
+                              {txt.length > 34 ? '…' : ''}
+                            </button>
+                            <button
+                              type="button"
+                              className="icon-action-btn"
+                              title="Delete note"
+                              aria-label={`Delete note for ${ref}`}
+                              onClick={() => deleteNote(ref)}
+                            >
+                              <Icon d={ICONS.close} size={12} />
+                            </button>
+                          </div>
+                        );
+                      })}
+                      <div className="notes-menu-footer">
+                        <button
+                          type="button"
+                          className="pill-btn"
+                          onClick={handleExportNotes}
+                        >
+                          Export .md
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -1313,6 +1480,7 @@ export default function App() {
             onChangeRecitePauseSec={setRecitePauseSec}
             abLoop={abLoop}
             onChangeAbLoop={setAbLoop}
+            onStartAbLoop={handleStartAbLoop}
             totalVerses={verses.length}
             autoAdvance={autoAdvance}
             onToggleAutoAdvance={() => setAutoAdvance((a) => !a)}
@@ -1710,11 +1878,7 @@ export default function App() {
                         tafsirText={tafsirText}
                         tafsirSize={tafsirSize}
                         onCycleTafsirSize={handleCycleTafsirSize}
-                        onStepTafsir={(delta) => {
-                          const next = Math.max(1, Math.min(verses.length, verse.n + delta));
-                          if (singleVerseMode) setSingleVerseNum(next);
-                          handleToggleTafsir(next);
-                        }}
+                        onStepTafsir={handleStepTafsir}
                         noteText={notesMap[`${surahId}:${verse.n}`] || ''}
                         isNoteOpen={openNoteAyah === verse.n}
                         onToggleNote={handleToggleNote}
@@ -1817,7 +1981,8 @@ export default function App() {
             directJumpMatch={directJumpMatch}
             searchLoading={searchLoading}
             onRandomAyah={handleRandomAyah}
-            fullSearchResults={fullSearchResults}
+            fullSearchResults={fullSearchData.items}
+            fullSearchTotal={fullSearchData.total}
             chapterMap={chapterMap}
             onSelectSurah={handleSelectSurah}
           />
@@ -1947,7 +2112,21 @@ export default function App() {
         onStop={stopAudio}
       />
 
-      {focusMode && (
+      {audioError && (
+        <div className="audio-error-toast" role="alert">
+          <span>{audioError}</span>
+          <button
+            type="button"
+            className="icon-action-btn"
+            aria-label="Dismiss audio error"
+            onClick={clearAudioError}
+          >
+            <Icon d={ICONS.close} size={12} />
+          </button>
+        </div>
+      )}
+
+      {effectiveFocusMode && (
         <button
           type="button"
           className="exit-focus-pill"

@@ -44,6 +44,20 @@ export function useBookmarksAndNotes() {
     setBookmarks((prev) => prev.filter((x) => x.id !== id));
   }, []);
 
+  const renameBookmark = useCallback((id, nextLabel) => {
+    const trimmed = String(nextLabel || '').trim();
+    if (!trimmed) return;
+    setBookmarks((prev) => prev.map((x) => (x.id === id ? { ...x, label: trimmed } : x)));
+  }, []);
+
+  const deleteNote = useCallback((key) => {
+    setNotesMap((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }, []);
+
   const toggleSurahRead = useCallback((id) => {
     setReadSurahs((prev) => {
       const next = new Set(prev);
@@ -87,6 +101,8 @@ export function useBookmarksAndNotes() {
     setOpenNoteAyah,
     toggleBookmark,
     removeBookmark,
+    renameBookmark,
+    deleteNote,
     toggleSurahRead,
     handleSaveNote,
     handleExportNotes,

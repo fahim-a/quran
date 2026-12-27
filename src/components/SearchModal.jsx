@@ -26,6 +26,7 @@ export function SearchModal({
   searchLoading,
   onRandomAyah,
   fullSearchResults,
+  fullSearchTotal = 0,
   chapterMap,
   onSelectSurah,
 }) {
@@ -214,6 +215,13 @@ export function SearchModal({
             fullSearchResults.length === 0 && (
               <div className="search-empty">No matching ayat found.</div>
             )}
+          {fullSearchResults.length > 0 && (
+            <div className="search-count-bar">
+              {fullSearchTotal > fullSearchResults.length
+                ? `Showing top ${fullSearchResults.length} of ${fullSearchTotal} matches`
+                : `${fullSearchTotal} ${fullSearchTotal === 1 ? 'match' : 'matches'}`}
+            </div>
+          )}
           {fullSearchResults.map((res) => {
             const ch = chapterMap.get(res.s);
             return (

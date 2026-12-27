@@ -3,20 +3,27 @@ import { RECITERS, TRANSLATIONS } from '../constants';
 import { getStorage, setStorage } from '../utils/storage';
 
 export function useOfflineCache(reciter, translationSource) {
-  const [offlineStatus, setOfflineStatus] = useState(() =>
+  const cacheSig = `${reciter}:${translationSource}`;
+  const [rawStatus, setRawStatus] = useState(() =>
     getStorage('quran_offline_ready') === '1' ? 'ready' : 'idle'
   );
+  const [cachedSig, setCachedSig] = useState(() => getStorage('quran_offline_sig', ''));
   const [offlineProgress, setOfflineProgress] = useState({ done: 0, total: 0 });
 
+  const offlineStatus =
+    rawStatus === 'ready' && cachedSig && cachedSig !== cacheSig ? 'stale' : rawStatus;
+
   const handleDownloadOffline = useCallback(async () => {
-    if (offlineStatus === 'downloading') return;
-    setOfflineStatus('downloading');
+    if (rawStatus === 'downloading') return;
+    setRawStatus('downloading');
 
     const urls = [
       './data/chapters.json',
       './data/juzs.json',
       './data/pages.json',
       './data/rubs.json',
+      './data/rukus.json',
+      './data/roots-index.json',
       './data/search.json',
     ];
     const reciterFolder = RECITERS[reciter]?.folder || 'audio';
@@ -71,11 +78,13 @@ export function useOfflineCache(reciter, translationSource) {
         setOfflineProgress({ done, total });
       }
       setStorage('quran_offline_ready', '1');
-      setOfflineStatus('ready');
+      setStorage('quran_offline_sig', cacheSig);
+      setCachedSig(cacheSig);
+      setRawStatus('ready');
     } catch {
-      setOfflineStatus('idle');
+      setRawStatus('idle');
     }
-  }, [offlineStatus, reciter, translationSource]);
+  }, [rawStatus, reciter, translationSource, cacheSig]);
 
   return {
     offlineStatus,

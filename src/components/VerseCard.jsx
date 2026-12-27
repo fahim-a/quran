@@ -464,7 +464,7 @@ export const VerseCard = React.memo(function VerseCard({
                         className="icon-action-btn"
                         title="Previous ayah Tafsīr"
                         disabled={verse.n <= 1}
-                        onClick={() => onStepTafsir(-1)}
+                        onClick={() => onStepTafsir(verse.n, -1)}
                       >
                         <Icon d={ICONS.prev} size={13} />
                       </button>
@@ -473,7 +473,7 @@ export const VerseCard = React.memo(function VerseCard({
                         className="icon-action-btn"
                         title="Next ayah Tafsīr"
                         disabled={verse.n >= totalVerses}
-                        onClick={() => onStepTafsir(1)}
+                        onClick={() => onStepTafsir(verse.n, 1)}
                       >
                         <Icon d={ICONS.next} size={13} />
                       </button>
