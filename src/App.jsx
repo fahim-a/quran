@@ -477,12 +477,23 @@ export default function App() {
   }, []);
 
   function scrollToAyah(targetSurah, ayahNum) {
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        const el = document.getElementById(`ayah-${targetSurah}-${ayahNum}`);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 60);
-    });
+    const attempt = (tries = 0) => {
+      const el = document.getElementById(`ayah-${targetSurah}-${ayahNum}`);
+      if (!el) {
+        if (tries < 6) setTimeout(() => attempt(tries + 1), 80);
+        return;
+      }
+      el.scrollIntoView({ behavior: 'auto', block: 'start' });
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          el.scrollIntoView({ behavior: 'auto', block: 'start' });
+          el.classList.remove('jump-highlight');
+          void el.offsetWidth;
+          el.classList.add('jump-highlight');
+        }, 80);
+      });
+    };
+    requestAnimationFrame(() => attempt(0));
   }
 
   useEffect(() => {

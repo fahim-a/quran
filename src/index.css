@@ -1328,6 +1328,21 @@ body {
   border-color: var(--accent);
 }
 
+.verse-card.jump-highlight {
+  animation: ayahJumpPulse 1.8s ease-out;
+}
+
+@keyframes ayahJumpPulse {
+  0% {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  100% {
+    border-color: var(--border);
+    box-shadow: var(--shadow);
+  }
+}
+
 .app-shell.focus-mode .verse-card {
   opacity: 0.35;
   transition: opacity 0.2s ease, border-color 0.2s ease;
