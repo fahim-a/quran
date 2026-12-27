@@ -250,7 +250,7 @@ export function HelpModal({ open, onClose, onOpenLearn, activeFontFamily }) {
                     <strong>8 Translations &amp; Dual Tafsīr:</strong> Choose from <strong>Saheeh International</strong>, <strong>M.A.S. Abdel Haleem</strong> (or both side-by-side), <strong>Fadel Soliman (Bridges)</strong>, <strong>Mufti Taqi Usmani</strong>, <strong>Yusuf Ali</strong>, <strong>Pickthall</strong>, <strong>Al-Hilali &amp; Khan</strong>, or <strong>Maududi</strong>, plus <strong>Ibn Kathīr</strong> or <strong>Tazkirul Quran</strong> Tafsīr (with <code>‹ / ›</code> Prev/Next ayah stepping, <code>S / M / L</code> text sizing, and 1-click <strong>Copy Verse + Tafsīr</strong>).
                   </li>
                   <li>
-                    <strong>Surah Context, Notes &amp; Markers:</strong> Click <strong>Context ▾</strong> for historical background and stats, or open the <strong>More / Share</strong> menu on any verse to add local <strong>Study Notes</strong> (saved notes also show a clickable <strong>Note</strong> pill in the verse header, exportable as <code>.md</code>). <code>۩ Sajdah</code>, <code>۞ Hizb · 1/4–4/4</code>, and <code>ع Rukūʿ</code> badges mark prostration verses, quarter-juz, and thematic section breaks (with <strong>Next Section ›</strong> jump).
+                    <strong>Surah Context, Notes &amp; Markers:</strong> Click <strong>Context ▾</strong> for historical background and stats, or open the <strong>More / Share</strong> menu on any verse to add local <strong>Study Notes</strong> (saved notes show a clickable <strong>Note</strong> pill in the verse header, and can be browsed, jumped to, or exported as <code>.md</code> from the top-bar <strong>Notes</strong> menu). <code>۩ Sajdah</code>, <code>۞ Hizb · 1/4–4/4</code>, and <code>ع Rukūʿ</code> badges mark prostration verses, quarter-juz, and thematic section breaks (with <strong>Next Section ›</strong> jump).
                   </li>
                 </ul>
               </div>
@@ -262,7 +262,7 @@ export function HelpModal({ open, onClose, onOpenLearn, activeFontFamily }) {
                     <strong>12 Reciters with Word Sync:</strong> Choose from <strong>Alafasy</strong>, <strong>Al-Husary</strong> (Standard &amp; <em>Muʿallim</em>), <strong>Al-Minshawi</strong> (Murattal &amp; Mujawwad), <strong>Abdul Basit</strong> (Murattal &amp; Mujawwad), <strong>As-Sudais</strong>, <strong>Ash-Shuraym</strong>, <strong>Abu Bakr al-Shatri</strong>, <strong>Hani ar-Rifai</strong>, or <strong>Al-Tablawi</strong> in <strong>Options ▾ → Audio</strong>.
                   </li>
                   <li>
-                    <strong>Floating Mini-Player, A–B Loop &amp; Repeat Pause:</strong> Pause/Resume (<code>Space</code>), jump back to the currently recited word with <strong>Focus</strong>, rewind <strong>-10s</strong>, scrub the timeline, cycle speed (<code>0.75x / 1x / 1.25x / 1.5x</code>), cycle ayah <strong>Repeat</strong> (<code>1× / 3× / 5× / ∞</code>), loop a multi-verse <strong>A–B</strong> range, add a <strong>Repeat-After-Reciter Pause</strong> (<code>2s / 4s / 6s</code>), start <strong>Play From Here</strong> from any verse&apos;s <strong>More / Share</strong> menu, switch reciters seamlessly mid-ayah, or set a <strong>Sleep</strong> timer.
+                    <strong>Floating Mini-Player, Live A–B Loop &amp; Repeat Pause:</strong> Pause/Resume (<code>Space</code>), jump back to the currently recited word with <strong>Focus</strong>, rewind <strong>-10s</strong>, scrub the timeline, cycle speed (<code>0.75x / 1x / 1.25x / 1.5x</code>), cycle ayah <strong>Repeat</strong> (<code>1× / 3× / 5× / ∞</code>), loop a multi-verse <strong>A–B</strong> range (starts immediately on <strong>Loop</strong> and updates live mid-playback), add a <strong>Repeat-After-Reciter Pause</strong> (<code>2s / 4s / 6s</code>), start <strong>Play From Here</strong> from any verse&apos;s <strong>More / Share</strong> menu, switch reciters seamlessly mid-ayah, or set a <strong>Sleep</strong> timer.
                   </li>
                 </ul>
               </div>
@@ -271,16 +271,16 @@ export function HelpModal({ open, onClose, onOpenLearn, activeFontFamily }) {
                 <h3>Navigation, Sharing &amp; Offline</h3>
                 <ul>
                   <li>
-                    <strong>Auto-Resume, Scroll-Synced Juz/Page &amp; Deep-Links (<code>Ctrl+K</code>):</strong> Live <code>Juz · Page</code> indicator updates as you scroll, auto-resumes your last read verse on reload, and lets you jump to any ayah inline or via <code>Ctrl+K</code> (English, Arabic, <code>2:255</code>, transliterations like <code>kursi</code>/<code>yasin</code>, Du&apos;as, 15 Sajdah verses, and <strong>Stories of the Prophets</strong>). URLs sync via <code>#S:A</code> and <code>?s=S&amp;a=A</code>.
+                    <strong>Auto-Resume, Scroll-Synced Juz/Page &amp; Deep-Links (<code>Ctrl+K</code>):</strong> Live <code>Juz · Page</code> indicator updates as you scroll, auto-resumes your last read verse on reload, and lets you jump to any ayah inline or via <code>Ctrl+K</code> (English, Arabic, <code>2:255</code>, transliterations like <code>kursi</code>/<code>yasin</code>, Du&apos;as, 15 Sajdah verses, and <strong>Stories of the Prophets</strong> — press <code>Enter</code> to jump directly). URLs sync via <code>#S:A</code> and <code>?s=S&amp;a=A</code>.
                   </li>
                   <li>
-                    <strong>Learn Arabic:</strong> Open <strong>Learn Arabic</strong> in the header for the 28-letter spotlight &amp; <strong>Letter Quiz</strong>, 4-Form Connecting Letters Cheat Sheet, Build-a-Word Sandbox, Tashkeel guide, 28 real Qur&apos;anic words with reciter audio &amp; <strong>Audio Quiz</strong>, Interactive Tajweed Color Spotter, and <strong>Sun vs. Moon Letter Sorter</strong>.
+                    <strong>Learn Arabic &amp; Live Guide Pages (<code>#learn</code> · <code>#guide</code>):</strong> Open <strong>Learn Arabic</strong> in the header for a dedicated full-page experience with the 28-letter spotlight &amp; <strong>Letter Quiz</strong>, 4-Form Connecting Letters Cheat Sheet, Build-a-Word Sandbox, Tashkeel guide, 28 real Qur&apos;anic words with reciter audio &amp; <strong>Audio Quiz</strong>, Interactive Tajweed Color Spotter, and <strong>Sun vs. Moon Letter Sorter</strong>.
                   </li>
                   <li>
-                    <strong>Share &amp; Bookmarks:</strong> Save multiple bookmarks in the top bar and mark completed surahs with <strong>Mark Read</strong>. Each verse header has 4 clean icons (<strong>Play</strong>, <strong>Tafsīr</strong>, <strong>More / Share</strong>, <strong>Bookmark</strong>) — open <strong>More / Share</strong> for <strong>Play From Here</strong>, <strong>Add/Edit Study Note</strong>, copying text/quote links, or downloading themed PNG quote cards (including <strong>Dark Sepia</strong>).
+                    <strong>Share &amp; Bookmarks:</strong> Save and inline-rename (<code>✎</code>) multiple bookmarks in the top bar and mark completed surahs with <strong>Mark Read</strong>. Each verse header has 4 clean icons (<strong>Play</strong>, <strong>Tafsīr</strong>, <strong>More / Share</strong>, <strong>Bookmark</strong>) — open <strong>More / Share</strong> for <strong>Play From Here</strong>, <strong>Add/Edit Study Note</strong>, copying text/quote links, or downloading themed PNG quote cards (using your active translation &amp; Arabic font across all 4 themes).
                   </li>
                   <li>
-                    <strong>Offline Mode &amp; JSON Backup:</strong> Click <strong>Options ▾ → More → Download All for Offline (~32 MB)</strong> to cache surahs, Tafsīrs, search, timings, and fonts locally, or use <strong>Export / Import Backup</strong> to save and restore your bookmarks, notes, and settings across devices.
+                    <strong>Offline Mode &amp; JSON Backup:</strong> Click <strong>Options ▾ → More → Offline (~32 MB)</strong> to cache surahs, Tafsīrs, Rukūʿs, Roots, search, timings, and fonts locally (shows <strong>Update Offline</strong> when you switch reciter or translation), or use <strong>Export / Import Backup</strong> to save and restore your bookmarks, notes, and settings across devices.
                   </li>
                 </ul>
               </div>
@@ -322,7 +322,7 @@ export function HelpModal({ open, onClose, onOpenLearn, activeFontFamily }) {
                   <li><code>f</code> — Toggle Focus (distraction-free) mode</li>
                   <li><code>z</code> — Toggle Single-Verse Zen Card mode</li>
                   <li><code>?</code> — Open / close this Live Guide</li>
-                  <li><code>Esc</code> — Close modals, menus, word lookup, or mobile sidebar</li>
+                  <li><code>Esc</code> — Close Search, menus, word lookup, mobile sidebar, or return to Mushaf</li>
                 </ul>
               </div>
 

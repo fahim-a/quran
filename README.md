@@ -39,31 +39,31 @@ A fast, static, offline-capable React + Vite web app for reading, listening to, 
 
 ### Context, Tafsīr & Structural Markers
 - **Dual Per-Ayah Tafsīr (Offline-Bundled, On-Demand):** Click the book icon on any ayah header to read **Tafsīr Ibn Kathīr (Abridged)** or **Tazkirul Quran** across all `6,236` ayat (`public/data/tafsir/` and `public/data/tafsir-817/`), with `‹ / ›` Prev/Next ayah stepping, `S / M / L` text sizing, 1-click **Copy Verse + Tafsīr**, and automatic resolution for grouped ayah passages.
-- **Per-Ayah Local Study Notes:** Open **Add/Edit Study Note** from any verse's **More / Share** menu to save personal reflections in `localStorage` (verses with a saved note display a clickable **Note** pill in the verse header) and export all notes cleanly as Markdown (`.md`).
+- **Per-Ayah Local Study Notes:** Open **Add/Edit Study Note** from any verse's **More / Share** menu to save personal reflections in `localStorage` (verses with a saved note display a clickable **Note** pill in the verse header), browse/jump/delete all saved notes from the top-bar **Notes (N)** menu, and export everything cleanly as Markdown (`.md`).
 - **Surah Historical Context & Stats:** Click **Context ▾** under any Surah title for a concise summary, expandable historical background (`public/data/info/`), and Surah stats (ayat count, word count, Juz span, and chronological revelation order).
 - **Arabic Roots:** `50,268` triliteral Arabic roots (sourced from `quran-morphology.txt`) shown in word-card tooltips and the anchored inline word popup.
 - ***Sajdah*, *Rub el-Hizb* & *Rukūʿ* Markers:** Displays `۩ Sajdah` badges on all 15 verses of prostration, `۞ Hizb X · 1/4–4/4` quarter-juz markers (`public/data/rubs.json`), and `ع Rukūʿ` thematic section markers (`public/data/rukus.json`) with **Next Section ›** jump navigation.
-- **Tajweed Color Guide (`?`) & Learn Arabic:** Built-in Live Guide with Tajweed examples plus an interactive **Learn Arabic** modal (28-letter spotlight & **Letter Quiz**, expandable 4-Form Cheat Sheet with the 6 non-connectors filter, Build-a-Word Sandbox, Tashkeel guide, 28 real Qur'anic words with reciter audio & **Audio Quiz**, Interactive Tajweed Color Spotter, and **Sun vs. Moon Letter Sorter** with full 14/14 reference).
+- **Full-Page Live Guide (`#guide` / `?`) & Learn Arabic (`#learn`):** Dedicated hash-routed full-page views with a sticky **Back to Mushaf** header and browser Back/Forward support—featuring the Tajweed Color Guide, plain-English glossary, 12 reciter bios, plus **Learn Arabic** (28-letter spotlight & **Letter Quiz**, expandable 4-Form Cheat Sheet with the 6 non-connectors filter, Build-a-Word Sandbox, Tashkeel guide, 28 real Qur'anic words with reciter audio & **Audio Quiz**, Interactive Tajweed Color Spotter, and **Sun vs. Moon Letter Sorter** with full 14/14 reference).
 
 ### Audio Recitation & Hifz (Memorization)
 - **12 Reciters with Word-Synced Highlighting:** Switch between **Mishary Alafasy**, **Al-Husary** (*Murattal* & *Muʿallim*), **Al-Minshawi** (*Murattal* & *Mujawwad*), **Abdul Basit** (*Murattal* & *Mujawwad*), **As-Sudais**, **Saʿūd ash-Shuraym**, **Abu Bakr al-Shatri**, **Hani ar-Rifai**, and **Mohamed al-Tablawi** (`public/data/audio*/`) in **Options ▾ → Audio**. Highlights each word in real time as it is recited.
-- **Floating Mini-Player, A–B Loop & Repeat Pause:** Always-accessible bottom bar while playing with **Pause / Resume**, **Focus** (scrolls the currently recited word back into view), **-10s** rewind, **seek scrubber**, **elapsed/total time**, **speed (`0.75x`, `1x`, `1.25x`, `1.5x`)**, **Repeat (`1×`, `3×`, `5×`, `∞`)**, **A–B Verse Range Loop**, **Repeat-After-Reciter Pause (`2s / 4s / 6s`)** (configured in **Options ▾ → Audio**), seamless mid-ayah reciter switching, and **Stop**.
+- **Floating Mini-Player, Live A–B Loop & Repeat Pause:** Responsive bottom dock while playing with **Pause / Resume**, **Focus** (returns to the Mushaf if on `#learn`/`#guide` and scrolls the currently recited word into view), **-10s** rewind, **seek scrubber**, **elapsed/total time**, **speed (`0.75x`, `1x`, `1.25x`, `1.5x`)**, **Repeat (`1×`, `3×`, `5×`, `∞`)**, live **A–B Verse Range Loop** (clicking **Loop** starts playback immediately and updates live mid-playback), **Repeat-After-Reciter Pause (`2s / 4s / 6s`)** (configured in **Options ▾ → Audio**), seamless mid-ayah reciter switching, **Stop**, and a dismissible toast if an audio stream fails to load.
 - **Play From Here & Auto-Next:** Start continuous recitation from any ayah via **Play From Here** in any verse's **More / Share** menu and optionally auto-advance to the next surah when **Play Full Surah** finishes.
 - **Sleep Timer:** Automatically stop playback after `15 min`, `30 min`, or `End of Surah`.
 
 ### Navigation, Bookmarks, Sharing & Offline PWA
 - **114 Surahs, 30-Juz Tree & Pages:** Browse by **Surahs (114)** or an expandable **Juz (30)** tree in the sidebar (`public/data/juzs.json`, `public/data/pages.json`).
-- **Curated Bookmarks & Reading Tracker:** Save multiple named bookmarks (plus a quick **Resume `Surah:Ayah`** pill), track completed surahs (`Mark Read` / `X/114 read`), and get a Friday **Surah Al-Kahf** reminder pill.
-- **Export / Import Backup (JSON):** Save or restore all bookmarks, study notes, read surahs, and reading preferences in one click from **Options ▾ → More**.
+- **Curated Bookmarks, Inline Rename & Reading Tracker:** Save multiple bookmarks with inline renaming (`✎`), track completed surahs (`Mark Read` / `X/114 read`), and get a Friday **Surah Al-Kahf** reminder pill.
+- **Export / Import Backup (JSON):** Save or restore all bookmarks, study notes, read surahs, and reading preferences (with JSON validation & status feedback) from **Options ▾ → More**.
 - **Auto-Resume, Live `Juz · Page` Pill & Inline Ayah Jump:** Scroll-synced `Juz X · Page Y / 604` header updates live as you read, saves your last viewed ayah for auto-resume on reload, and provides an inline `Ayah 1–N` quick-jump in surahs with >10 verses.
-- **Full-Text Search, Transliteration Jumps & Deep-Links (`Ctrl+K` / `Cmd+K`):** Search across all `6,236` ayat by English phrase or Arabic text (Tashkeel-insensitive) via `public/data/search.json`, jump directly with `S:A` (e.g. `2:255`), transliterations (`kursi`, `fatiha`, `kahf`, `yasin`, `mulk`, `ikhlas`), **15 Sajdah Verses**, **Stories of the Prophets**, **Qur'anic Du'as**, or **Random Ayah**. URL hashes (`#S:A`) and `?s=S&a=A` links stay synced on navigation.
-- **Share & More Menu (Play From Here, Study Notes, Copy & PNG Card):** Each verse header features 4 clean icons (**Play**, **Tafsīr**, **More / Share**, **Bookmark**). Click **More / Share** to start **Play From Here**, **Add/Edit Study Note**, copy Arabic + translation, copy a formatted quote with a `mushaf.ca/#S:N` link, or download a styled **PNG quote card** matching all 4 themes (Dark, Dark Sepia, Sepia, Light).
+- **Full-Text Search, Transliteration Jumps & Deep-Links (`Ctrl+K` / `Cmd+K`):** Search across all `6,236` ayat by English phrase or Arabic text (Tashkeel-insensitive) via `public/data/search.json` (with total match count and `Enter`-to-jump), jump directly with `S:A` (e.g. `2:255`), transliterations (`kursi`, `fatiha`, `kahf`, `yasin`, `mulk`, `ikhlas`), **15 Sajdah Verses**, **Stories of the Prophets**, **Qur'anic Du'as**, or **Random Ayah**. URL hashes (`#S:A`) and `?s=S&a=A` links stay synced on navigation.
+- **Share & More Menu (Play From Here, Study Notes, Copy & PNG Card):** Each verse header features 4 clean icons (**Play**, **Tafsīr**, **More / Share**, **Bookmark**). Click **More / Share** to start **Play From Here**, **Add/Edit Study Note**, copy text/quote/range, share, or download a styled **PNG quote card**—all using your active translation and Arabic font across all 4 themes (Dark, Dark Sepia, Sepia, Light).
 - **Mushaf Typography (`Options ▾ → Appearance`):**
   - **Scripts:** `Uthmani`, `IndoPak` (auto-selects `Noto Nastaliq Urdu` and strips proprietary PUA glyphs), `Imlaei`
-  - **Fonts:** `Scheherazade New`, `Amiri`, `Noto Naskh Arabic`, `Noto Nastaliq Urdu`
+  - **Fonts:** `Scheherazade New` (default), plus on-demand loading for `Amiri`, `Noto Naskh Arabic`, and `Noto Nastaliq Urdu`
   - **Smooth Sliders & Reset:** Percentage-based Arabic **Size** and **Spacing** sliders (`100%` default), plus a **Reset Defaults** button in **Options ▾ → More**.
   - **Tashkeel & Connected Recitation Toggles:** Strip vowel marks for reading practice, or toggle cross-word *Idgham* / *Iqlab* and ayah-end *Waqf* transliteration adjustments (`hudan lil'muttaqīna` → `hudal lil'muttaqīn`).
-- **Top Reading Progress Bar & Offline PWA (`~32 MB`):** Ref-driven top reading progress bar, `manifest.webmanifest`, scalable SVG `MushafLogo` & `icon.svg`, and `sw.js` split into auto-stamped `STATIC_CACHE` (updated automatically on Vite build) + persistent `DATA_CACHE` (`quran-data-v1`). Click **Download All for Offline (~32 MB)** in **Options ▾ → More** to cache all text, Tafsīr, search, active reciter timing JSONs, and Google Fonts `.woff2` files locally. *(Audio MP3s stream on demand from QuranicAudio when online.)*
+- **Top Reading Progress Bar & Offline PWA (`~32 MB`):** Ref-driven top reading progress bar, `manifest.webmanifest`, scalable SVG `MushafLogo` & `icon.svg`, and `sw.js` split into auto-stamped `STATIC_CACHE` (updated automatically on Vite build) + persistent `DATA_CACHE` (`quran-data-v1`). Click **Offline (~32 MB)** in **Options ▾ → More** to cache all surahs, Tafsīr, `rukus.json`, `roots-index.json`, search, active reciter timing JSONs, and Google Fonts `.woff2` files locally (automatically shows **Update Offline** if you switch reciter or translation). *(Audio MP3s stream on demand from QuranicAudio when online.)*
 
 ---
 
@@ -79,8 +79,8 @@ A fast, static, offline-capable React + Vite web app for reading, listening to, 
 | `o` | Toggle Options panel |
 | `f` | Toggle Focus (distraction-free) mode |
 | `z` | Toggle Single-Verse Zen Card mode |
-| `?` | Open Tajweed Color Guide & Reader Tips |
-| `Esc` | Close modals, word lookup popup, or mobile sidebar |
+| `?` | Open Live Guide (`#guide`) & Tajweed reference |
+| `Esc` | Close Search, popovers, word lookup, mobile sidebar, or return to Mushaf |
 
 ---
 
@@ -89,6 +89,8 @@ A fast, static, offline-capable React + Vite web app for reading, listening to, 
 ```bash
 npm install
 npm run dev
+npm test
+npm run test:coverage
 npm run build
 npm run deploy
 ```
