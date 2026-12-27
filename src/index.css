@@ -1668,13 +1668,7 @@ body {
   }
 }
 
-@media print {
-  .sidebar,
-  .mobile-topbar,
-  .toolbar,
-  .load-more-bar,
-  .bottom-surah-nav,
-  .verse-meta-left {
+.verse-meta-left {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
