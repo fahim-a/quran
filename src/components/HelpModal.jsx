@@ -3,7 +3,7 @@ import { ICONS, RECITERS } from '../constants';
 import { Icon } from './Icon';
 import { MushafLogo } from './MushafLogo';
 
-export function HelpModal({ open, onClose, activeFontFamily }) {
+export function HelpModal({ open, onClose, onOpenLearn, activeFontFamily }) {
   const [tab, setTab] = useState('tajweed');
   const [lastSynced, setLastSynced] = useState(null);
 
@@ -22,30 +22,33 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
   if (!open) return null;
 
   return (
-    <div className="search-modal-backdrop" onClick={onClose}>
-      <div
-        className="search-modal help-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="User Guide, Tajweed, and Shortcuts"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="search-modal-header">
+    <section className="subpage-view" aria-label="User Guide, Tajweed, and Shortcuts">
+      <div className="subpage-header">
+        <button
+          type="button"
+          className="toggle-btn"
+          title="Back to Mushaf (Esc)"
+          onClick={onClose}
+        >
+          <Icon d={ICONS.prev} size={14} />
+          <span>Back to Mushaf</span>
+        </button>
+        <div className="subpage-brand">
           <MushafLogo height={24} />
-          <span className="help-modal-subtitle">
-            Live Guide
-          </span>
+          <span className="help-modal-subtitle">Live Guide</span>
+        </div>
+        {onOpenLearn && (
           <button
             type="button"
-            className="icon-action-btn"
-            title="Close (Esc)"
-            aria-label="Close guide"
-            onClick={onClose}
+            className="pill-btn"
+            onClick={onOpenLearn}
           >
-            <Icon d={ICONS.close} size={15} />
+            Learn Arabic
           </button>
-        </div>
+        )}
+      </div>
 
+      <div className="subpage-card">
         <div className="help-tabs" role="tablist" aria-label="Guide sections">
           <button
             type="button"
@@ -340,6 +343,6 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
           )}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

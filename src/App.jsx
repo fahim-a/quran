@@ -59,6 +59,13 @@ function getInitialRoute() {
   return { s: 1, n: null };
 }
 
+function getInitialPageView() {
+  const hash = window.location.hash.replace(/^#/, '').toLowerCase();
+  if (hash === 'learn') return 'learn';
+  if (hash === 'guide') return 'guide';
+  return 'mushaf';
+}
+
 export default function App() {
   const initialRoute = useMemo(() => getInitialRoute(), []);
   const [chapters, setChapters] = useState([]);
@@ -72,8 +79,7 @@ export default function App() {
   const [activePage, setActivePage] = useState(1);
   const [quickAyahInput, setQuickAyahInput] = useState('');
   const [singleVerseNum, setSingleVerseNum] = useState(initialRoute.n || 1);
-  const [helpOpen, setHelpOpen] = useState(false);
-  const [learnOpen, setLearnOpen] = useState(false);
+  const [activeView, setActiveView] = useState(getInitialPageView);
   const [verses, setVerses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -232,9 +238,35 @@ export default function App() {
     resetDefaults(() => setSleepMode('off'));
   }, [resetDefaults, setSleepMode]);
 
+  const openPageView = useCallback((view) => {
+    setActiveView(view);
+    const nextHash = `#${view}`;
+    if (window.location.hash !== nextHash) {
+      window.history.pushState(null, '', nextHash);
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const closePageView = useCallback(() => {
+    setActiveView('mushaf');
+    const nextHash = `#${surahId}`;
+    if (window.location.hash !== nextHash) {
+      window.history.pushState(null, '', nextHash);
+    }
+  }, [surahId]);
+
   useEffect(() => {
-    const anyModalOpen = searchOpen || helpOpen || learnOpen;
-    if (anyModalOpen) {
+    if (activeView === 'learn') {
+      document.title = 'Learn Arabic — mushaf.ca';
+    } else if (activeView === 'guide') {
+      document.title = 'Live Guide — mushaf.ca';
+    } else {
+      document.title = "mushaf.ca — Al-Qur'an Al-Kareem";
+    }
+  }, [activeView]);
+
+  useEffect(() => {
+    if (searchOpen) {
       if (!lastFocusedRef.current && document.activeElement instanceof HTMLElement) {
         lastFocusedRef.current = document.activeElement;
       }
@@ -243,7 +275,7 @@ export default function App() {
       lastFocusedRef.current = null;
       requestAnimationFrame(() => target.focus?.());
     }
-  }, [searchOpen, helpOpen, learnOpen]);
+  }, [searchOpen]);
 
   useEffect(() => {
     if (!verses.length) return;
@@ -401,11 +433,14 @@ export default function App() {
       } else if (e.key.toLowerCase() === 'z') {
         handleSelectViewMode(singleVerseMode ? 'continuous' : 'single');
       } else if (e.key === '?') {
-        setHelpOpen((h) => !h);
+        if (activeView === 'guide') closePageView();
+        else openPageView('guide');
       } else if (e.key === 'Escape') {
-        setHelpOpen(false);
-        setLearnOpen(false);
-        setSearchOpen(false);
+        if (searchOpen) {
+          setSearchOpen(false);
+        } else if (activeView !== 'mushaf') {
+          closePageView();
+        }
         setBookmarksOpen(false);
         setNotesOpen(false);
         setOpenShareAyah(null);
@@ -416,7 +451,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [searchIndex, playingKey, singleVerseMode, wordByWord, verses.length, handleSelectViewMode]);
+  }, [searchIndex, playingKey, singleVerseMode, wordByWord, verses.length, handleSelectViewMode, activeView, searchOpen, openPageView, closePageView]);
 
   useEffect(() => {
     const onDocClick = (e) => {
@@ -499,11 +534,14 @@ export default function App() {
     const targetAyah = pendingAyahRef.current;
     pendingAyahRef.current = null;
     setStorage('quran_last_surah', String(surahId));
-    window.history.replaceState(
-      null,
-      '',
-      targetAyah && targetAyah > 1 ? `#${surahId}:${targetAyah}` : `#${surahId}`
-    );
+    const curHash = window.location.hash.replace(/^#/, '').toLowerCase();
+    if (curHash !== 'learn' && curHash !== 'guide') {
+      window.history.replaceState(
+        null,
+        '',
+        targetAyah && targetAyah > 1 ? `#${surahId}:${targetAyah}` : `#${surahId}`
+      );
+    }
     setActiveWordKey(null);
     setInspectedWord(null);
     setOpenTafsirAyah(null);
@@ -642,6 +680,7 @@ export default function App() {
   }, [verses, activePage]);
 
   function handleSelectSurah(id, ayahNum = null, targetPage = null) {
+    setActiveView('mushaf');
     if (targetPage) {
       setActivePage(targetPage);
     } else if (pageMode && ayahNum) {
@@ -672,9 +711,16 @@ export default function App() {
   }
 
   useEffect(() => {
-    const onHashChange = () => {
-      const hash = window.location.hash.replace(/^#/, '');
-      const m = hash.match(/^(\d{1,3})(?::(\d{1,3}))?/);
+    const syncFromHash = () => {
+      const raw = window.location.hash.replace(/^#/, '');
+      const lower = raw.toLowerCase();
+      if (lower === 'learn' || lower === 'guide') {
+        setActiveView(lower);
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        return;
+      }
+      setActiveView('mushaf');
+      const m = raw.match(/^(\d{1,3})(?::(\d{1,3}))?/);
       if (m) {
         const s = Number(m[1]);
         const n = m[2] ? Number(m[2]) : 1;
@@ -683,8 +729,12 @@ export default function App() {
         }
       }
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('hashchange', syncFromHash);
+    window.addEventListener('popstate', syncFromHash);
+    return () => {
+      window.removeEventListener('hashchange', syncFromHash);
+      window.removeEventListener('popstate', syncFromHash);
+    };
   });
 
   function handleGoToPage(pageNum) {
@@ -1190,6 +1240,26 @@ export default function App() {
 
       <div className="main-area">
         <div className="container">
+          {activeView === 'learn' ? (
+            <Suspense fallback={<div className="status">Loading Learn Arabic...</div>}>
+              <LearnModal
+                open
+                onClose={closePageView}
+                onOpenGuide={() => openPageView('guide')}
+                activeFontFamily={activeFontFamily}
+              />
+            </Suspense>
+          ) : activeView === 'guide' ? (
+            <Suspense fallback={<div className="status">Loading Live Guide...</div>}>
+              <HelpModal
+                open
+                onClose={closePageView}
+                onOpenLearn={() => openPageView('learn')}
+                activeFontFamily={activeFontFamily}
+              />
+            </Suspense>
+          ) : (
+            <>
           {!effectiveFocusMode && (
             <div className="page-masthead">
               <div className="masthead-brand">
@@ -1204,9 +1274,9 @@ export default function App() {
                 </span>
                 <button
                   type="button"
-                  className={`pill-btn ${learnOpen ? 'active' : ''}`}
+                  className="pill-btn"
                   title="Learn how to read Arabic (28 letters, Tashkeel & Tajweed basics)"
-                  onClick={() => setLearnOpen((l) => !l)}
+                  onClick={() => openPageView('learn')}
                 >
                   <Icon d={ICONS.wordTrans} size={13} />
                   <span>Learn Arabic</span>
@@ -1402,10 +1472,10 @@ export default function App() {
             <div className="nav-arrows">
               <button
                 type="button"
-                className={`toggle-btn ${helpOpen ? 'active' : ''}`}
+                className="toggle-btn"
                 title="Tajweed guide & keyboard shortcuts (?)"
                 aria-label="Guide & shortcuts"
-                onClick={() => setHelpOpen((h) => !h)}
+                onClick={() => openPageView('guide')}
               >
                 <Icon d={ICONS.help} size={14} />
               </button>
@@ -1984,6 +2054,8 @@ export default function App() {
               </div>
             </>
           )}
+            </>
+          )}
 
           <footer className="footer">
             114 Surahs · 6,236 Ayat · 77,429 Words
@@ -2100,26 +2172,6 @@ export default function App() {
           </button>
         </div>
       )}
-
-      <Suspense fallback={null}>
-        {helpOpen && (
-          <HelpModal
-            open={helpOpen}
-            onClose={() => setHelpOpen(false)}
-            activeFontFamily={activeFontFamily}
-          />
-        )}
-      </Suspense>
-
-      <Suspense fallback={null}>
-        {learnOpen && (
-          <LearnModal
-            open={learnOpen}
-            onClose={() => setLearnOpen(false)}
-            activeFontFamily={activeFontFamily}
-          />
-        )}
-      </Suspense>
 
       <MiniPlayer
         playingKey={playingKey}

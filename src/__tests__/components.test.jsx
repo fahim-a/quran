@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { HelpModal } from '../components/HelpModal';
 import { MiniPlayer } from '../components/MiniPlayer';
 import { OptionsPanel } from '../components/OptionsPanel';
 import { RichSelect } from '../components/RichSelect';
@@ -185,5 +186,15 @@ describe('OptionsPanel', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'More' }));
     expect(screen.getByRole('button', { name: /Update Offline/i })).toBeInTheDocument();
+  });
+});
+
+describe('HelpModal (Live Guide page)', () => {
+  it('renders as a full-page subpage-view with Back to Mushaf button', () => {
+    const onClose = vi.fn();
+    render(<HelpModal open onClose={onClose} activeFontFamily="serif" />);
+    expect(screen.getByRole('region', { name: 'User Guide, Tajweed, and Shortcuts' })).toHaveClass('subpage-view');
+    fireEvent.click(screen.getByRole('button', { name: /Back to Mushaf/i }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

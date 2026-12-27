@@ -308,4 +308,22 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
+
+  .subpage-header {
+    padding: 0.6rem 0;
+    gap: 0.45rem;
+  }
+
+  .subpage-brand .mushaf-logo-svg {
+    display: none;
+  }
+
+  .subpage-brand .help-modal-subtitle {
+    border-left: none;
+    padding-left: 0;
+  }
+
+  .subpage-view .help-modal-body {
+    padding: 0.85rem 0.9rem 1.2rem;
+  }
 }

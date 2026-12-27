@@ -346,3 +346,43 @@
   font-weight: 500;
   box-shadow: var(--shadow);
 }
+
+.subpage-view {
+  max-width: 860px;
+  margin: 0 auto 2rem;
+}
+
+.subpage-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  margin-bottom: 1rem;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.subpage-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.subpage-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.subpage-view .help-modal-body {
+  max-height: none;
+  overflow-y: visible;
+  padding: 1.1rem 1.25rem 1.5rem;
+}

@@ -209,7 +209,7 @@ const SPOTTER_VERSES = [
   },
 ];
 
-export function LearnModal({ open, onClose, activeFontFamily }) {
+export function LearnModal({ open, onClose, onOpenGuide, activeFontFamily }) {
   const [tab, setTab] = useState('letters');
   const [selectedIdx, setSelectedIdx] = useState(1);
   const [sandboxText, setSandboxText] = useState('فَهِيم');
@@ -309,29 +309,35 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
   };
 
   return (
-    <div className="search-modal-backdrop" onClick={onClose}>
-      <div
-        className="search-modal help-modal learn-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Learn to Read Arabic"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="search-modal-header">
+    <section className="subpage-view learn-page" aria-label="Learn to Read Arabic">
+      <div className="subpage-header">
+        <button
+          type="button"
+          className="toggle-btn"
+          title="Back to Mushaf (Esc)"
+          onClick={onClose}
+        >
+          <Icon d={ICONS.prev} size={14} />
+          <span>Back to Mushaf</span>
+        </button>
+        <div className="subpage-brand">
           <MushafLogo height={24} />
-          <span className="modal-brand-sub">How to Read Arabic</span>
+          <span className="help-modal-subtitle">Learn Arabic</span>
+        </div>
+        {onOpenGuide && (
           <button
             type="button"
-            className="icon-action-btn"
-            title="Close (Esc)"
-            aria-label="Close Learn Arabic modal"
-            onClick={onClose}
+            className="pill-btn"
+            onClick={onOpenGuide}
           >
-            <Icon d={ICONS.close} size={15} />
+            Live Guide
           </button>
-        </div>
+        )}
+      </div>
+
+      <div className="subpage-card">
         {audioError && (
-          <div className="backup-msg error" role="alert" style={{ margin: '0.35rem 1rem 0' }}>
+          <div className="backup-msg error" role="alert" style={{ margin: '0.5rem 1rem 0' }}>
             {audioError}
           </div>
         )}
@@ -1152,6 +1158,6 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
           })()}
         </div>
       </div>
-    </div>
+    </section>
   );
 }
