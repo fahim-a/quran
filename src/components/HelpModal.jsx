@@ -1,8 +1,23 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ICONS } from '../constants';
 import { Icon } from './Icon';
 
 export function HelpModal({ open, onClose, activeFontFamily }) {
+  const [tab, setTab] = useState('tajweed');
+  const [lastSynced, setLastSynced] = useState(null);
+
+  useEffect(() => {
+    if (!open || lastSynced) return;
+    fetch('./data/meta.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((meta) => {
+        if (meta?.lastUpdated) {
+          setLastSynced(meta.lastUpdated.slice(0, 10));
+        }
+      })
+      .catch(() => {});
+  }, [open, lastSynced]);
+
   if (!open) return null;
 
   return (
@@ -11,12 +26,12 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
         className="search-modal help-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="Tajweed Guide and Shortcuts"
+        aria-label="User Guide, Tajweed, and Shortcuts"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="search-modal-header">
           <Icon d={ICONS.help} size={16} />
-          <strong style={{ flex: 1 }}>Tajweed Guide &amp; Reader Tips</strong>
+          <strong style={{ flex: 1 }}>mushaf.ca — Live Guide</strong>
           <button
             type="button"
             className="icon-action-btn"
@@ -26,121 +41,236 @@ export function HelpModal({ open, onClose, activeFontFamily }) {
             <Icon d={ICONS.close} size={15} />
           </button>
         </div>
+
+        <div className="help-tabs" role="tablist" aria-label="Guide sections">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'tajweed'}
+            className={`pill-btn ${tab === 'tajweed' ? 'active' : ''}`}
+            onClick={() => setTab('tajweed')}
+          >
+            Tajweed Guide
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'features'}
+            className={`pill-btn ${tab === 'features' ? 'active' : ''}`}
+            onClick={() => setTab('features')}
+          >
+            Features &amp; How-To
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'shortcuts'}
+            className={`pill-btn ${tab === 'shortcuts' ? 'active' : ''}`}
+            onClick={() => setTab('shortcuts')}
+          >
+            Shortcuts &amp; About
+          </button>
+        </div>
+
         <div className="help-modal-body">
-          <div className="help-block">
-            <h3>Tajweed Color Guide (Uthmani)</h3>
-            <ul className="tajweed-guide-list">
-              <li className="tajweed-guide-item">
-                <div>
-                  <strong className="tj-idgham_wo_ghunnah">Green — Idgham (Merge):</strong>{' '}
-                  Nun sakinah or tanwīn merges into the following letter (<code>ي ر م ل و ن</code>).
-                  Without ghunnah on <code>ل / ر</code>; with a 2-beat nasal hum on <code>ي ن م و</code>.
-                </div>
-                <div className="tajweed-guide-example">
-                  <span className="tajweed-cue">
-                    <strong>2:2</strong> · <code>hudan</code> + <code>lil...</code> → <em>hudal-lil-muttaqīn</em> (tanwīn merges into ل)
-                  </span>
-                  <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
-                    هُ<span className="tj-idgham_wo_ghunnah">دًى لِّ</span>لْمُتَّقِينَ
-                  </span>
-                </div>
-              </li>
-              <li className="tajweed-guide-item">
-                <div>
-                  <strong className="tj-ghunnah">Orange — Ghunnah / Iqlab:</strong>{' '}
-                  Hold a 2-beat nasal hum on doubled <code>نّ / مّ</code>, or shift <code>n → m</code> when
-                  followed by <code>ب</code> (Iqlab).
-                </div>
-                <div className="tajweed-guide-example">
-                  <span className="tajweed-cue">
-                    <strong>114:1</strong> · <em>birabbin-nās</em> (2-beat nasal on نّ) ·{' '}
-                    <strong>Iqlab:</strong> <code>min baʿdi</code> → <em>mim-baʿdi</em>
-                  </span>
-                  <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
-                    بِرَبِّ ال<span className="tj-ghunnah">نَّ</span>اسِ ·{' '}
-                    مِ<span className="tj-iqlab">نۢ بَ</span>عْدِ
-                  </span>
-                </div>
-              </li>
-              <li className="tajweed-guide-item">
-                <div>
-                  <strong className="tj-ikhafa">Emerald — Ikhfa (Concealed Nasal):</strong>{' '}
-                  Hide the <code>n</code> halfway before 15 letters (e.g. <code>ت ث ج د ذ ز س ش ص ض ط ظ ف ق ك</code>)
-                  with a soft 2-beat nasal sound.
-                </div>
-                <div className="tajweed-guide-example">
-                  <span className="tajweed-cue">
-                    <strong>113:2</strong> · <em>min-sharri</em> (tongue hovers near ش without touching ن)
-                  </span>
-                  <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
-                    مِ<span className="tj-ikhafa">ن شَ</span>رِّ مَا خَلَقَ
-                  </span>
-                </div>
-              </li>
-              <li className="tajweed-guide-item">
-                <div>
-                  <strong className="tj-qalaqah">Blue — Qalqalah (Echo Bounce):</strong>{' '}
-                  Crisp echoing release on <code>ق ط ب ج د</code> whenever they carry sukūn or when pausing at an ayah end.
-                </div>
-                <div className="tajweed-guide-example">
-                  <span className="tajweed-cue">
-                    <strong>112:1</strong> · <em>qul huwallāhu aḥad(ə)</em> (crisp bounce on د when stopping)
-                  </span>
-                  <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
-                    قُلْ هُوَ اللَّهُ أَحَ<span className="tj-qalaqah">دٌ</span>
-                  </span>
-                </div>
-              </li>
-              <li className="tajweed-guide-item">
-                <div>
-                  <strong className="tj-madda_normal">Purple / Red — Madd (Elongation):</strong>{' '}
-                  Stretch vowel sounds for <strong>2</strong> counts (natural), <strong>4–5</strong> counts (before hamzah),
-                  or <strong>6</strong> counts (necessary, before shaddah/sukūn).
-                </div>
-                <div className="tajweed-guide-example">
-                  <span className="tajweed-cue">
-                    <strong>1:7</strong> · <em>walāḍ-ḍāāāllīn</em> (stretch 6 counts before لِّ)
-                  </span>
-                  <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
-                    وَلَا ال<span className="tj-madda_necessary">ضَّآ</span>لِّينَ
-                  </span>
-                </div>
-              </li>
-              <li className="tajweed-guide-item">
-                <div>
-                  <strong className="tj-ham_wasl">Muted — Wasl / Silent:</strong>{' '}
-                  Connecting alif (<code>ٱ</code>) or silent letters are skipped when reading continuously across words.
-                </div>
-                <div className="tajweed-guide-example">
-                  <span className="tajweed-cue">
-                    <strong>1:1</strong> · <em>bismillāhi</em> (ٱ is silent between مِ and لَّ)
-                  </span>
-                  <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
-                    بِسْمِ <span className="tj-ham_wasl">ٱ</span>للَّهِ
-                  </span>
-                </div>
-              </li>
-            </ul>
-          </div>
-          <div className="help-block">
-            <h3>Reader Tips</h3>
-            <ul>
-              <li>
-                Click any Arabic word in Continuous mode for an anchored popup with its root,
-                meaning, and pronunciation audio.
-              </li>
-              <li>
-                Use <strong>Options ▾ → Download All for Offline (~33 MB)</strong> to cache all
-                surahs, Tafsīr, search, and fonts.
-              </li>
-              <li>
-                Shortcuts: <code>←/→</code> surah · <code>Ctrl+K</code> search ·{' '}
-                <code>/</code> filter · <code>Space</code> pause/resume ·{' '}
-                <code>w</code> word-by-word · <code>o</code> options ·{' '}
-                <code>f</code> focus · <code>?</code> guide.
-              </li>
-            </ul>
-          </div>
+          {tab === 'tajweed' && (
+            <div className="help-block">
+              <h3>Tajweed Color Guide (Uthmani)</h3>
+              <ul className="tajweed-guide-list">
+                <li className="tajweed-guide-item">
+                  <div>
+                    <strong className="tj-idgham_wo_ghunnah">Green — Idgham (Merge):</strong>{' '}
+                    Nun sakinah or tanwīn merges into the following letter (<code>ي ر م ل و ن</code>).
+                    Without ghunnah on <code>ل / ر</code>; with a 2-beat nasal hum on <code>ي ن م و</code>.
+                  </div>
+                  <div className="tajweed-guide-example">
+                    <span className="tajweed-cue">
+                      <strong>2:2</strong> · <code>hudan</code> + <code>lil...</code> → <em>hudal-lil-muttaqīn</em> (tanwīn merges into ل)
+                    </span>
+                    <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
+                      هُ<span className="tj-idgham_wo_ghunnah">دًى لِّ</span>لْمُتَّقِينَ
+                    </span>
+                  </div>
+                </li>
+                <li className="tajweed-guide-item">
+                  <div>
+                    <strong className="tj-ghunnah">Orange — Ghunnah / Iqlab:</strong>{' '}
+                    Hold a 2-beat nasal hum on doubled <code>نّ / مّ</code>, or shift <code>n → m</code> when
+                    followed by <code>ب</code> (Iqlab).
+                  </div>
+                  <div className="tajweed-guide-example">
+                    <span className="tajweed-cue">
+                      <strong>114:1</strong> · <em>birabbin-nās</em> (2-beat nasal on نّ) ·{' '}
+                      <strong>Iqlab:</strong> <code>min baʿdi</code> → <em>mim-baʿdi</em>
+                    </span>
+                    <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
+                      بِرَبِّ ال<span className="tj-ghunnah">نَّ</span>اسِ ·{' '}
+                      مِ<span className="tj-iqlab">نۢ بَ</span>عْدِ
+                    </span>
+                  </div>
+                </li>
+                <li className="tajweed-guide-item">
+                  <div>
+                    <strong className="tj-ikhafa">Emerald — Ikhfa (Concealed Nasal):</strong>{' '}
+                    Hide the <code>n</code> halfway before 15 letters (e.g. <code>ت ث ج د ذ ز س ش ص ض ط ظ ف ق ك</code>)
+                    with a soft 2-beat nasal sound.
+                  </div>
+                  <div className="tajweed-guide-example">
+                    <span className="tajweed-cue">
+                      <strong>113:2</strong> · <em>min-sharri</em> (tongue hovers near ش without touching ن)
+                    </span>
+                    <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
+                      مِ<span className="tj-ikhafa">ن شَ</span>رِّ مَا خَلَقَ
+                    </span>
+                  </div>
+                </li>
+                <li className="tajweed-guide-item">
+                  <div>
+                    <strong className="tj-qalaqah">Blue — Qalqalah (Echo Bounce):</strong>{' '}
+                    Crisp echoing release on <code>ق ط ب ج د</code> whenever they carry sukūn or when pausing at an ayah end.
+                  </div>
+                  <div className="tajweed-guide-example">
+                    <span className="tajweed-cue">
+                      <strong>112:1</strong> · <em>qul huwallāhu aḥad(ə)</em> (crisp bounce on د when stopping)
+                    </span>
+                    <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
+                      قُلْ هُوَ اللَّهُ أَحَ<span className="tj-qalaqah">دٌ</span>
+                    </span>
+                  </div>
+                </li>
+                <li className="tajweed-guide-item">
+                  <div>
+                    <strong className="tj-madda_normal">Purple / Red — Madd (Elongation):</strong>{' '}
+                    Stretch vowel sounds for <strong>2</strong> counts (natural), <strong>4–5</strong> counts (before hamzah),
+                    or <strong>6</strong> counts (necessary, before shaddah/sukūn).
+                  </div>
+                  <div className="tajweed-guide-example">
+                    <span className="tajweed-cue">
+                      <strong>1:7</strong> · <em>walāḍ-ḍāāāllīn</em> (stretch 6 counts before لِّ)
+                    </span>
+                    <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
+                      وَلَا ال<span className="tj-madda_necessary">ضَّآ</span>لِّينَ
+                    </span>
+                  </div>
+                </li>
+                <li className="tajweed-guide-item">
+                  <div>
+                    <strong className="tj-ham_wasl">Muted — Wasl / Silent:</strong>{' '}
+                    Connecting alif (<code>ٱ</code>) or silent letters are skipped when reading continuously across words.
+                  </div>
+                  <div className="tajweed-guide-example">
+                    <span className="tajweed-cue">
+                      <strong>1:1</strong> · <em>bismillāhi</em> (ٱ is silent between مِ and لَّ)
+                    </span>
+                    <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
+                      بِسْمِ <span className="tj-ham_wasl">ٱ</span>للَّهِ
+                    </span>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          )}
+
+          {tab === 'features' && (
+            <>
+              <div className="help-block">
+                <h3>Reading &amp; Typography</h3>
+                <ul>
+                  <li>
+                    <strong>Themes:</strong> Switch between <strong>Dark</strong>, <strong>Sepia</strong> (warm low-glare paper), and <strong>Light</strong> from the palette dropdown in the top bar.
+                  </li>
+                  <li>
+                    <strong>Reading Modes (Options ▾):</strong> Read in <strong>Continuous</strong> flow, <strong>Word-by-Word</strong> cards (<code>w</code>), <strong>Split View</strong> (Arabic + English side-by-side), <strong>Page Mode</strong> (604 Madani Mushaf pages), or <strong>Focus</strong> (<code>f</code>).
+                  </li>
+                  <li>
+                    <strong>Scripts &amp; Fonts:</strong> Switch between <strong>Uthmani</strong>, <strong>IndoPak</strong> (auto-selects <em>Noto Nastaliq Urdu</em>), and <strong>Imlaei</strong>, toggle <strong>Tashkeel</strong> (vowel marks), and adjust <strong>Size</strong> and <strong>Spacing</strong> sliders.
+                  </li>
+                  <li>
+                    <strong>Connected Transliteration:</strong> Adjusts transliteration for cross-word <em>Idgham/Iqlab</em> and ayah-end <em>Waqf</em> pauses (e.g. <code>hudan lil...</code> → <code>hudal-lil...</code>).
+                  </li>
+                </ul>
+              </div>
+
+              <div className="help-block">
+                <h3>Word Lookup, Tafsīr &amp; Context</h3>
+                <ul>
+                  <li>
+                    <strong>Click Any Word:</strong> In Continuous mode, click any Arabic word for an anchored popup with its transliteration, English meaning, <strong>3-letter Arabic root</strong>, and word audio.
+                  </li>
+                  <li>
+                    <strong>Dual Translations &amp; Tafsīr:</strong> Compare <strong>Saheeh International</strong> and <strong>M.A.S. Abdel Haleem</strong>, or click the book icon on any ayah for <strong>Ibn Kathīr</strong> or <strong>Tazkirul Quran</strong> Tafsīr.
+                  </li>
+                  <li>
+                    <strong>Surah Context &amp; Markers:</strong> Click <strong>Context ▾</strong> under the surah title for historical background, ayat/word counts, Juz span, and chronological revelation order. <code>۩ Sajdah</code> and <code>۞ Hizb</code> badges mark prostration verses and quarter-juz divisions.
+                  </li>
+                </ul>
+              </div>
+
+              <div className="help-block">
+                <h3>Audio Recitation &amp; Hifz</h3>
+                <ul>
+                  <li>
+                    <strong>5 Reciters with Word Sync:</strong> Choose <strong>Alafasy</strong>, <strong>Al-Husary</strong>, <strong>Al-Minshawi</strong>, <strong>Abdul Basit</strong>, or <strong>As-Sudais</strong> in <strong>Options ▾</strong>.
+                  </li>
+                  <li>
+                    <strong>Floating Mini-Player:</strong> Pause/Resume (<code>Space</code>), jump back to the currently recited word with <strong>Focus</strong>, rewind <strong>-10s</strong>, scrub the timeline, cycle speed (<code>0.75x / 1x / 1.25x</code>), toggle <strong>Loop Ayah</strong>, or set a <strong>Sleep</strong> timer (<code>15m / 30m / End of Surah</code>).
+                  </li>
+                </ul>
+              </div>
+
+              <div className="help-block">
+                <h3>Navigation, Sharing &amp; Offline</h3>
+                <ul>
+                  <li>
+                    <strong>Search &amp; Jump (<code>Ctrl+K</code>):</strong> Search all <code>6,236</code> ayat in English or Arabic, jump directly with <code>2:255</code>, or browse Curated Topics, Du'as, Ayah of the Day, and Random Ayah.
+                  </li>
+                  <li>
+                    <strong>Share &amp; Bookmarks:</strong> Save multiple bookmarks in the top bar, mark completed surahs with <strong>Mark Read</strong>, and use the <strong>Share</strong> icon on any ayah to copy text, copy a formatted <code>mushaf.ca</code> quote link, or download a PNG quote card.
+                  </li>
+                  <li>
+                    <strong>Offline Mode (~32 MB):</strong> Click <strong>Options ▾ → Download All for Offline</strong> to cache all surahs, Tafsīrs, search, active reciter timings, and fonts locally. <em>(Audio MP3s stream online when played.)</em>
+                  </li>
+                </ul>
+              </div>
+            </>
+          )}
+
+          {tab === 'shortcuts' && (
+            <>
+              <div className="help-block">
+                <h3>Keyboard Shortcuts (Desktop)</h3>
+                <ul>
+                  <li><code>←</code> / <code>→</code> — Previous / Next Surah</li>
+                  <li><code>Ctrl+K</code> / <code>Cmd+K</code> — Open full-Qur'an search &amp; <code>S:N</code> jump</li>
+                  <li><code>/</code> — Open sidebar &amp; focus Surah / Juz / Page filter</li>
+                  <li><code>Space</code> — Pause / Resume audio mini-player</li>
+                  <li><code>w</code> — Toggle Word-by-Word mode</li>
+                  <li><code>o</code> — Toggle Options panel</li>
+                  <li><code>f</code> — Toggle Focus (distraction-free) mode</li>
+                  <li><code>?</code> — Open / close this Live Guide</li>
+                  <li><code>Esc</code> — Close modals, menus, word lookup, or mobile sidebar</li>
+                </ul>
+              </div>
+
+              <div className="help-block">
+                <h3>About &amp; Attribution</h3>
+                <ul>
+                  <li>
+                    <strong>Data Sources:</strong> Arabic scripts, Tajweed markup, word-by-word corpus, translations, Tafsīrs, and audio streams are sourced from{' '}
+                    <a href="https://quran.com" target="_blank" rel="noopener noreferrer">Quran.com</a> / QuranicAudio, with triliteral roots from{' '}
+                    <a href="https://github.com/mustafa0x/quran-morphology" target="_blank" rel="noopener noreferrer">quran-morphology</a>.
+                  </li>
+                  <li>
+                    <strong>Last Data Sync:</strong> {lastSynced || '2026-12-26'}
+                  </li>
+                  <li>
+                    <strong>Source Code:</strong> Open-source (MIT) at{' '}
+                    <a href="https://github.com/fahim-a/quran" target="_blank" rel="noopener noreferrer">github.com/fahim-a/quran</a>.
+                  </li>
+                </ul>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>
