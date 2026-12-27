@@ -85,15 +85,15 @@ npm run dev
 npm run build
 ```
 
-Data refresh scripts under `scripts/`:
-- `node scripts/fetch-quran.mjs` — Surah metadata, all 4 Arabic scripts, word-by-word data, and Saheeh International translation
-- `node scripts/fetch-extras.mjs` — Arabic roots (`quran-morphology.txt`), Al-Husary audio timestamps, and M.A.S. Abdel Haleem translation
-- `node scripts/fetch-audio-timings.mjs` — Mishary Alafasy word-level audio timestamps
-- `node scripts/fetch-more-reciters-and-rubs.mjs` — Al-Minshawi & Abdul Basit timings + *Rub el-Hizb* (`۞`) markers
-- `node scripts/fetch-sudais.mjs` — Abdur-Rahman As-Sudais word-level audio timestamps
-- `node scripts/fetch-info.mjs` — Surah historical context (`chapter_info`)
-- `node scripts/fetch-tafsir.mjs` — Per-ayah Tafsīr Ibn Kathīr (Abridged)
-- `node scripts/fetch-tazkirul-and-revelation.mjs` — Per-ayah Tafsīr Tazkirul Quran (`817`) + chronological revelation order
+Data refresh script under `scripts/` (tracks per-dataset sync timestamps in `public/data/meta.json`; last full data sync: **2026-12-26**):
+
+```bash
+node scripts/sync-data.mjs --all        # Refresh all datasets
+node scripts/sync-data.mjs --reciters   # Refresh audio timing segments only
+node scripts/sync-data.mjs --tafsir     # Refresh Ibn Kathir & Tazkirul Quran
+```
+
+Available flags: `--quran`, `--roots`, `--tr85`, `--tafsir`, `--info`, `--rubs`, `--reciters`, `--all`.
 
 ---
 
