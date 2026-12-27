@@ -72,6 +72,10 @@ export default function App() {
   const [activePage, setActivePage] = useState(1);
   const [splitView, setSplitView] = useState(() => localStorage.getItem('quran_split') === '1');
   const [focusMode, setFocusMode] = useState(() => localStorage.getItem('quran_focus') === '1');
+  const [singleVerseMode, setSingleVerseMode] = useState(
+    () => localStorage.getItem('quran_single_verse') === '1'
+  );
+  const [singleVerseNum, setSingleVerseNum] = useState(initialRoute.n || 1);
   const [helpOpen, setHelpOpen] = useState(false);
   const [learnOpen, setLearnOpen] = useState(false);
   const [verses, setVerses] = useState([]);
@@ -453,6 +457,8 @@ export default function App() {
         setOptionsOpen((o) => !o);
       } else if (e.key.toLowerCase() === 'f') {
         setFocusMode((f) => !f);
+      } else if (e.key.toLowerCase() === 'z') {
+        setSingleVerseMode((v) => !v);
       } else if (e.key === '?') {
         setHelpOpen((h) => !h);
       } else if (e.key === 'Escape') {
@@ -649,13 +655,27 @@ export default function App() {
     });
   }, [mushafPages, chapterMap, search]);
 
+  useEffect(() => {
+    localStorage.setItem('quran_single_verse', singleVerseMode ? '1' : '0');
+  }, [singleVerseMode]);
+
+  useEffect(() => {
+    if (singleVerseMode && activeAudioWord?.s === surahId && activeAudioWord?.n) {
+      setSingleVerseNum(activeAudioWord.n);
+    }
+  }, [singleVerseMode, activeAudioWord, surahId]);
+
   const displayedVerses = useMemo(() => {
+    if (singleVerseMode && verses.length > 0) {
+      const target = verses.find((v) => v.n === singleVerseNum) || verses[0];
+      return [target];
+    }
     if (pageMode) {
       const pageVerses = verses.filter((v) => v.p === activePage);
       if (pageVerses.length > 0) return pageVerses;
     }
     return verses;
-  }, [verses, pageMode, activePage]);
+  }, [verses, pageMode, activePage, singleVerseMode, singleVerseNum]);
 
   useEffect(() => {
     if (verses.length > 0 && !verses.some((v) => v.p === activePage)) {
@@ -665,6 +685,7 @@ export default function App() {
 
   function handleSelectSurah(id, ayahNum = null, targetPage = null) {
     if (targetPage) setActivePage(targetPage);
+    setSingleVerseNum(ayahNum || 1);
     const nextHash = ayahNum && ayahNum > 1 ? `#${id}:${ayahNum}` : `#${id}`;
     if (window.location.hash !== nextHash) {
       window.history.replaceState(null, '', nextHash);
@@ -971,6 +992,7 @@ export default function App() {
     setPageMode(false);
     setSplitView(false);
     setFocusMode(false);
+    setSingleVerseMode(false);
     setScriptType('uthmani');
     setArabicFont('scheherazade');
     setArabicRem(2.8);
@@ -1780,6 +1802,8 @@ export default function App() {
             onToggleSplitView={() => setSplitView((s) => !s)}
             focusMode={focusMode}
             onToggleFocusMode={() => setFocusMode((f) => !f)}
+            singleVerseMode={singleVerseMode}
+            onToggleSingleVerseMode={() => setSingleVerseMode((v) => !v)}
             autoScrollSpeed={autoScrollSpeed}
             onChangeAutoScrollSpeed={setAutoScrollSpeed}
             showWordTrans={showWordTrans}
@@ -2032,6 +2056,45 @@ export default function App() {
                 </main>
               ) : (
                 <main className="verses-list">
+                  {singleVerseMode && verses.length > 0 && (
+                    <div className="single-verse-nav">
+                      <button
+                        type="button"
+                        className="toggle-btn"
+                        disabled={singleVerseNum <= 1 && surahId <= 1}
+                        onClick={() => {
+                          if (singleVerseNum > 1) setSingleVerseNum((n) => n - 1);
+                          else if (surahId > 1) handleSelectSurah(surahId - 1, 1);
+                        }}
+                      >
+                        <Icon d={ICONS.prev} />
+                        <span>Prev Ayah</span>
+                      </button>
+                      <span className="single-verse-status">
+                        Ayah {displayedVerses[0]?.n || 1} of {verses.length}
+                      </span>
+                      <button
+                        type="button"
+                        className="toggle-btn"
+                        disabled={singleVerseNum >= verses.length && surahId >= 114}
+                        onClick={() => {
+                          if (singleVerseNum < verses.length) setSingleVerseNum((n) => n + 1);
+                          else if (surahId < 114) handleSelectSurah(surahId + 1, 1);
+                        }}
+                      >
+                        <span>Next Ayah</span>
+                        <Icon d={ICONS.next} />
+                      </button>
+                      <button
+                        type="button"
+                        className="pill-btn"
+                        title="Show all verses in surah (z)"
+                        onClick={() => setSingleVerseMode(false)}
+                      >
+                        Show All
+                      </button>
+                    </div>
+                  )}
                   {displayedVerses.map((verse) => {
                     const isPlayingThisAyah =
                       playingKey === `ayah:${surahId}:${verse.n}` ||

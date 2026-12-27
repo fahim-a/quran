@@ -25,6 +25,8 @@ export function OptionsPanel({
   onToggleSplitView,
   focusMode,
   onToggleFocusMode,
+  singleVerseMode,
+  onToggleSingleVerseMode,
   autoScrollSpeed,
   onChangeAutoScrollSpeed,
   showWordTrans,
@@ -156,6 +158,14 @@ export function OptionsPanel({
           >
             <Icon d={ICONS.eye} size={14} />
             <span>Focus</span>
+          </button>
+          <button
+            type="button"
+            className={`toggle-btn ${singleVerseMode ? 'active' : ''}`}
+            title="Show one verse at a time in a centered Zen card view (z)"
+            onClick={onToggleSingleVerseMode}
+          >
+            <span>Single Verse</span>
           </button>
           <label className="select-wrap" title="Hands-free silent auto-scroll (Teleprompter)">
             <span className="toolbar-label">Auto-Scroll</span>
