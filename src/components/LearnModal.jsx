@@ -10,21 +10,21 @@ const ARABIC_LETTERS = [
   { ch: 'ث', name: 'Thā', sound: 'th (think)', forms: ['ث', 'ثـ', 'ـثـ', 'ـث'] },
   { ch: 'ج', name: 'Jīm', sound: 'j', forms: ['ج', 'جـ', 'ـجـ', 'ـج'] },
   { ch: 'ح', name: 'Ḥā', sound: 'deep h', forms: ['ح', 'حـ', 'ـحـ', 'ـح'] },
-  { ch: 'خ', name: 'Khā', sound: 'kh (Bach)', forms: ['خ', 'خـ', 'ـخـ', 'ـخ'] },
+  { ch: 'خ', name: 'Khā', sound: 'kh (Bach)', heavy: true, forms: ['خ', 'خـ', 'ـخـ', 'ـخ'] },
   { ch: 'د', name: 'Dāl', sound: 'd', noJoin: true, forms: ['د', 'د', 'ـد', 'ـد'] },
   { ch: 'ذ', name: 'Dhāl', sound: 'th (this)', noJoin: true, forms: ['ذ', 'ذ', 'ـذ', 'ـذ'] },
   { ch: 'ر', name: 'Rā', sound: 'rolled r', noJoin: true, forms: ['ر', 'ر', 'ـر', 'ـر'] },
   { ch: 'ز', name: 'Zāy', sound: 'z', noJoin: true, forms: ['ز', 'ز', 'ـز', 'ـز'] },
   { ch: 'س', name: 'Sīn', sound: 's', forms: ['س', 'سـ', 'ـسـ', 'ـس'] },
   { ch: 'ش', name: 'Shīn', sound: 'sh', forms: ['ش', 'شـ', 'ـشـ', 'ـش'] },
-  { ch: 'ص', name: 'Ṣād', sound: 'heavy s', forms: ['ص', 'صـ', 'ـصـ', 'ـص'] },
-  { ch: 'ض', name: 'Ḍād', sound: 'heavy d', forms: ['ض', 'ضـ', 'ـضـ', 'ـض'] },
-  { ch: 'ط', name: 'Ṭā', sound: 'heavy t', forms: ['ط', 'طـ', 'ـطـ', 'ـط'] },
-  { ch: 'ظ', name: 'Ẓā', sound: 'heavy th', forms: ['ظ', 'ظـ', 'ـظـ', 'ـظ'] },
+  { ch: 'ص', name: 'Ṣād', sound: 'heavy s', heavy: true, forms: ['ص', 'صـ', 'ـصـ', 'ـص'] },
+  { ch: 'ض', name: 'Ḍād', sound: 'heavy d', heavy: true, forms: ['ض', 'ضـ', 'ـضـ', 'ـض'] },
+  { ch: 'ط', name: 'Ṭā', sound: 'heavy t', heavy: true, forms: ['ط', 'طـ', 'ـطـ', 'ـط'] },
+  { ch: 'ظ', name: 'Ẓā', sound: 'heavy th', heavy: true, forms: ['ظ', 'ظـ', 'ـظـ', 'ـظ'] },
   { ch: 'ع', name: 'ʿAyn', sound: 'throat a', forms: ['ع', 'عـ', 'ـعـ', 'ـع'] },
-  { ch: 'غ', name: 'Ghayn', sound: 'gh (French r)', forms: ['غ', 'غـ', 'ـغـ', 'ـغ'] },
+  { ch: 'غ', name: 'Ghayn', sound: 'gh (French r)', heavy: true, forms: ['غ', 'غـ', 'ـغـ', 'ـغ'] },
   { ch: 'ف', name: 'Fā', sound: 'f', forms: ['ف', 'فـ', 'ـفـ', 'ـف'] },
-  { ch: 'ق', name: 'Qāf', sound: 'deep k', forms: ['ق', 'قـ', 'ـقـ', 'ـق'] },
+  { ch: 'ق', name: 'Qāf', sound: 'deep k', heavy: true, forms: ['ق', 'قـ', 'ـقـ', 'ـق'] },
   { ch: 'ك', name: 'Kāf', sound: 'k', forms: ['ك', 'كـ', 'ـكـ', 'ـك'] },
   { ch: 'ل', name: 'Lām', sound: 'l', forms: ['ل', 'لـ', 'ـلـ', 'ـل'] },
   { ch: 'م', name: 'Mīm', sound: 'm', forms: ['م', 'مـ', 'ـمـ', 'ـم'] },
@@ -79,13 +79,52 @@ const TASHKEEL_CARDS = [
   },
 ];
 
+const SHORT_WORDS = [
+  { word: 'بِسْمِ', translit: 'bismi', meaning: 'In the name of', parts: ['بِ', 'سْ', 'مِ'] },
+  { word: 'قُلْ', translit: 'qul', meaning: 'Say', parts: ['قُ', 'لْ'] },
+  { word: 'رَبِّ', translit: 'rabbi', meaning: 'Lord', parts: ['رَ', 'بِّ'] },
+  { word: 'نُورٌ', translit: 'nūrun', meaning: 'Light', parts: ['نُو', 'رٌ'] },
+  { word: 'حَقٌّ', translit: 'ḥaqqun', meaning: 'Truth', parts: ['حَ', 'قٌّ'] },
+  { word: 'صَبْرٌ', translit: 'ṣabrun', meaning: 'Patience', parts: ['صَ', 'بْ', 'رٌ'] },
+  { word: 'سَلَامٌ', translit: 'salāmun', meaning: 'Peace', parts: ['سَ', 'لَا', 'مٌ'] },
+  { word: 'رَحْمَةٌ', translit: 'raḥmatun', meaning: 'Mercy', parts: ['رَ', 'حْ', 'مَ', 'ةٌ'] },
+  { word: 'كِتَابٌ', translit: 'kitābun', meaning: 'Book', parts: ['كِ', 'تَا', 'بٌ'] },
+  { word: 'هُدًى', translit: 'hudan', meaning: 'Guidance', parts: ['هُ', 'دًى'] },
+  { word: 'شَمْسٌ', translit: 'shamsun', meaning: 'Sun', parts: ['شَ', 'مْ', 'سٌ'] },
+  { word: 'قَمَرٌ', translit: 'qamarun', meaning: 'Moon', parts: ['قَ', 'مَ', 'رٌ'] },
+];
+
+const SANDBOX_MARKS = [
+  ['Fathah', '\u064E'],
+  ['Kasrah', '\u0650'],
+  ['Dammah', '\u064F'],
+  ['Sukūn', '\u0652'],
+  ['Shaddah', '\u0651'],
+  ['Tanwīn', '\u064B'],
+];
+
+function speakArabic(text) {
+  if (typeof window === 'undefined' || !window.speechSynthesis || !text) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'ar-SA';
+    utter.rate = 0.78;
+    window.speechSynthesis.speak(utter);
+  } catch {
+    // ignore speech synthesis errors
+  }
+}
+
 export function LearnModal({ open, onClose, activeFontFamily }) {
   const [tab, setTab] = useState('letters');
-  const [selectedIdx, setSelectedIdx] = useState(1); // default to Bā so forms/tashkeel look rich
+  const [selectedIdx, setSelectedIdx] = useState(1);
+  const [sandboxText, setSandboxText] = useState('بَسَمَ');
 
   if (!open) return null;
 
   const activeLetter = ARABIC_LETTERS[selectedIdx] || ARABIC_LETTERS[0];
+  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
   return (
     <div className="search-modal-backdrop" onClick={onClose}>
@@ -126,11 +165,20 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
           <button
             type="button"
             role="tab"
+            aria-selected={tab === 'words'}
+            className={`pill-btn ${tab === 'words' ? 'active' : ''}`}
+            onClick={() => setTab('words')}
+          >
+            3. Read Real Words
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={tab === 'tajweed'}
             className={`pill-btn ${tab === 'tajweed' ? 'active' : ''}`}
             onClick={() => setTab('tajweed')}
           >
-            3. Tajweed Scenarios
+            4. Tajweed &amp; Rules
           </button>
         </div>
 
@@ -138,8 +186,9 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
           {tab === 'letters' && (
             <div className="help-block">
               <p className="learn-intro">
-                Arabic is read from <strong>right to left</strong>. Tap any letter below to see its
-                sound, how it connects in words, and how it looks with vowel marks (Tashkeel).
+                Arabic is read from <strong>right to left</strong>. Tap any letter to see its sound,
+                how it connects in words, and how it looks with Tashkeel. Letters marked{' '}
+                <span className="learn-heavy-tag">Heavy</span> are pronounced with a deep, full mouth.
               </p>
 
               <div className="learn-spotlight">
@@ -152,9 +201,11 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                   >
                     {activeLetter.ch}
                   </span>
-                  <div>
+                  <div style={{ flex: 1 }}>
                     <div className="learn-letter-title">
-                      {activeLetter.name} <span className="learn-sound">({activeLetter.sound})</span>
+                      {activeLetter.name}{' '}
+                      <span className="learn-sound">({activeLetter.sound})</span>
+                      {activeLetter.heavy && <span className="learn-heavy-tag">Heavy (Tafkhīm)</span>}
                     </div>
                     <div className="learn-letter-note">
                       {activeLetter.noJoin
@@ -162,6 +213,17 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                         : 'Connects smoothly to letters before and after it.'}
                     </div>
                   </div>
+                  {canSpeak && (
+                    <button
+                      type="button"
+                      className="pill-btn"
+                      title={`Hear ${activeLetter.name}`}
+                      onClick={() => speakArabic(activeLetter.ch)}
+                    >
+                      <Icon d={ICONS.volume} size={13} />
+                      <span>Hear</span>
+                    </button>
+                  )}
                 </div>
 
                 <div className="learn-forms-row" dir="rtl">
@@ -186,14 +248,20 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                     ['Shaddah', `${activeLetter.ch}\u0651\u064E`],
                     ['Tanwīn', `${activeLetter.ch}\u064B`],
                   ].map(([lbl, sample]) => (
-                    <div key={lbl} className="learn-form-chip">
+                    <button
+                      key={lbl}
+                      type="button"
+                      className="learn-form-chip learn-form-btn"
+                      title={canSpeak ? `Tap to hear ${lbl}` : lbl}
+                      onClick={() => canSpeak && speakArabic(sample)}
+                    >
                       <span className="learn-form-ar" style={{ fontFamily: activeFontFamily }}>
                         {sample}
                       </span>
                       <span className="learn-form-lbl" dir="ltr">
                         {lbl}
                       </span>
-                    </div>
+                    </button>
                   ))}
                 </div>
               </div>
@@ -204,8 +272,12 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                     key={item.ch}
                     type="button"
                     className={`learn-alpha-tile ${idx === selectedIdx ? 'active' : ''}`}
-                    onClick={() => setSelectedIdx(idx)}
+                    onClick={() => {
+                      setSelectedIdx(idx);
+                      if (canSpeak) speakArabic(item.ch);
+                    }}
                   >
+                    {item.heavy && <span className="learn-heavy-dot" title="Heavy letter" />}
                     <span className="learn-alpha-ar" style={{ fontFamily: activeFontFamily }}>
                       {item.ch}
                     </span>
@@ -214,6 +286,64 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                     </span>
                   </button>
                 ))}
+              </div>
+
+              <div className="learn-sandbox">
+                <div className="learn-sandbox-header">
+                  <strong>Build a Word Sandbox</strong>
+                  <div className="toolbar-group">
+                    {canSpeak && (
+                      <button
+                        type="button"
+                        className="pill-btn"
+                        disabled={!sandboxText}
+                        onClick={() => speakArabic(sandboxText)}
+                      >
+                        <Icon d={ICONS.volume} size={13} />
+                        <span>Hear Word</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="pill-btn"
+                      onClick={() => setSandboxText((t) => t.slice(0, -1))}
+                    >
+                      ⌫ Back
+                    </button>
+                    <button type="button" className="pill-btn" onClick={() => setSandboxText('')}>
+                      Clear
+                    </button>
+                  </div>
+                </div>
+                <div
+                  className="learn-sandbox-display"
+                  dir="rtl"
+                  lang="ar"
+                  style={{ fontFamily: activeFontFamily }}
+                >
+                  {sandboxText || 'Tap letters below...'}
+                </div>
+                <div className="learn-sandbox-controls">
+                  <div className="quick-jump-chips">
+                    <button
+                      type="button"
+                      className="pill-btn active"
+                      onClick={() => setSandboxText((t) => t + activeLetter.ch)}
+                    >
+                      + Add {activeLetter.name} ({activeLetter.ch})
+                    </button>
+                    {SANDBOX_MARKS.map(([lbl, mark]) => (
+                      <button
+                        key={lbl}
+                        type="button"
+                        className="pill-btn"
+                        onClick={() => setSandboxText((t) => (t ? t + mark : t))}
+                      >
+                        + {lbl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           )}
@@ -236,15 +366,59 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                           {card.desc}
                         </div>
                       </div>
-                      <span
-                        className="tajweed-arabic"
-                        dir="rtl"
-                        style={{ fontFamily: activeFontFamily }}
+                      <button
+                        type="button"
+                        className="learn-speak-chip"
+                        title={canSpeak ? `Tap to hear ${card.name}` : card.name}
+                        onClick={() => canSpeak && speakArabic(card.mark.split(' · ')[0])}
                       >
-                        {card.mark}
-                      </span>
+                        <span
+                          className="tajweed-arabic"
+                          dir="rtl"
+                          style={{ fontFamily: activeFontFamily }}
+                        >
+                          {card.mark}
+                        </span>
+                      </button>
                     </div>
                   </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {tab === 'words' && (
+            <div className="help-block">
+              <p className="learn-intro">
+                Practice blending individual letters and Tashkeel into real, familiar Qur&apos;anic
+                words. Tap any word to hear it spoken aloud.
+              </p>
+              <div className="learn-words-grid">
+                {SHORT_WORDS.map((item) => (
+                  <button
+                    key={item.word}
+                    type="button"
+                    className="learn-word-card"
+                    onClick={() => canSpeak && speakArabic(item.word)}
+                  >
+                    <span
+                      className="learn-word-ar"
+                      dir="rtl"
+                      lang="ar"
+                      style={{ fontFamily: activeFontFamily }}
+                    >
+                      {item.word}
+                    </span>
+                    <div className="learn-word-parts" dir="rtl">
+                      {item.parts.map((pt, i) => (
+                        <span key={i} className="learn-part-pill" style={{ fontFamily: activeFontFamily }}>
+                          {pt}
+                        </span>
+                      ))}
+                    </div>
+                    <span className="learn-word-tr">{item.translit}</span>
+                    <span className="learn-word-en">{item.meaning}</span>
+                  </button>
                 ))}
               </div>
             </div>
@@ -253,13 +427,42 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
           {tab === 'tajweed' && (
             <div className="help-block">
               <p className="learn-intro">
-                Once you know the letters and Tashkeel, these 5 common <strong>Tajweed</strong>{' '}
-                rules will help your recitation sound smooth and accurate:
+                Key <strong>Tajweed</strong> and reading rules to keep in mind as you start reading
+                real verses:
               </p>
               <ul className="tajweed-guide-list">
                 <li className="tajweed-guide-item">
                   <div>
-                    <strong className="tj-qalaqah">1. Qalqalah (Echo Bounce):</strong> When{' '}
+                    <strong>Sun vs. Moon Letters (الـ):</strong> Before 14 &ldquo;Sun&rdquo;
+                    letters (like <code>ش ت ث د ذ ر ز س ص ض ط ظ ل ن</code>), the{' '}
+                    <code>ل</code> in &ldquo;al-&rdquo; is silent and doubles the next letter.
+                    Before &ldquo;Moon&rdquo; letters, you pronounce the <code>ل</code> clearly.
+                  </div>
+                  <div className="tajweed-guide-example">
+                    <span className="tajweed-cue">
+                      <strong>Sun:</strong> ash-shamsu · <strong>Moon:</strong> al-qamaru
+                    </span>
+                    <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
+                      الشَّمْسُ · الْقَمَرُ
+                    </span>
+                  </div>
+                </li>
+                <li className="tajweed-guide-item">
+                  <div>
+                    <strong>Heavy Letters (Tafkhīm):</strong> The 7 letters{' '}
+                    <code>خ ص ض غ ط ق ظ</code> are always pronounced with the back of the tongue
+                    raised (a deep, rounded sound).
+                  </div>
+                  <div className="tajweed-guide-example">
+                    <span className="tajweed-cue">1:6 · ṣirāṭa (heavy ṣ and ṭ)</span>
+                    <span className="tajweed-arabic" dir="rtl" style={{ fontFamily: activeFontFamily }}>
+                      الصِّرَاطَ
+                    </span>
+                  </div>
+                </li>
+                <li className="tajweed-guide-item">
+                  <div>
+                    <strong className="tj-qalaqah">Qalqalah (Echo Bounce):</strong> When{' '}
                     <code>ق ط ب ج د</code> has a Sukūn (or you stop on it at the end of a verse),
                     give it a light, crisp bounce.
                   </div>
@@ -272,7 +475,7 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                 </li>
                 <li className="tajweed-guide-item">
                   <div>
-                    <strong className="tj-ghunnah">2. Ghunnah (Nose Hum):</strong> Whenever{' '}
+                    <strong className="tj-ghunnah">Ghunnah (Nose Hum):</strong> Whenever{' '}
                     <code>نّ</code> or <code>مّ</code> has a Shaddah, hum softly through your nose
                     for 2 counts.
                   </div>
@@ -285,8 +488,8 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                 </li>
                 <li className="tajweed-guide-item">
                   <div>
-                    <strong className="tj-idgham_wo_ghunnah">3. Idgham (Blending Words):</strong>{' '}
-                    An &ldquo;n&rdquo; sound at the end of a word blends right into{' '}
+                    <strong className="tj-idgham_wo_ghunnah">Idgham (Blending Words):</strong> An
+                    &ldquo;n&rdquo; sound at the end of a word blends right into{' '}
                     <code>ي ر م ل و ن</code> at the start of the next word.
                   </div>
                   <div className="tajweed-guide-example">
@@ -298,8 +501,8 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                 </li>
                 <li className="tajweed-guide-item">
                   <div>
-                    <strong className="tj-madda_normal">4. Madd (Stretching):</strong> When you see
-                    a wavy mark (<code>~</code>) over a vowel, stretch it for 4–6 counts.
+                    <strong className="tj-madda_normal">Madd (Stretching):</strong> When you see a
+                    wavy mark (<code>~</code>) over a vowel, stretch it for 4–6 counts.
                   </div>
                   <div className="tajweed-guide-example">
                     <span className="tajweed-cue">1:7 · walāḍ-ḍāāāllīn (6 counts)</span>
@@ -310,8 +513,8 @@ export function LearnModal({ open, onClose, activeFontFamily }) {
                 </li>
                 <li className="tajweed-guide-item">
                   <div>
-                    <strong className="tj-ham_wasl">5. Silent Connecting Alif (ٱ):</strong> If you
-                    are already mid-sentence, skip right over <code>ٱ</code> without pronouncing it.
+                    <strong className="tj-ham_wasl">Silent Connecting Alif (ٱ):</strong> If you are
+                    already mid-sentence, skip right over <code>ٱ</code> without pronouncing it.
                   </div>
                   <div className="tajweed-guide-example">
                     <span className="tajweed-cue">1:1 · bismillāhi (skip ٱ)</span>

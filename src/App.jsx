@@ -145,6 +145,8 @@ export default function App() {
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [playingKey, setPlayingKey] = useState(null);
   const [audioPaused, setAudioPaused] = useState(false);
+  const [audioBuffering, setAudioBuffering] = useState(false);
+  const [autoScrollSpeed, setAutoScrollSpeed] = useState('off');
   const [activeAudioWord, setActiveAudioWord] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [fullQuery, setFullQuery] = useState('');
@@ -791,6 +793,53 @@ export default function App() {
     }
   }
 
+  useEffect(() => {
+    if (autoScrollSpeed === 'off') return;
+    let rafId = 0;
+    const step = autoScrollSpeed === 'medium' ? 0.75 : 0.35;
+    let acc = 0;
+    const loop = () => {
+      acc += step;
+      if (acc >= 1) {
+        const dy = Math.floor(acc);
+        acc -= dy;
+        window.scrollBy(0, dy);
+      }
+      if (window.innerHeight + window.scrollY < document.documentElement.scrollHeight - 4) {
+        rafId = requestAnimationFrame(loop);
+      } else {
+        setAutoScrollSpeed('off');
+      }
+    };
+    rafId = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(rafId);
+  }, [autoScrollSpeed]);
+
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || !playingKey) return;
+    const chName = currentChapter?.name || `Surah ${surahId}`;
+    const recLabel = RECITERS[previewReciter || reciter]?.label || 'Alafasy';
+    const ayahLabel = activeAudioWord ? `${activeAudioWord.s}:${activeAudioWord.n}` : `Surah ${surahId}`;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: `${chName} (${ayahLabel})`,
+        artist: recLabel,
+        album: 'mushaf.ca',
+      });
+      navigator.mediaSession.setActionHandler('play', () => {
+        if (audioRef.current?.paused) togglePauseAudio();
+      });
+      navigator.mediaSession.setActionHandler('pause', () => {
+        if (audioRef.current && !audioRef.current.paused) togglePauseAudio();
+      });
+      navigator.mediaSession.setActionHandler('stop', () => stopAudio());
+      navigator.mediaSession.setActionHandler('previoustrack', () => stepAyahAudio(-1));
+      navigator.mediaSession.setActionHandler('nexttrack', () => stepAyahAudio(1));
+    } catch {
+      // ignore unsupported MediaSession handlers
+    }
+  }, [playingKey, surahId, currentChapter, reciter, previewReciter, activeAudioWord]);
+
   function stopAudio() {
     if (rafRef.current) {
       cancelAnimationFrame(rafRef.current);
@@ -802,9 +851,17 @@ export default function App() {
     }
     setPlayingKey(null);
     setAudioPaused(false);
+    setAudioBuffering(false);
     setPreviewReciter(null);
     setActiveAudioWord(null);
     setAudioProgress({ current: 0, duration: 0 });
+  }
+
+  function attachAudioStatus(audio) {
+    audio.onloadstart = () => setAudioBuffering(true);
+    audio.onwaiting = () => setAudioBuffering(true);
+    audio.oncanplay = () => setAudioBuffering(false);
+    audio.onplaying = () => setAudioBuffering(false);
   }
 
   function togglePauseAudio() {
@@ -954,6 +1011,7 @@ export default function App() {
     }
     stopAudio();
     const audio = new Audio(url);
+    attachAudioStatus(audio);
     audioRef.current = audio;
     setPlayingKey(key);
     audio.onended = () => stopAudio();
@@ -1002,6 +1060,7 @@ export default function App() {
         audioRef.current && audioRef.current.dataset?.srcKey === srcKey
           ? audioRef.current
           : new Audio(timingData.url);
+      attachAudioStatus(audio);
       audio.dataset.srcKey = srcKey;
       audioRef.current = audio;
 
@@ -1096,6 +1155,7 @@ export default function App() {
         audioRef.current && audioRef.current.dataset?.srcKey === srcKey
           ? audioRef.current
           : new Audio(timingData.url);
+      attachAudioStatus(audio);
       audio.dataset.srcKey = srcKey;
       audioRef.current = audio;
 
@@ -1383,7 +1443,11 @@ export default function App() {
   return (
     <div
       className={`app-shell theme-${theme} ${focusMode ? 'focus-mode' : ''} ${
-        printMode === 'arabic' ? 'print-arabic-only' : ''
+        printMode === 'arabic'
+          ? 'print-arabic-only'
+          : printMode === 'compact'
+            ? 'print-compact-2col'
+            : ''
       }`}
     >
       <div className="reading-progress-track" aria-hidden="true">
@@ -1588,6 +1652,8 @@ export default function App() {
             onToggleSplitView={() => setSplitView((s) => !s)}
             focusMode={focusMode}
             onToggleFocusMode={() => setFocusMode((f) => !f)}
+            autoScrollSpeed={autoScrollSpeed}
+            onChangeAutoScrollSpeed={setAutoScrollSpeed}
             showWordTrans={showWordTrans}
             onToggleWordTrans={() => setShowWordTrans((v) => !v)}
             scriptType={scriptType}
@@ -2082,6 +2148,7 @@ export default function App() {
       <MiniPlayer
         playingKey={playingKey}
         audioPaused={audioPaused}
+        audioBuffering={audioBuffering}
         reciter={previewReciter || reciter}
         activeAudioWord={activeAudioWord}
         audioProgress={audioProgress}

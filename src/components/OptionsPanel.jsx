@@ -23,6 +23,8 @@ export function OptionsPanel({
   onToggleSplitView,
   focusMode,
   onToggleFocusMode,
+  autoScrollSpeed,
+  onChangeAutoScrollSpeed,
   showWordTrans,
   onToggleWordTrans,
   scriptType,
@@ -141,6 +143,19 @@ export function OptionsPanel({
             <Icon d={ICONS.eye} size={14} />
             <span>Focus</span>
           </button>
+          <label className="select-wrap" title="Hands-free silent auto-scroll (Teleprompter)">
+            <span className="toolbar-label">Auto-Scroll</span>
+            <select
+              className="mushaf-select"
+              value={autoScrollSpeed}
+              onChange={(e) => onChangeAutoScrollSpeed(e.target.value)}
+              aria-label="Silent auto-scroll speed"
+            >
+              <option value="off">Off</option>
+              <option value="slow">Slow</option>
+              <option value="medium">Medium</option>
+            </select>
+          </label>
         </div>
       </div>
 
@@ -376,6 +391,7 @@ export function OptionsPanel({
               aria-label="Print layout preset"
             >
               <option value="standard">Arabic + Translation</option>
+              <option value="compact">Compact 2-Column</option>
               <option value="arabic">Arabic-Only Mushaf</option>
             </select>
           </label>

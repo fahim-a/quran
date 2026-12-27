@@ -6,6 +6,7 @@ import { Icon } from './Icon';
 export function MiniPlayer({
   playingKey,
   audioPaused,
+  audioBuffering,
   reciter,
   activeAudioWord,
   audioProgress,
@@ -31,12 +32,24 @@ export function MiniPlayer({
     <div className="mini-player-bar" role="status" aria-live="polite">
       <button
         type="button"
-        className={`icon-action-btn ${!audioPaused ? 'active' : ''}`}
-        title={audioPaused ? 'Resume audio playback (Space)' : 'Pause audio playback (Space)'}
+        className={`icon-action-btn ${!audioPaused ? 'active' : ''} ${
+          audioBuffering ? 'is-buffering' : ''
+        }`}
+        title={
+          audioBuffering
+            ? 'Buffering audio...'
+            : audioPaused
+              ? 'Resume audio playback (Space)'
+              : 'Pause audio playback (Space)'
+        }
         aria-label={audioPaused ? 'Resume audio playback' : 'Pause audio playback'}
         onClick={onTogglePause}
       >
-        <Icon d={audioPaused ? ICONS.play : ICONS.pause} size={13} />
+        {audioBuffering ? (
+          <span className="mini-spinner" aria-hidden="true" />
+        ) : (
+          <Icon d={audioPaused ? ICONS.play : ICONS.pause} size={13} />
+        )}
       </button>
       {showAyahStep && (
         <>

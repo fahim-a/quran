@@ -1769,6 +1769,159 @@ body {
   cursor: pointer;
 }
 
+.search-hit {
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 0 0.15rem;
+  border-radius: 3px;
+}
+
+.mini-spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: miniSpin 0.7s linear infinite;
+}
+
+@keyframes miniSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.learn-heavy-tag {
+  display: inline-block;
+  margin-left: 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+}
+
+.learn-alpha-tile {
+  position: relative;
+}
+
+.learn-heavy-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.learn-form-btn,
+.learn-speak-chip {
+  appearance: none;
+  cursor: pointer;
+}
+
+.learn-speak-chip {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.2rem 0.65rem;
+  color: var(--text);
+}
+
+.learn-speak-chip:hover,
+.learn-form-btn:hover {
+  border-color: var(--accent);
+}
+
+.learn-sandbox {
+  margin-top: 1rem;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.learn-sandbox-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.learn-sandbox-display {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.65rem 1rem;
+  font-size: 2.3rem;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--text);
+  min-height: 3.6rem;
+}
+
+.learn-words-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.6rem;
+}
+
+.learn-word-card {
+  appearance: none;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.65rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+  color: var(--text);
+  transition: border-color 0.15s ease;
+}
+
+.learn-word-card:hover {
+  border-color: var(--accent);
+}
+
+.learn-word-ar {
+  font-size: 1.9rem;
+  line-height: 1.4;
+}
+
+.learn-word-parts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.learn-part-pill {
+  font-size: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.05rem 0.35rem;
+}
+
+.learn-word-tr {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.learn-word-en {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
 .mini-scrubber {
   width: 84px;
   accent-color: var(--accent);
@@ -2147,6 +2300,159 @@ body {
   cursor: pointer;
 }
 
+.search-hit {
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 0 0.15rem;
+  border-radius: 3px;
+}
+
+.mini-spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: miniSpin 0.7s linear infinite;
+}
+
+@keyframes miniSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.learn-heavy-tag {
+  display: inline-block;
+  margin-left: 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+}
+
+.learn-alpha-tile {
+  position: relative;
+}
+
+.learn-heavy-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.learn-form-btn,
+.learn-speak-chip {
+  appearance: none;
+  cursor: pointer;
+}
+
+.learn-speak-chip {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.2rem 0.65rem;
+  color: var(--text);
+}
+
+.learn-speak-chip:hover,
+.learn-form-btn:hover {
+  border-color: var(--accent);
+}
+
+.learn-sandbox {
+  margin-top: 1rem;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.learn-sandbox-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.learn-sandbox-display {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.65rem 1rem;
+  font-size: 2.3rem;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--text);
+  min-height: 3.6rem;
+}
+
+.learn-words-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.6rem;
+}
+
+.learn-word-card {
+  appearance: none;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.65rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+  color: var(--text);
+  transition: border-color 0.15s ease;
+}
+
+.learn-word-card:hover {
+  border-color: var(--accent);
+}
+
+.learn-word-ar {
+  font-size: 1.9rem;
+  line-height: 1.4;
+}
+
+.learn-word-parts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.learn-part-pill {
+  font-size: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.05rem 0.35rem;
+}
+
+.learn-word-tr {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.learn-word-en {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
 .mini-scrubber {
   width: 84px;
   accent-color: var(--accent);
@@ -2284,6 +2590,16 @@ body {
   .app-shell.print-arabic-only .word-translit,
   .app-shell.print-arabic-only .word-translation {
     display: none !important;
+  }
+
+  .app-shell.print-compact-2col .verses-list {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.65rem;
+  }
+
+  .app-shell.print-compact-2col .verse-card {
+    padding: 0.65rem 0.75rem;
   }
 
   .footer {

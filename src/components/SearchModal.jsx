@@ -2,6 +2,20 @@ import React from 'react';
 import { ICONS, QUICK_JUMPS, QURAN_DUAS, SUNNAH_SURAHS, TOPICS } from '../constants';
 import { Icon } from './Icon';
 
+function HighlightText({ text, query }) {
+  const q = query.trim();
+  if (!q || q.length < 2 || !text) return text;
+  const idx = text.toLowerCase().indexOf(q.toLowerCase());
+  if (idx === -1) return text;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark className="search-hit">{text.slice(idx, idx + q.length)}</mark>
+      {text.slice(idx + q.length)}
+    </>
+  );
+}
+
 export function SearchModal({
   open,
   onClose,
@@ -171,7 +185,9 @@ export function SearchModal({
                 <div className="search-result-ar" dir="rtl" lang="ar">
                   {res.ar}
                 </div>
-                <div className="search-result-tr">{res.tr}</div>
+                <div className="search-result-tr">
+                  <HighlightText text={res.tr} query={fullQuery} />
+                </div>
               </button>
             );
           })}
