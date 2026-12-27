@@ -1466,29 +1466,6 @@ export default function App() {
                 >
                   Daily {dailyAyah.s}:{dailyAyah.n} ↗
                 </button>
-                <button
-                  type="button"
-                  className={`pill-btn ${wordByWord ? 'active' : ''}`}
-                  title="Toggle Word-by-Word mode (w) — synced with Options"
-                  onClick={() => setWordByWord((w) => !w)}
-                >
-                  Word-by-Word
-                </button>
-                <button
-                  type="button"
-                  className={`pill-btn ${showTajweed ? 'active' : ''}`}
-                  title="Toggle Tajweed colors on Uthmani script — synced with Options"
-                  onClick={() => {
-                    setShowTajweed((t) => {
-                      const next = !t;
-                      if (next && scriptType !== 'uthmani') setScriptType('uthmani');
-                      if (next && !showTashkeel) setShowTashkeel(true);
-                      return next;
-                    });
-                  }}
-                >
-                  Tajweed
-                </button>
               </div>
             </div>
           )}
