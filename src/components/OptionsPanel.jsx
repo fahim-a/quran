@@ -212,7 +212,7 @@ export function OptionsPanel({
           </label>
 
           <label className="select-wrap" title="Adjust Arabic line spacing">
-            <span className="toolbar-label">Spacing ({arabicLineHeight})</span>
+            <span className="toolbar-label">Spacing ({Math.round((arabicLineHeight / 2.1) * 100)}%)</span>
             <input
               type="range"
               min="1.6"

@@ -1,20 +1,17 @@
-const CACHE_NAME = 'quran-static-v17';
+const STATIC_CACHE = 'quran-static-v18';
+const DATA_CACHE = 'quran-data-v1';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
-  './data/chapters.json',
-  './data/juzs.json',
-  './data/pages.json',
-  './data/rubs.json',
 ];
 
 const FONT_ORIGINS = new Set(['https://fonts.googleapis.com', 'https://fonts.gstatic.com']);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).then(() => self.skipWaiting())
+    caches.open(STATIC_CACHE).then((cache) => cache.addAll(CORE_ASSETS)).then(() => self.skipWaiting())
   );
 });
 
@@ -23,7 +20,11 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+        Promise.all(
+          keys
+            .filter((k) => k !== STATIC_CACHE && k !== DATA_CACHE)
+            .map((k) => caches.delete(k))
+        )
       )
       .then(() => self.clients.claim())
   );
@@ -37,19 +38,23 @@ self.addEventListener('fetch', (event) => {
   const isGoogleFont = FONT_ORIGINS.has(url.origin);
   if (!isSameOrigin && !isGoogleFont) return;
 
-  // Network-first for HTML navigation; cache-first for static assets, JSON data, and fonts
+  // Network-first for HTML navigation
   if (isSameOrigin && request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(request, copy));
+          caches.open(STATIC_CACHE).then((c) => c.put(request, copy));
           return res;
         })
         .catch(() => caches.match('./index.html'))
     );
     return;
   }
+
+  // Persistent DATA_CACHE for /data/*.json and Google Fonts; STATIC_CACHE for app assets
+  const targetCache =
+    isGoogleFont || (isSameOrigin && url.pathname.includes('/data/')) ? DATA_CACHE : STATIC_CACHE;
 
   event.respondWith(
     caches.match(request).then(
@@ -58,7 +63,7 @@ self.addEventListener('fetch', (event) => {
         fetch(request).then((res) => {
           if (res.ok || res.type === 'opaque') {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(request, copy));
+            caches.open(targetCache).then((c) => c.put(request, copy));
           }
           return res;
         })

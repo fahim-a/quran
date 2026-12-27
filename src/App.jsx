@@ -119,7 +119,7 @@ export default function App() {
   const [sleepMode, setSleepMode] = useState('off');
   const [sleepDeadline, setSleepDeadline] = useState(null);
   const [audioProgress, setAudioProgress] = useState({ current: 0, duration: 0 });
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const progressBarRef = useRef(null);
   const [offlineStatus, setOfflineStatus] = useState(() =>
     localStorage.getItem('quran_offline_ready') === '1' ? 'ready' : 'idle'
   );
@@ -347,10 +347,23 @@ export default function App() {
   }, [sleepMode]);
 
   useEffect(() => {
+    let scheduled = false;
     const onScroll = () => {
-      setShowBackToTop(window.scrollY > 500);
-      const docH = document.documentElement.scrollHeight - window.innerHeight;
-      setScrollProgress(docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0);
+      if (scheduled) return;
+      scheduled = true;
+      requestAnimationFrame(() => {
+        scheduled = false;
+        const y = window.scrollY;
+        setShowBackToTop((prev) => {
+          const next = y > 500;
+          return prev === next ? prev : next;
+        });
+        if (progressBarRef.current) {
+          const docH = document.documentElement.scrollHeight - window.innerHeight;
+          const pct = docH > 0 ? Math.min(100, Math.max(0, (y / docH) * 100)) : 0;
+          progressBarRef.current.style.width = `${pct}%`;
+        }
+      });
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -1246,7 +1259,7 @@ export default function App() {
       }`}
     >
       <div className="reading-progress-track" aria-hidden="true">
-        <div className="reading-progress-bar" style={{ width: `${scrollProgress}%` }} />
+        <div ref={progressBarRef} className="reading-progress-bar" style={{ width: '0%' }} />
       </div>
       <Sidebar
         sidebarOpen={sidebarOpen}
