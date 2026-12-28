@@ -336,9 +336,23 @@ export function RiyadPage({
       return;
     }
     pendingHadithRef.current = null;
-    requestAnimationFrame(() => {
-      document.getElementById(`riyad-h-${target}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    const attempt = (tries = 0) => {
+      const el = document.getElementById(`riyad-h-${target}`);
+      if (!el) {
+        if (tries < 6) setTimeout(() => attempt(tries + 1), 80);
+        return;
+      }
+      el.scrollIntoView({ behavior: 'auto', block: 'start' });
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          el.scrollIntoView({ behavior: 'auto', block: 'start' });
+          el.classList.remove('jump-highlight');
+          void el.offsetWidth;
+          el.classList.add('jump-highlight');
+        }, 80);
+      });
+    };
+    requestAnimationFrame(() => attempt(0));
   }, [open, loading, searchResults.items, visibleCount, jumpTick]);
 
   if (!open) return null;
