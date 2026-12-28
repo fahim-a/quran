@@ -4,7 +4,7 @@ import { getStorage, setStorage } from '../utils/storage';
 import { ON_DEMAND_FONT_URLS } from './useReaderSettings';
 
 export function useOfflineCache(reciter, translationSource) {
-  const cacheSig = `${reciter}:${translationSource}:v2`;
+  const cacheSig = `${reciter}:${translationSource}:v3`;
   const [rawStatus, setRawStatus] = useState(() =>
     getStorage('quran_offline_ready') === '1' ? 'ready' : 'idle'
   );
@@ -41,7 +41,7 @@ export function useOfflineCache(reciter, translationSource) {
       './data/riyad/search.json',
     ];
     for (let b = 0; b <= 19; b++) {
-      urls.push(`./data/riyad/${b}.json`);
+      urls.push(`./data/riyad/${b}.json`, `./data/riyad/explain/${b}.json`);
     }
     const reciterFolder = RECITERS[reciter]?.folder || 'audio';
     const trFolder = TRANSLATIONS.find((t) => t.id === translationSource)?.folder || 'tr85';

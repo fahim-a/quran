@@ -606,6 +606,19 @@ describe('RiyadPage', () => {
           ],
         };
       }
+      if (String(url).includes('riyad/explain/0.json')) {
+        return {
+          ok: true,
+          json: async () => ({
+            1: {
+              exp: 'Scholarly explanation about sincerity of intention.',
+              hints: ['Intention determines the reward of every deed.'],
+              grade: 'Authentic',
+              ref: 'Al-Bukhari and Muslim',
+            },
+          }),
+        };
+      }
       return { ok: true, json: async () => ({}) };
     });
 
@@ -613,6 +626,12 @@ describe('RiyadPage', () => {
     render(<RiyadPage open onClose={onClose} activeFontFamily="serif" />);
     expect(screen.getByRole('region', { name: 'Riyad-us-Saliheen Hadith Collection' })).toHaveClass('subpage-view');
     expect(await screen.findByText(/The deeds are considered by the intentions/i)).toBeInTheDocument();
+
+    const explainBtn = await screen.findByRole('button', { name: /Toggle explanation for hadith 1/i });
+    fireEvent.click(explainBtn);
+    expect(screen.getByText(/Scholarly explanation about sincerity of intention/i)).toBeInTheDocument();
+    expect(screen.getByText(/Intention determines the reward of every deed/i)).toBeInTheDocument();
+    expect(screen.getByText('HadeethEnc.com')).toBeInTheDocument();
 
     const chapterSelect = screen.getByRole('combobox', { name: 'Filter by chapter' });
     fireEvent.change(chapterSelect, { target: { value: 'Repentance' } });

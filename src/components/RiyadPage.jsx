@@ -69,6 +69,9 @@ const RiyadHadithCard = React.memo(function RiyadHadithCard({
   onSelectChapter,
   onCopy,
   onToggleBookmark,
+  explain,
+  explainOpen,
+  onToggleExplain,
 }) {
   return (
     <article id={`riyad-h-${h.n}`} className="verse-card">
@@ -97,6 +100,17 @@ const RiyadHadithCard = React.memo(function RiyadHadithCard({
           )}
         </div>
         <div className="verse-actions">
+          {explain && (
+            <button
+              type="button"
+              className={`icon-action-btn ${explainOpen ? 'active' : ''}`}
+              title="Explanation & lessons (HadeethEnc)"
+              aria-label={`Toggle explanation for hadith ${h.n}`}
+              onClick={() => onToggleExplain(h.n)}
+            >
+              <Icon d={ICONS.tafsir} size={14} />
+            </button>
+          )}
           <button
             type="button"
             className={`icon-action-btn ${isCopied ? 'active' : ''}`}
@@ -147,6 +161,44 @@ const RiyadHadithCard = React.memo(function RiyadHadithCard({
           </p>
         ))}
       </div>
+
+      {explainOpen && explain && (
+        <div className="tafsir-box">
+          <div className="tafsir-header">
+            <span className="tafsir-title">
+              Explanation &amp; Lessons{explain.grade ? ` · ${explain.grade}` : ''}
+            </span>
+            <span className="muted" style={{ fontSize: '0.75rem' }}>
+              HadeethEnc.com
+            </span>
+          </div>
+          {explain.exp &&
+            explain.exp.split(/\n\n+/).map((p, idx) => (
+              <p key={idx} className="tafsir-text">
+                {p}
+              </p>
+            ))}
+          {explain.hints?.length > 0 && (
+            <div style={{ marginTop: '0.55rem' }}>
+              <div className="toolbar-label" style={{ marginBottom: '0.25rem' }}>
+                Key Lessons
+              </div>
+              <ul style={{ margin: 0, paddingLeft: '1.15rem', display: 'grid', gap: '0.25rem' }}>
+                {explain.hints.map((hint, idx) => (
+                  <li key={idx} className="tafsir-text" style={{ margin: 0 }}>
+                    {hint}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {explain.ref && (
+            <p className="muted" style={{ marginTop: '0.5rem', marginBottom: 0, fontSize: '0.76rem' }}>
+              Source: {explain.ref}
+            </p>
+          )}
+        </div>
+      )}
     </article>
   );
 });
@@ -183,8 +235,11 @@ export function RiyadPage({
   const [copiedId, setCopiedId] = useState(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [jumpTick, setJumpTick] = useState(0);
+  const [explainByBook, setExplainByBook] = useState({});
+  const [openExplainId, setOpenExplainId] = useState(null);
 
   const bookCacheRef = useRef(new Map());
+  const explainFetchingRef = useRef(new Set());
   const pendingHadithRef = useRef(null);
   const lastDeepLinkRef = useRef('');
   const sentinelRef = useRef(null);
@@ -238,6 +293,25 @@ export function RiyadPage({
       });
     return () => controller.abort();
   }, [open, bookId]);
+
+  useEffect(() => {
+    if (!open || explainByBook[bookId] || explainFetchingRef.current.has(bookId)) return;
+    explainFetchingRef.current.add(bookId);
+    fetch(`./data/riyad/explain/${bookId}.json`)
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((data) => {
+        setExplainByBook((prev) => ({
+          ...prev,
+          [bookId]: data && typeof data === 'object' ? data : {},
+        }));
+      })
+      .catch(() => {
+        setExplainByBook((prev) => ({ ...prev, [bookId]: {} }));
+      })
+      .finally(() => {
+        explainFetchingRef.current.delete(bookId);
+      });
+  }, [open, bookId, explainByBook]);
 
   useEffect(() => {
     setStorage('quran_riyad_ar', showArabic ? '1' : '0');
@@ -480,6 +554,10 @@ export function RiyadPage({
     setBookmarks((prev) =>
       prev.includes(num) ? prev.filter((x) => x !== num) : [...prev, num].sort((a, b) => a - b)
     );
+  }, []);
+
+  const handleToggleExplain = useCallback((num) => {
+    setOpenExplainId((prev) => (prev === num ? null : num));
   }, []);
 
   const handleCopy = useCallback(
@@ -920,6 +998,9 @@ export function RiyadPage({
                 onSelectChapter={handleSelectChapter}
                 onCopy={handleCopy}
                 onToggleBookmark={toggleBookmark}
+                explain={explainByBook[h.c]?.[String(h.n)] || null}
+                explainOpen={openExplainId === h.n}
+                onToggleExplain={handleToggleExplain}
               />
             ))
           )}
