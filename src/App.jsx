@@ -1668,7 +1668,7 @@ export default function App() {
                     title="Read Imam An-Nawawi's Riyad-us-Saliheen (20 Books, 1,896 Hadiths)"
                     onClick={() => openPageView('riyad')}
                   >
-                    <Icon d={ICONS.wordTrans} size={13} />
+                    <Icon d={ICONS.hadith} size={13} />
                     <span>Riyad-us-Saliheen</span>
                   </button>
                 </div>
