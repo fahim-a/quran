@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { RECITERS, TRANSLATIONS } from '../constants';
 import { getStorage, setStorage } from '../utils/storage';
 
@@ -9,12 +9,23 @@ export function useOfflineCache(reciter, translationSource) {
   );
   const [cachedSig, setCachedSig] = useState(() => getStorage('quran_offline_sig', ''));
   const [offlineProgress, setOfflineProgress] = useState({ done: 0, total: 0 });
+  const abortRef = useRef(null);
 
   const offlineStatus =
     rawStatus === 'ready' && cachedSig && cachedSig !== cacheSig ? 'stale' : rawStatus;
 
   const handleDownloadOffline = useCallback(async () => {
-    if (rawStatus === 'downloading') return;
+    if (rawStatus === 'downloading') {
+      if (abortRef.current) {
+        abortRef.current.abort();
+        abortRef.current = null;
+      }
+      setRawStatus(getStorage('quran_offline_ready') === '1' ? 'ready' : 'idle');
+      return;
+    }
+
+    const controller = new AbortController();
+    abortRef.current = controller;
     setRawStatus('downloading');
 
     const urls = [
@@ -42,8 +53,8 @@ export function useOfflineCache(reciter, translationSource) {
     try {
       const fontLinks = [...document.querySelectorAll('link[href*="fonts.googleapis.com"]')];
       for (const link of fontLinks) {
-        if (!link?.href) continue;
-        const cssRes = await fetch(link.href);
+        if (!link?.href || controller.signal.aborted) continue;
+        const cssRes = await fetch(link.href, { signal: controller.signal });
         if (cssRes.ok) {
           const cssText = await cssRes.text();
           const fontUrls = [...cssText.matchAll(/url\((https:\/\/fonts\.gstatic\.com[^)]+)\)/g)].map(
@@ -56,6 +67,8 @@ export function useOfflineCache(reciter, translationSource) {
       // ignore font pre-fetch errors
     }
 
+    if (controller.signal.aborted) return;
+
     const total = urls.length;
     let done = 0;
     setOfflineProgress({ done: 0, total });
@@ -63,11 +76,12 @@ export function useOfflineCache(reciter, translationSource) {
     const CONCURRENCY = 12;
     try {
       for (let i = 0; i < urls.length; i += CONCURRENCY) {
+        if (controller.signal.aborted) return;
         const batch = urls.slice(i, i + CONCURRENCY);
         await Promise.all(
           batch.map(async (u) => {
             try {
-              await fetch(u);
+              await fetch(u, { signal: controller.signal });
             } catch {
               // continue
             } finally {
@@ -75,14 +89,20 @@ export function useOfflineCache(reciter, translationSource) {
             }
           })
         );
-        setOfflineProgress({ done, total });
+        if (!controller.signal.aborted) {
+          setOfflineProgress({ done, total });
+        }
       }
+      if (controller.signal.aborted) return;
+      abortRef.current = null;
       setStorage('quran_offline_ready', '1');
       setStorage('quran_offline_sig', cacheSig);
       setCachedSig(cacheSig);
       setRawStatus('ready');
     } catch {
-      setRawStatus('idle');
+      if (!controller.signal.aborted) {
+        setRawStatus('idle');
+      }
     }
   }, [rawStatus, reciter, translationSource, cacheSig]);
 

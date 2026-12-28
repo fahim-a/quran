@@ -132,6 +132,45 @@ describe('SearchModal', () => {
     expect(onClose).toHaveBeenCalled();
     expect(onSelectSurah).toHaveBeenCalledWith(2, 255);
   });
+
+  it('highlights all occurrences in results and supports ArrowDown + Enter navigation', () => {
+    const onClose = vi.fn();
+    const onSelectSurah = vi.fn();
+    const chapterMap = new Map([
+      [1, { id: 1, name: 'Al-Fatihah', meaning: 'The Opener' }],
+      [2, { id: 2, name: 'Al-Baqarah', meaning: 'The Cow' }],
+    ]);
+
+    const { container } = render(
+      <SearchModal
+        open
+        onClose={onClose}
+        fullQuery="mercy"
+        onChangeQuery={vi.fn()}
+        directJumpMatch={null}
+        searchLoading={false}
+        searchError=""
+        onRandomAyah={vi.fn()}
+        fullSearchResults={[
+          { s: 1, n: 1, ar: 'بِسْمِ', tr: 'Mercy upon mercy forever' },
+          { s: 2, n: 163, ar: 'وَإِلَٰهُكُمْ', tr: 'Most Merciful, full of mercy' },
+        ]}
+        fullSearchTotal={2}
+        chapterMap={chapterMap}
+        onSelectSurah={onSelectSurah}
+      />
+    );
+
+    const marks = container.querySelectorAll('mark');
+    expect(marks.length).toBe(3);
+
+    const input = screen.getByPlaceholderText(/Search English, Arabic/i);
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onSelectSurah).toHaveBeenCalledWith(2, 163);
+    expect(onClose).toHaveBeenCalled();
+  });
 });
 
 describe('OptionsPanel', () => {
@@ -186,6 +225,55 @@ describe('OptionsPanel', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'More' }));
     expect(screen.getByRole('button', { name: /Update Offline/i })).toBeInTheDocument();
+  });
+
+  it('allows canceling an in-progress offline download', () => {
+    const onDownloadOffline = vi.fn();
+    render(
+      <OptionsPanel
+        open
+        onClose={vi.fn()}
+        wordByWord={false}
+        showVerseTrans
+        showTashkeel
+        showTajweed
+        showTranslit
+        connectedTranslit
+        pageMode={false}
+        splitView={false}
+        focusMode={false}
+        singleVerseMode={false}
+        onSelectViewMode={vi.fn()}
+        autoScrollSpeed="off"
+        showWordTrans
+        scriptType="uthmani"
+        arabicFont="scheherazade"
+        arabicRem={2.8}
+        arabicLineHeight={2.1}
+        translationSource="saheeh"
+        tafsirSource="169"
+        reciter="alafasy"
+        playbackRate={1}
+        repeatMode={1}
+        recitePauseSec={0}
+        abLoop={null}
+        onChangeAbLoop={vi.fn()}
+        onStartAbLoop={vi.fn()}
+        totalVerses={7}
+        autoAdvance={false}
+        sleepMode="off"
+        offlineStatus="downloading"
+        offlineProgress={{ done: 10, total: 50 }}
+        onDownloadOffline={onDownloadOffline}
+        printMode="standard"
+      />
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'More' }));
+    const cancelBtn = screen.getByRole('button', { name: /Caching 10\/50 \(Cancel\)/i });
+    expect(cancelBtn).not.toBeDisabled();
+    fireEvent.click(cancelBtn);
+    expect(onDownloadOffline).toHaveBeenCalledTimes(1);
   });
 });
 

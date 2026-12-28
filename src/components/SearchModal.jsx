@@ -1,17 +1,28 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ICONS, PROPHETS_INDEX, QUICK_JUMPS, QURAN_DUAS, SAJDAH_LIST, SUNNAH_SURAHS, TOPICS } from '../constants';
 import { Icon } from './Icon';
 
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function HighlightText({ text, query }) {
   const q = query.trim();
-  if (!q || q.length < 2 || !text) return text;
-  const idx = text.toLowerCase().indexOf(q.toLowerCase());
-  if (idx === -1) return text;
+  if (!q || q.length < 2 || q.startsWith('root:') || !text) return text;
+  const re = new RegExp(`(${escapeRegExp(q)})`, 'gi');
+  const parts = String(text).split(re);
+  if (parts.length === 1) return text;
   return (
     <>
-      {text.slice(0, idx)}
-      <mark className="search-hit">{text.slice(idx, idx + q.length)}</mark>
-      {text.slice(idx + q.length)}
+      {parts.map((part, i) =>
+        i % 2 === 1 ? (
+          <mark key={i} className="search-hit">
+            {part}
+          </mark>
+        ) : (
+          part
+        )
+      )}
     </>
   );
 }
@@ -31,15 +42,57 @@ export function SearchModal({
   chapterMap,
   onSelectSurah,
 }) {
+  const [activeIdx, setActiveIdx] = useState(-1);
+  const modalRef = useRef(null);
+  const resultsRef = useRef(null);
+
+  useEffect(() => {
+    setActiveIdx(-1);
+  }, [fullQuery, open]);
+
   if (!open) return null;
+
+  const handleModalKeyDown = (e) => {
+    if (e.key !== 'Tab' || !modalRef.current) return;
+    const focusables = [
+      ...modalRef.current.querySelectorAll(
+        'input, button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+      ),
+    ];
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
+  const stepActiveResult = (delta) => {
+    const count = fullSearchResults.length;
+    if (count === 0) return;
+    setActiveIdx((cur) => {
+      const next = cur < 0 ? (delta > 0 ? 0 : count - 1) : (cur + delta + count) % count;
+      requestAnimationFrame(() => {
+        const items = resultsRef.current?.querySelectorAll('[data-result-idx]');
+        items?.[next]?.scrollIntoView({ block: 'nearest' });
+      });
+      return next;
+    });
+  };
 
   return (
     <div className="search-modal-backdrop" onClick={onClose}>
       <div
+        ref={modalRef}
         className="search-modal"
         role="dialog"
         aria-modal="true"
         aria-label="Search full Qur'an"
+        onKeyDown={handleModalKeyDown}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="search-modal-header">
@@ -52,8 +105,27 @@ export function SearchModal({
             value={fullQuery}
             onChange={(e) => onChangeQuery(e.target.value)}
             onKeyDown={(e) => {
+              if (e.key === 'ArrowDown') {
+                if (fullSearchResults.length > 0) {
+                  e.preventDefault();
+                  stepActiveResult(1);
+                }
+                return;
+              }
+              if (e.key === 'ArrowUp') {
+                if (fullSearchResults.length > 0) {
+                  e.preventDefault();
+                  stepActiveResult(-1);
+                }
+                return;
+              }
               if (e.key !== 'Enter') return;
-              if (directJumpMatch) {
+              if (activeIdx >= 0 && fullSearchResults[activeIdx]) {
+                e.preventDefault();
+                const hit = fullSearchResults[activeIdx];
+                onClose();
+                onSelectSurah(hit.s, hit.n);
+              } else if (directJumpMatch) {
                 e.preventDefault();
                 onClose();
                 onSelectSurah(directJumpMatch.s, directJumpMatch.n);
@@ -76,7 +148,7 @@ export function SearchModal({
             <Icon d={ICONS.close} size={15} />
           </button>
         </div>
-        <div className="search-modal-results">
+        <div ref={resultsRef} className="search-modal-results">
           {directJumpMatch && (
             <button
               type="button"
@@ -212,6 +284,7 @@ export function SearchModal({
             </div>
           )}
           {!searchLoading &&
+            !searchError &&
             fullQuery.trim().length >= 2 &&
             !directJumpMatch &&
             fullSearchResults.length === 0 && (
@@ -224,13 +297,15 @@ export function SearchModal({
                 : `${fullSearchTotal} ${fullSearchTotal === 1 ? 'match' : 'matches'}`}
             </div>
           )}
-          {fullSearchResults.map((res) => {
+          {fullSearchResults.map((res, idx) => {
             const ch = chapterMap.get(res.s);
+            const isSelected = idx === activeIdx;
             return (
               <button
                 key={`${res.s}:${res.n}`}
                 type="button"
-                className="search-result-item"
+                data-result-idx={idx}
+                className={`search-result-item ${isSelected ? 'active' : ''}`}
                 onClick={() => {
                   onClose();
                   onSelectSurah(res.s, res.n);

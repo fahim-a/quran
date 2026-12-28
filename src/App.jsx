@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { getRecitationTranslit, renderTajweedHtml } from './tajweed';
 import {
   ARABIC_FONTS,
@@ -96,6 +96,7 @@ export default function App() {
   const [visibleMeta, setVisibleMeta] = useState({ n: 1, j: 1, p: 1 });
   const [peekWordKey, setPeekWordKey] = useState(null);
   const [altTrMap, setAltTrMap] = useState({});
+  const [pageExtraMap, setPageExtraMap] = useState({});
   const [infoOpen, setInfoOpen] = useState(false);
   const [infoExpanded, setInfoExpanded] = useState(false);
   const [surahInfo, setSurahInfo] = useState(null);
@@ -345,6 +346,7 @@ export default function App() {
       setAltTrMap(cached);
       return;
     }
+    setAltTrMap({});
     const controller = new AbortController();
     fetch(`./data/${folder}/${surahId}.json`, { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : {}))
@@ -420,13 +422,22 @@ export default function App() {
 
       if (e.key === 'ArrowLeft' && activeView === 'mushaf') {
         if (singleVerseMode) {
-          setSingleVerseNum((n) => (n > 1 ? n - 1 : n));
+          if (singleVerseNum > 1) {
+            setSingleVerseNum((n) => n - 1);
+          } else if (surahId > 1) {
+            const prevCount = chapterMap.get(surahId - 1)?.versesCount || 1;
+            handleSelectSurah(surahId - 1, prevCount);
+          }
         } else {
           setSurahId((id) => (id > 1 ? id - 1 : id));
         }
       } else if (e.key === 'ArrowRight' && activeView === 'mushaf') {
         if (singleVerseMode) {
-          setSingleVerseNum((n) => (n < (verses.length || 1) ? n + 1 : n));
+          if (singleVerseNum < (verses.length || 1)) {
+            setSingleVerseNum((n) => n + 1);
+          } else if (surahId < 114) {
+            handleSelectSurah(surahId + 1, 1);
+          }
         } else {
           setSurahId((id) => (id < 114 ? id + 1 : id));
         }
@@ -680,23 +691,98 @@ export default function App() {
     }
   }, [singleVerseMode, activeAudioWord, surahId]);
 
+  useEffect(() => {
+    if (!pageMode || !mushafPages.length) {
+      setPageExtraMap({});
+      return;
+    }
+    const pageObj = mushafPages.find((p) => p.id === activePage);
+    const extraSurahIds = pageObj
+      ? [...new Set(pageObj.ranges.map((r) => r.s).filter((s) => s !== surahId))]
+      : [];
+    if (extraSurahIds.length === 0) {
+      setPageExtraMap({});
+      return;
+    }
+    const controller = new AbortController();
+    const trFolder = TRANSLATIONS.find((t) => t.id === translationSource)?.folder || null;
+
+    Promise.all(
+      extraSurahIds.map(async (sId) => {
+        let sVerses = surahCacheRef.current.get(sId);
+        if (!sVerses) {
+          const res = await fetch(`./data/surahs/${sId}.json`, { signal: controller.signal });
+          if (res.ok) {
+            const data = await res.json();
+            sVerses = data.verses || [];
+            surahCacheRef.current.set(sId, sVerses);
+          } else {
+            sVerses = [];
+          }
+        }
+        let sAltTr = {};
+        if (trFolder) {
+          const trKey = `${trFolder}:${sId}`;
+          sAltTr = altTrCacheRef.current.get(trKey);
+          if (!sAltTr) {
+            const trRes = await fetch(`./data/${trFolder}/${sId}.json`, { signal: controller.signal });
+            sAltTr = trRes.ok ? await trRes.json() : {};
+            altTrCacheRef.current.set(trKey, sAltTr);
+          }
+        }
+        return [sId, { verses: sVerses, altTr: sAltTr }];
+      })
+    )
+      .then((entries) => {
+        const next = {};
+        entries.forEach(([sId, bundle]) => {
+          next[sId] = bundle;
+        });
+        setPageExtraMap(next);
+      })
+      .catch(() => {});
+
+    return () => controller.abort();
+  }, [pageMode, activePage, mushafPages, surahId, translationSource]);
+
   const displayedVerses = useMemo(() => {
     if (singleVerseMode && verses.length > 0) {
       const target = verses.find((v) => v.n === singleVerseNum) || verses[0];
       return [target];
     }
     if (pageMode) {
+      const pageObj = mushafPages.find((p) => p.id === activePage);
+      if (pageObj?.ranges?.length > 1) {
+        const out = [];
+        for (let idx = 0; idx < pageObj.ranges.length; idx += 1) {
+          const r = pageObj.ranges[idx];
+          const srcList = r.s === surahId ? verses : pageExtraMap[r.s]?.verses || [];
+          const slice = srcList.filter((v) => v.n >= r.from && v.n <= r.to);
+          slice.forEach((v, vIdx) => {
+            out.push({
+              ...v,
+              _s: r.s,
+              _showHeader: idx > 0 && vIdx === 0 && r.from === 1,
+            });
+          });
+        }
+        if (out.length > 0) return out;
+      }
       const pageVerses = verses.filter((v) => v.p === activePage);
       if (pageVerses.length > 0) return pageVerses;
     }
     return verses;
-  }, [verses, pageMode, activePage, singleVerseMode, singleVerseNum]);
+  }, [verses, pageMode, activePage, singleVerseMode, singleVerseNum, mushafPages, surahId, pageExtraMap]);
 
   useEffect(() => {
     if (verses.length > 0 && !verses.some((v) => v.p === activePage)) {
-      setActivePage(verses[0].p);
+      const pageObj = mushafPages.find((p) => p.id === activePage);
+      const surahOnPage = pageObj?.ranges?.some((r) => r.s === surahId);
+      if (!surahOnPage) {
+        setActivePage(verses[0].p);
+      }
     }
-  }, [verses, activePage]);
+  }, [verses, activePage, mushafPages, surahId]);
 
   function handleSelectSurah(id, ayahNum = null, targetPage = null) {
     setActiveView('mushaf');
@@ -775,18 +861,20 @@ export default function App() {
   }
 
   const handleToggleBookmark = useCallback(
-    (ayahNum) => toggleBookmark(surahId, ayahNum, chapterMap),
+    (ayahNum, overrideSurahId = null) => toggleBookmark(overrideSurahId || surahId, ayahNum, chapterMap),
     [toggleBookmark, surahId, chapterMap]
   );
 
   const handleDownloadAyahCard = useCallback(
-    async (verse) => {
-      const chName = chapterMap.get(surahId)?.name || `Surah ${surahId}`;
-      const translationText = getVerseTranslation(verse, translationSource, altTrMap[verse.n]);
+    async (verse, overrideSurahId = null) => {
+      const sId = overrideSurahId || surahId;
+      const chName = chapterMap.get(sId)?.name || `Surah ${sId}`;
+      const trMap = sId === surahId ? altTrMap : pageExtraMap[sId]?.altTr || {};
+      const translationText = getVerseTranslation(verse, translationSource, trMap[verse.n]);
       const { downloadAyahCard } = await import('./utils/shareCard');
       downloadAyahCard({
         verse,
-        surahId,
+        surahId: sId,
         chName,
         activeScript,
         showTashkeel,
@@ -795,7 +883,7 @@ export default function App() {
         activeFontFamily,
       });
     },
-    [chapterMap, surahId, activeScript, showTashkeel, theme, translationSource, altTrMap, activeFontFamily]
+    [chapterMap, surahId, activeScript, showTashkeel, theme, translationSource, altTrMap, pageExtraMap, activeFontFamily]
   );
 
   function handleRandomAyah() {
@@ -811,35 +899,41 @@ export default function App() {
   }
 
   const handleCopyAyah = useCallback(
-    (verse, asMarkdown = false) => {
+    (verse, asMarkdown = false, overrideSurahId = null) => {
+      const sId = overrideSurahId || surahId;
       const arabicLine = verse.w
         .map((w) => {
           const raw = w[activeScript.key] || w.a || '';
           return showTashkeel ? raw : stripTashkeel(raw);
         })
         .join(' ');
-      const chName = chapterMap.get(surahId)?.name || `Surah ${surahId}`;
-      const tr = getVerseTranslation(verse, translationSource, altTrMap[verse.n]);
+      const chName = chapterMap.get(sId)?.name || `Surah ${sId}`;
+      const trMap = sId === surahId ? altTrMap : pageExtraMap[sId]?.altTr || {};
+      const tr = getVerseTranslation(verse, translationSource, trMap[verse.n]);
       const text = asMarkdown
-        ? `> ${arabicLine}\n>\n> "${tr}"\n>\n> — [Qur'an ${chName} ${surahId}:${verse.n}](https://mushaf.ca/#${surahId}:${verse.n})`
+        ? `> ${arabicLine}\n>\n> "${tr}"\n>\n> — [Qur'an ${chName} ${sId}:${verse.n}](https://mushaf.ca/#${sId}:${verse.n})`
         : tr
-          ? `${arabicLine}\n\n"${tr}"\n— Qur'an ${surahId}:${verse.n}`
-          : `${arabicLine}\n— Qur'an ${surahId}:${verse.n}`;
+          ? `${arabicLine}\n\n"${tr}"\n— Qur'an ${sId}:${verse.n}`
+          : `${arabicLine}\n— Qur'an ${sId}:${verse.n}`;
       navigator.clipboard?.writeText(text).then(() => {
-        setCopiedAyah(asMarkdown ? `md:${verse.n}` : verse.n);
+        const copyKey = sId === surahId ? verse.n : `${sId}:${verse.n}`;
+        setCopiedAyah(asMarkdown ? `md:${copyKey}` : copyKey);
         setTimeout(() => setCopiedAyah(null), 1500);
       });
     },
-    [activeScript.key, showTashkeel, chapterMap, surahId, translationSource, altTrMap]
+    [activeScript.key, showTashkeel, chapterMap, surahId, translationSource, altTrMap, pageExtraMap]
   );
 
   const handleCopyRange = useCallback(
-    (startN, endN) => {
+    (startN, endN, overrideSurahId = null) => {
+      const sId = overrideSurahId || surahId;
+      const srcVerses = sId === surahId ? verses : pageExtraMap[sId]?.verses || [];
       const s = Math.max(1, Math.min(startN, endN));
-      const e = Math.min(verses.length, Math.max(startN, endN));
-      const slice = verses.filter((v) => v.n >= s && v.n <= e);
+      const e = Math.min(srcVerses.length, Math.max(startN, endN));
+      const slice = srcVerses.filter((v) => v.n >= s && v.n <= e);
       if (slice.length === 0) return;
-      const chName = chapterMap.get(surahId)?.name || `Surah ${surahId}`;
+      const chName = chapterMap.get(sId)?.name || `Surah ${sId}`;
+      const trMap = sId === surahId ? altTrMap : pageExtraMap[sId]?.altTr || {};
       const arText = slice
         .map(
           (v) =>
@@ -853,38 +947,42 @@ export default function App() {
         .join(' ');
       const trText = slice
         .map((v) => {
-          const tr = getVerseTranslation(v, translationSource, altTrMap[v.n]);
+          const tr = getVerseTranslation(v, translationSource, trMap[v.n]);
           return tr ? `${v.n}. ${tr}` : '';
         })
         .filter(Boolean)
         .join('\n');
-      const url = `https://mushaf.ca/#${surahId}:${s === e ? s : `${s}-${e}`}`;
-      const out = `> ${arText}\n>\n> ${trText.replace(/\n/g, '\n> ')}\n>\n> — [Qur'an ${chName} ${surahId}:${s}–${e}](${url})`;
+      const url = `https://mushaf.ca/#${sId}:${s === e ? s : `${s}-${e}`}`;
+      const out = `> ${arText}\n>\n> ${trText.replace(/\n/g, '\n> ')}\n>\n> — [Qur'an ${chName} ${sId}:${s}–${e}](${url})`;
       navigator.clipboard?.writeText(out).then(() => {
-        setCopiedAyah(`md:${startN}`);
+        const copyKey = sId === surahId ? startN : `${sId}:${startN}`;
+        setCopiedAyah(`md:${copyKey}`);
         setTimeout(() => setCopiedAyah(null), 1500);
       });
     },
-    [verses, chapterMap, surahId, activeScript.key, showTashkeel, translationSource, altTrMap]
+    [verses, chapterMap, surahId, activeScript.key, showTashkeel, translationSource, altTrMap, pageExtraMap]
   );
 
   const handleShareNative = useCallback(
-    (verse) => {
-      const chName = chapterMap.get(surahId)?.name || `Surah ${surahId}`;
-      const url = `https://mushaf.ca/#${surahId}:${verse.n}`;
-      const title = `Qur'an ${chName} ${surahId}:${verse.n}`;
-      const tr = getVerseTranslation(verse, translationSource, altTrMap[verse.n]);
+    (verse, overrideSurahId = null) => {
+      const sId = overrideSurahId || surahId;
+      const chName = chapterMap.get(sId)?.name || `Surah ${sId}`;
+      const url = `https://mushaf.ca/#${sId}:${verse.n}`;
+      const title = `Qur'an ${chName} ${sId}:${verse.n}`;
+      const trMap = sId === surahId ? altTrMap : pageExtraMap[sId]?.altTr || {};
+      const tr = getVerseTranslation(verse, translationSource, trMap[verse.n]);
       const text = tr ? `"${tr}" — ${title}` : title;
       if (typeof navigator !== 'undefined' && navigator.share) {
         navigator.share({ title, text, url }).catch(() => {});
         return;
       }
       navigator.clipboard?.writeText(`${text}\n${url}`).then(() => {
-        setCopiedAyah(verse.n);
+        const copyKey = sId === surahId ? verse.n : `${sId}:${verse.n}`;
+        setCopiedAyah(copyKey);
         setTimeout(() => setCopiedAyah(null), 1500);
       });
     },
-    [chapterMap, surahId]
+    [chapterMap, surahId, translationSource, altTrMap, pageExtraMap]
   );
 
   useEffect(() => {
@@ -959,8 +1057,15 @@ export default function App() {
   );
 
   const handleToggleNote = useCallback(
-    (n) => setOpenNoteAyah((cur) => (cur === n ? null : n)),
-    [setOpenNoteAyah]
+    (n, overrideSurahId = null) => {
+      if (n === null) {
+        setOpenNoteAyah(null);
+        return;
+      }
+      const key = overrideSurahId && overrideSurahId !== surahId ? `${overrideSurahId}:${n}` : n;
+      setOpenNoteAyah((cur) => (cur === key ? null : key));
+    },
+    [setOpenNoteAyah, surahId]
   );
 
   const handleSelectWordTile = useCallback(
@@ -980,6 +1085,8 @@ export default function App() {
     [playAudio]
   );
 
+
+  const deferredFullQuery = useDeferredValue(fullQuery);
 
   const directJumpMatch = useMemo(() => {
     const q = fullQuery.trim();
@@ -1011,7 +1118,7 @@ export default function App() {
 
   const fullSearchData = useMemo(() => {
     if (!searchIndex) return { items: [], total: 0 };
-    const q = fullQuery.trim();
+    const q = deferredFullQuery.trim();
     if (q.length < 2) return { items: [], total: 0 };
     if (q.startsWith('root:') && rootsIndex) {
       const rt = q.slice(5).trim();
@@ -1040,7 +1147,7 @@ export default function App() {
       }
     }
     return { items, total };
-  }, [searchIndex, rootsIndex, fullQuery]);
+  }, [searchIndex, rootsIndex, deferredFullQuery]);
 
   async function openRootExplorer(rawRoot) {
     if (!rawRoot) return;
@@ -1096,9 +1203,10 @@ export default function App() {
     peekTimerRef.current = setTimeout(() => setPeekWordKey(null), 3000);
   }
 
-  function handleInspectInlineWord(verse, idx, event) {
+  function handleInspectInlineWord(verse, idx, event, overrideSurahId = null) {
+    const sId = overrideSurahId || surahId;
     const word = verse.w[idx];
-    const key = `${surahId}-${verse.n}-${idx}`;
+    const key = `${sId}-${verse.n}-${idx}`;
     triggerPeekWord(key);
     if (inspectedWord?.key === key) {
       setInspectedWord(null);
@@ -1119,10 +1227,10 @@ export default function App() {
     const rawArabic = word[activeScript.key] || word.a || '';
     setInspectedWord({
       key,
-      surah: surahId,
+      surah: sId,
       ayah: verse.n,
       wordPos: idx + 1,
-      ref: `${surahId}:${verse.n}`,
+      ref: `${sId}:${verse.n}`,
       arabic: showTashkeel ? rawArabic : stripTashkeel(rawArabic),
       translit: translitInfo.text,
       written: translitInfo.adjusted ? word.r : '',
@@ -1181,14 +1289,16 @@ export default function App() {
   }
 
   const handleToggleTafsirCb = useCallback(
-    (ayahNum) => {
+    (ayahNum, overrideSurahId = null) => {
       if (ayahNum === null) {
         setOpenTafsirAyah(null);
         return;
       }
+      const targetS = overrideSurahId || surahId;
+      const key = targetS !== surahId ? `${targetS}:${ayahNum}` : ayahNum;
       setOpenTafsirAyah((cur) => {
-        const next = cur === ayahNum ? null : ayahNum;
-        if (next !== null) loadTafsirForSource(surahId, tafsirSource);
+        const next = cur === key ? null : key;
+        if (next !== null) loadTafsirForSource(targetS, tafsirSource);
         return next;
       });
     },
@@ -1213,9 +1323,17 @@ export default function App() {
     [playFullSurah, surahId]
   );
 
-  const handleToggleShare = useCallback((ayahNum) => {
-    setOpenShareAyah((prev) => (prev === ayahNum ? null : ayahNum));
-  }, []);
+  const handleToggleShare = useCallback(
+    (ayahNum, overrideSurahId = null) => {
+      if (ayahNum === null) {
+        setOpenShareAyah(null);
+        return;
+      }
+      const key = overrideSurahId && overrideSurahId !== surahId ? `${overrideSurahId}:${ayahNum}` : ayahNum;
+      setOpenShareAyah((prev) => (prev === key ? null : key));
+    },
+    [surahId]
+  );
 
   const handleFocusActiveAudio = useCallback(() => {
     if (activeViewRef.current !== 'mushaf') {
@@ -1260,6 +1378,21 @@ export default function App() {
 
   const effectiveFocusMode = focusMode && !singleVerseMode;
   const noteEntries = useMemo(() => Object.entries(notesMap), [notesMap]);
+  const bookmarkedIds = useMemo(() => new Set(bookmarks.map((b) => b.id)), [bookmarks]);
+  const hasMultipleRukus = useMemo(() => {
+    let count = 0;
+    for (let i = 0; i < verses.length; i += 1) {
+      if (rukusMap[`${surahId}:${verses[i].n}`]) {
+        count += 1;
+        if (count > 1) return true;
+      }
+    }
+    return false;
+  }, [verses, rukusMap, surahId]);
+  const surahWordCount = useMemo(
+    () => verses.reduce((acc, v) => acc + v.w.length, 0),
+    [verses]
+  );
 
   return (
     <div
@@ -1273,6 +1406,9 @@ export default function App() {
             : ''
       }`}
     >
+      <a href="#main-content" className="skip-link">
+        Skip to verses
+      </a>
       <div className="reading-progress-track" aria-hidden="true">
         <div ref={progressBarRef} className="reading-progress-bar" style={{ width: '0%' }} />
       </div>
@@ -1718,7 +1854,7 @@ export default function App() {
                     <Icon d={ICONS.info} size={14} />
                     <span>Context {infoOpen ? '▴' : '▾'}</span>
                   </button>
-                  {verses.filter((v) => rukusMap[`${surahId}:${v.n}`]).length > 1 && (
+                  {hasMultipleRukus && (
                     <button
                       type="button"
                       className="toggle-btn"
@@ -1787,7 +1923,7 @@ export default function App() {
               {verses.length > 0 && (
                 <div className="surah-stats-row">
                   <span>{verses.length} Ayat</span>
-                  <span>· {verses.reduce((acc, v) => acc + v.w.length, 0)} Words</span>
+                  <span>· {surahWordCount} Words</span>
                   {currentChapter?.revOrder && (
                     <span>· Revelation Order #{currentChapter.revOrder}</span>
                   )}
@@ -1851,8 +1987,12 @@ export default function App() {
                     className="toggle-btn"
                     disabled={singleVerseNum <= 1 && surahId <= 1}
                     onClick={() => {
-                      if (singleVerseNum > 1) setSingleVerseNum((n) => n - 1);
-                      else if (surahId > 1) handleSelectSurah(surahId - 1, 1);
+                      if (singleVerseNum > 1) {
+                        setSingleVerseNum((n) => n - 1);
+                      } else if (surahId > 1) {
+                        const prevCount = chapterMap.get(surahId - 1)?.versesCount || 1;
+                        handleSelectSurah(surahId - 1, prevCount);
+                      }
                     }}
                   >
                     <Icon d={ICONS.prev} />
@@ -1885,6 +2025,7 @@ export default function App() {
               )}
               {!wordByWord && !showVerseTrans && !showTranslit ? (
                 <main
+                  id="main-content"
                   className="mushaf-flow-card"
                   dir="rtl"
                   lang="ar"
@@ -1900,159 +2041,218 @@ export default function App() {
                     }}
                   >
                     {displayedVerses.map((verse) => {
+                      const vSurahId = verse._s || surahId;
+                      const vCh = verse._showHeader ? chapterMap.get(vSurahId) : null;
                       const useTajweed =
                         showTajweed && scriptType === 'uthmani' && showTashkeel;
                       return (
-                        <span
-                          key={verse.n}
-                          id={`ayah-${surahId}-${verse.n}`}
-                          data-ayah={verse.n}
-                          data-juz={verse.j}
-                          data-page={verse.p}
-                        >
-                          {verse.w.map((word, idx) => {
-                            const rawArabic = word[activeScript.key] || word.a || '';
-                            const isPeeking =
-                              !showTashkeel && peekWordKey === `${surahId}-${verse.n}-${idx}`;
-                            const arabicText =
-                              showTashkeel || isPeeking ? rawArabic : stripTashkeel(rawArabic);
-                            const wKey = `${surahId}-${verse.n}-${idx}`;
-                            const isInspected = inspectedWord?.key === wKey;
-                            const isSpoken =
-                              activeAudioWord?.s === surahId &&
-                              activeAudioWord?.n === verse.n &&
-                              activeAudioWord?.pos === idx + 1;
-                            return (
-                              <React.Fragment key={idx}>
+                        <React.Fragment key={`${vSurahId}:${verse.n}`}>
+                          {vCh && (
+                            <span className="page-surah-divider" style={{ display: 'block' }}>
+                              <span className="arabic-title" style={{ display: 'block' }}>
+                                سُورَةُ {vCh.arabic}
+                              </span>
+                              {vCh.bismillahPre && (
                                 <span
-                                  className={`inline-word ${isInspected ? 'inspected' : ''} ${
-                                    isSpoken ? 'audio-active' : ''
-                                  }`}
-                                  role="button"
-                                  tabIndex={0}
-                                  title="Click to inspect word transliteration & meaning"
-                                  onClick={(e) => handleInspectInlineWord(verse, idx, e)}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                      e.preventDefault();
-                                      handleInspectInlineWord(verse, idx, e);
-                                    }
-                                  }}
+                                  className="bismillah-banner"
+                                  style={{ display: 'block', fontFamily: activeFontFamily }}
                                 >
-                                  {useTajweed && word.tj ? (
-                                    <span
-                                      dangerouslySetInnerHTML={{
-                                        __html: renderTajweedHtml(word.tj),
-                                      }}
-                                    />
-                                  ) : (
-                                    arabicText
-                                  )}
-                                </span>{' '}
-                              </React.Fragment>
-                            );
-                          })}
-                          <span className="mushaf-ayah-marker" title={`Ayah ${surahId}:${verse.n}`}>
-                            ﴿{toArabicDigits(verse.n)}﴾
-                          </span>{' '}
-                        </span>
+                                  {showTashkeel
+                                    ? activeScript.bismillah
+                                    : stripTashkeel(activeScript.bismillah)}
+                                </span>
+                              )}
+                            </span>
+                          )}
+                          <span
+                            id={`ayah-${vSurahId}-${verse.n}`}
+                            data-ayah={verse.n}
+                            data-juz={verse.j}
+                            data-page={verse.p}
+                          >
+                            {verse.w.map((word, idx) => {
+                              const rawArabic = word[activeScript.key] || word.a || '';
+                              const wKey = `${vSurahId}-${verse.n}-${idx}`;
+                              const isPeeking = !showTashkeel && peekWordKey === wKey;
+                              const arabicText =
+                                showTashkeel || isPeeking ? rawArabic : stripTashkeel(rawArabic);
+                              const isInspected = inspectedWord?.key === wKey;
+                              const isSpoken =
+                                activeAudioWord?.s === vSurahId &&
+                                activeAudioWord?.n === verse.n &&
+                                activeAudioWord?.pos === idx + 1;
+                              return (
+                                <React.Fragment key={idx}>
+                                  <span
+                                    className={`inline-word ${isInspected ? 'inspected' : ''} ${
+                                      isSpoken ? 'audio-active' : ''
+                                    }`}
+                                    role="button"
+                                    tabIndex={0}
+                                    title="Click to inspect word transliteration & meaning"
+                                    onClick={(e) => handleInspectInlineWord(verse, idx, e, vSurahId)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        handleInspectInlineWord(verse, idx, e, vSurahId);
+                                      }
+                                    }}
+                                  >
+                                    {useTajweed && word.tj ? (
+                                      <span
+                                        dangerouslySetInnerHTML={{
+                                          __html: renderTajweedHtml(word.tj),
+                                        }}
+                                      />
+                                    ) : (
+                                      arabicText
+                                    )}
+                                  </span>{' '}
+                                </React.Fragment>
+                              );
+                            })}
+                            <span className="mushaf-ayah-marker" title={`Ayah ${vSurahId}:${verse.n}`}>
+                              ﴿{toArabicDigits(verse.n)}﴾
+                            </span>{' '}
+                          </span>
+                        </React.Fragment>
                       );
                     })}
                   </p>
                 </main>
               ) : (
                 <main
+                  id="main-content"
                   className="verses-list"
                   onTouchStart={handleVerseTouchStart}
                   onTouchEnd={handleVerseTouchEnd}
                 >
                   {displayedVerses.map((verse) => {
+                    const vSurahId = verse._s || surahId;
+                    const vCh = verse._showHeader ? chapterMap.get(vSurahId) : null;
+                    const vTotalVerses =
+                      vSurahId === surahId
+                        ? verses.length
+                        : chapterMap.get(vSurahId)?.versesCount || pageExtraMap[vSurahId]?.verses?.length || 1;
+                    const vAltTr =
+                      vSurahId === surahId
+                        ? altTrMap[verse.n]
+                        : pageExtraMap[vSurahId]?.altTr?.[verse.n];
+                    const ayahStateKey = vSurahId === surahId ? verse.n : `${vSurahId}:${verse.n}`;
                     const isPlayingThisAyah =
-                      playingKey === `ayah:${surahId}:${verse.n}` ||
-                      playingKey === `surah:${surahId}:${verse.n}`;
+                      playingKey === `ayah:${vSurahId}:${verse.n}` ||
+                      playingKey === `surah:${vSurahId}:${verse.n}`;
                     const activeWordPos =
-                      activeAudioWord?.s === surahId && activeAudioWord?.n === verse.n
+                      activeAudioWord?.s === vSurahId && activeAudioWord?.n === verse.n
                         ? activeAudioWord.pos
                         : null;
                     const inspectedWordPos =
-                      inspectedWord?.surah === surahId && inspectedWord?.ayah === verse.n
+                      inspectedWord?.surah === vSurahId && inspectedWord?.ayah === verse.n
                         ? inspectedWord.wordPos
                         : null;
                     const activeWordTileIdx =
-                      activeWordKey && activeWordKey.startsWith(`${surahId}-${verse.n}-`)
+                      activeWordKey && activeWordKey.startsWith(`${vSurahId}-${verse.n}-`)
                         ? Number(activeWordKey.split('-')[2])
                         : null;
                     const copiedMode =
-                      copiedAyah === verse.n
+                      copiedAyah === ayahStateKey
                         ? 'plain'
-                        : copiedAyah === `md:${verse.n}`
+                        : copiedAyah === `md:${ayahStateKey}`
                           ? 'md'
                           : null;
+                    const vTafsirSourceMap =
+                      vSurahId === surahId
+                        ? tafsirSource === '817'
+                          ? tafsir817Map
+                          : tafsirMap
+                        : (tafsirSource === '817' ? tafsir817CacheRef : tafsirCacheRef).current.get(
+                            vSurahId
+                          ) || {};
                     const tafsirText =
-                      openTafsirAyah === verse.n
-                        ? resolveTafsirText(
-                            tafsirSource === '817' ? tafsir817Map : tafsirMap,
-                            verse.n,
-                            tafsirSource
-                          ) || (tafsirError || null)
+                      openTafsirAyah === ayahStateKey
+                        ? resolveTafsirText(vTafsirSourceMap, verse.n, tafsirSource) ||
+                          (tafsirError || null)
                         : null;
                     return (
-                      <VerseCard
-                        key={verse.n}
-                        verse={verse}
-                        surahId={surahId}
-                        totalVerses={verses.length}
-                        rubNum={rubsMap[`${surahId}:${verse.n}`]}
-                        rukuNum={rukusMap[`${surahId}:${verse.n}`]}
-                        isSajdah={SAJDAH_AYAHS.has(`${surahId}:${verse.n}`)}
-                        muqattaat={MUQATTAAT[`${surahId}:${verse.n}`]}
-                        splitView={splitView}
-                        wordByWord={wordByWord}
-                        showTajweed={showTajweed}
-                        scriptType={scriptType}
-                        activeScriptKey={activeScript.key}
-                        showTashkeel={showTashkeel}
-                        connectedTranslit={connectedTranslit}
-                        showTranslit={showTranslit}
-                        showWordTrans={showWordTrans}
-                        showVerseTrans={showVerseTrans}
-                        translationSource={translationSource}
-                        altTrText={altTrMap[verse.n]}
-                        scale={scale}
-                        activeFontFamily={activeFontFamily}
-                        arabicLineHeight={arabicLineHeight}
-                        isPlayingThisAyah={isPlayingThisAyah}
-                        activeWordPos={activeWordPos}
-                        inspectedWordPos={inspectedWordPos}
-                        activeWordTileIdx={activeWordTileIdx}
-                        isTafsirOpen={openTafsirAyah === verse.n}
-                        tafsirSource={tafsirSource}
-                        tafsirText={tafsirText}
-                        tafsirSize={tafsirSize}
-                        onCycleTafsirSize={handleCycleTafsirSize}
-                        onStepTafsir={handleStepTafsir}
-                        noteText={notesMap[`${surahId}:${verse.n}`] || ''}
-                        isNoteOpen={openNoteAyah === verse.n}
-                        onToggleNote={handleToggleNote}
-                        onSaveNote={handleSaveNote}
-                        onExportNotes={handleExportNotes}
-                        peekWordKey={peekWordKey}
-                        copiedMode={copiedMode}
-                        isBookmarked={bookmarks.some((b) => b.id === `${surahId}:${verse.n}`)}
-                        isShareOpen={openShareAyah === verse.n}
-                        onToggleShare={handleToggleShare}
-                        onPlayAyah={playSyncedAyah}
-                        onPlayFromHere={playFullSurah}
-                        onToggleTafsir={handleToggleTafsirCb}
-                        onSetTafsirSource={setTafsirSource}
-                        onCopyAyah={handleCopyAyah}
-                        onCopyRange={handleCopyRange}
-                        onShareNative={handleShareNative}
-                        onDownloadCard={handleDownloadAyahCard}
-                        onToggleBookmark={handleToggleBookmark}
-                        onInspectInlineWord={handleInspectInlineWord}
-                        onSelectWordTile={handleSelectWordTile}
-                      />
+                      <React.Fragment key={`${vSurahId}:${verse.n}`}>
+                        {vCh && (
+                          <div className="page-surah-divider">
+                            <h2 className="arabic-title" dir="rtl" lang="ar">
+                              سُورَةُ {vCh.arabic}
+                            </h2>
+                            <p className="english-title">
+                              {vCh.name} <span className="muted">— {vCh.meaning}</span>
+                            </p>
+                            {vCh.bismillahPre && (
+                              <div
+                                className="bismillah-banner"
+                                dir="rtl"
+                                lang="ar"
+                                style={{ fontFamily: activeFontFamily }}
+                              >
+                                {showTashkeel
+                                  ? activeScript.bismillah
+                                  : stripTashkeel(activeScript.bismillah)}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        <VerseCard
+                          verse={verse}
+                          surahId={vSurahId}
+                          totalVerses={vTotalVerses}
+                          rubNum={rubsMap[`${vSurahId}:${verse.n}`]}
+                          rukuNum={rukusMap[`${vSurahId}:${verse.n}`]}
+                          isSajdah={SAJDAH_AYAHS.has(`${vSurahId}:${verse.n}`)}
+                          muqattaat={MUQATTAAT[`${vSurahId}:${verse.n}`]}
+                          splitView={splitView}
+                          wordByWord={wordByWord}
+                          showTajweed={showTajweed}
+                          scriptType={scriptType}
+                          activeScriptKey={activeScript.key}
+                          showTashkeel={showTashkeel}
+                          connectedTranslit={connectedTranslit}
+                          showTranslit={showTranslit}
+                          showWordTrans={showWordTrans}
+                          showVerseTrans={showVerseTrans}
+                          translationSource={translationSource}
+                          altTrText={vAltTr}
+                          scale={scale}
+                          activeFontFamily={activeFontFamily}
+                          arabicLineHeight={arabicLineHeight}
+                          isPlayingThisAyah={isPlayingThisAyah}
+                          activeWordPos={activeWordPos}
+                          inspectedWordPos={inspectedWordPos}
+                          activeWordTileIdx={activeWordTileIdx}
+                          isTafsirOpen={openTafsirAyah === ayahStateKey}
+                          tafsirSource={tafsirSource}
+                          tafsirText={tafsirText}
+                          tafsirSize={tafsirSize}
+                          onCycleTafsirSize={handleCycleTafsirSize}
+                          onStepTafsir={vSurahId === surahId ? handleStepTafsir : null}
+                          noteText={notesMap[`${vSurahId}:${verse.n}`] || ''}
+                          isNoteOpen={openNoteAyah === ayahStateKey}
+                          onToggleNote={handleToggleNote}
+                          onSaveNote={handleSaveNote}
+                          onExportNotes={handleExportNotes}
+                          peekWordKey={peekWordKey}
+                          copiedMode={copiedMode}
+                          isBookmarked={bookmarkedIds.has(`${vSurahId}:${verse.n}`)}
+                          isShareOpen={openShareAyah === ayahStateKey}
+                          onToggleShare={handleToggleShare}
+                          onPlayAyah={playSyncedAyah}
+                          onPlayFromHere={playFullSurah}
+                          onToggleTafsir={handleToggleTafsirCb}
+                          onSetTafsirSource={setTafsirSource}
+                          onCopyAyah={handleCopyAyah}
+                          onCopyRange={handleCopyRange}
+                          onShareNative={handleShareNative}
+                          onDownloadCard={handleDownloadAyahCard}
+                          onToggleBookmark={handleToggleBookmark}
+                          onInspectInlineWord={handleInspectInlineWord}
+                          onSelectWordTile={handleSelectWordTile}
+                        />
+                      </React.Fragment>
                     );
                   })}
                 </main>

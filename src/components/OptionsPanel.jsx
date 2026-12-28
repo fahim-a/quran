@@ -496,15 +496,27 @@ export function OptionsPanel({
           <div className="toolbar-group">
             <button
               type="button"
-              className={`toggle-btn ${offlineStatus === 'ready' ? 'active' : ''}`}
-              disabled={offlineStatus === 'downloading'}
-              title="Cache all 114 surahs, Tafsīr, Context, Search, active reciter timings, and fonts locally (~32 MB)."
+              className={`toggle-btn ${offlineStatus === 'ready' || offlineStatus === 'downloading' ? 'active' : ''}`}
+              title={
+                offlineStatus === 'downloading'
+                  ? 'Click to cancel offline download'
+                  : 'Cache all 114 surahs, Tafsīr, Context, Search, active reciter timings, and fonts locally (~32 MB).'
+              }
               onClick={onDownloadOffline}
             >
-              <Icon d={offlineStatus === 'ready' ? ICONS.check : ICONS.download} size={14} />
+              <Icon
+                d={
+                  offlineStatus === 'ready'
+                    ? ICONS.check
+                    : offlineStatus === 'downloading'
+                      ? ICONS.close
+                      : ICONS.download
+                }
+                size={14}
+              />
               <span>
                 {offlineStatus === 'downloading'
-                  ? `Caching ${offlineProgress.done}/${offlineProgress.total}...`
+                  ? `Caching ${offlineProgress.done}/${offlineProgress.total} (Cancel)`
                   : offlineStatus === 'ready'
                     ? 'Offline Ready'
                     : offlineStatus === 'stale'

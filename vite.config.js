@@ -8,15 +8,38 @@ function stampServiceWorkerPlugin() {
     name: 'stamp-sw-cache',
     apply: 'build',
     closeBundle() {
-      const swPath = path.resolve(__dirname, 'dist', 'sw.js');
+      const distDir = path.resolve(__dirname, 'dist');
+      const swPath = path.resolve(distDir, 'sw.js');
       if (!fs.existsSync(swPath)) return;
+
       const tag = Date.now().toString(36);
-      const src = fs.readFileSync(swPath, 'utf8');
-      const next = src.replace(
+      const assetsDir = path.resolve(distDir, 'assets');
+      const builtAssets = fs.existsSync(assetsDir)
+        ? fs
+            .readdirSync(assetsDir)
+            .filter((f) => /\.(js|css)$/.test(f))
+            .map((f) => `./assets/${f}`)
+        : [];
+
+      let src = fs.readFileSync(swPath, 'utf8');
+      src = src.replace(
         /const STATIC_CACHE = ['"][^'"]+['"];/,
         `const STATIC_CACHE = 'quran-static-${tag}';`
       );
-      fs.writeFileSync(swPath, next, 'utf8');
+      if (builtAssets.length > 0) {
+        const coreList = [
+          './',
+          './index.html',
+          './manifest.webmanifest',
+          './icon.svg',
+          ...builtAssets,
+        ];
+        src = src.replace(
+          /const CORE_ASSETS = \[[\s\S]*?\];/,
+          `const CORE_ASSETS = ${JSON.stringify(coreList)};`
+        );
+      }
+      fs.writeFileSync(swPath, src, 'utf8');
     },
   };
 }

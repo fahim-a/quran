@@ -54,21 +54,27 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Persistent DATA_CACHE for /data/*.json and Google Fonts; STATIC_CACHE for app assets
-  const targetCache =
-    isGoogleFont || (isSameOrigin && url.pathname.includes('/data/')) ? DATA_CACHE : STATIC_CACHE;
+  const isDataJson = isSameOrigin && url.pathname.includes('/data/');
+  const targetCache = isGoogleFont || isDataJson ? DATA_CACHE : STATIC_CACHE;
 
   event.respondWith(
-    caches.match(request).then(
-      (cached) =>
-        cached ||
-        fetch(request).then((res) => {
-          if (res.status === 200 || res.type === 'opaque') {
-            const copy = res.clone();
-            caches.open(targetCache).then((c) => c.put(request, copy));
-          }
-          return res;
-        })
-    )
+    caches.match(request).then((cached) => {
+      const networkFetch = fetch(request).then((res) => {
+        if (res.status === 200 || res.type === 'opaque') {
+          const copy = res.clone();
+          caches.open(targetCache).then((c) => c.put(request, copy));
+        }
+        return res;
+      });
+
+      if (cached) {
+        // Stale-while-revalidate for /data/*.json so updates propagate smoothly
+        if (isDataJson) {
+          event.waitUntil(networkFetch.catch(() => {}));
+        }
+        return cached;
+      }
+      return networkFetch;
+    })
   );
 });

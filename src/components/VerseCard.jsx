@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ICONS } from '../constants';
+import { ICONS, TRANSLATIONS } from '../constants';
 import { getRecitationTranslit, renderTajweedHtml } from '../tajweed';
 import { getVerseTranslation, stripTashkeel, toArabicDigits } from '../utils/arabic';
 import { Icon } from './Icon';
@@ -160,7 +160,7 @@ export const VerseCard = React.memo(function VerseCard({
             title="Read Tafsīr for this ayah"
             aria-label={`Read Tafsīr for ayah ${verse.n}`}
             aria-expanded={isTafsirOpen}
-            onClick={() => onToggleTafsir(verse.n)}
+            onClick={() => onToggleTafsir(verse.n, surahId)}
           >
             <Icon d={ICONS.wordTrans} size={14} />
           </button>
@@ -174,7 +174,7 @@ export const VerseCard = React.memo(function VerseCard({
               aria-expanded={isShareOpen}
               onClick={(e) => {
                 e.stopPropagation();
-                onToggleShare(verse.n);
+                onToggleShare(verse.n, surahId);
               }}
             >
               <Icon d={copiedMode ? ICONS.check : ICONS.share} size={14} />
@@ -197,7 +197,7 @@ export const VerseCard = React.memo(function VerseCard({
                   className="share-popover-item"
                   onClick={() => {
                     setNoteDraft(noteText || '');
-                    onToggleNote(verse.n);
+                    onToggleNote(verse.n, surahId);
                     onToggleShare(null);
                   }}
                 >
@@ -208,7 +208,7 @@ export const VerseCard = React.memo(function VerseCard({
                   type="button"
                   className="share-popover-item"
                   onClick={() => {
-                    onCopyAyah(verse, false);
+                    onCopyAyah(verse, false, surahId);
                     onToggleShare(null);
                   }}
                 >
@@ -219,7 +219,7 @@ export const VerseCard = React.memo(function VerseCard({
                   type="button"
                   className="share-popover-item"
                   onClick={() => {
-                    onCopyAyah(verse, true);
+                    onCopyAyah(verse, true, surahId);
                     onToggleShare(null);
                   }}
                 >
@@ -232,7 +232,7 @@ export const VerseCard = React.memo(function VerseCard({
                     onSubmit={(e) => {
                       e.preventDefault();
                       const endVal = Number(e.currentTarget.elements.endAyah.value);
-                      onCopyRange(verse.n, endVal);
+                      onCopyRange(verse.n, endVal, surahId);
                       onToggleShare(null);
                     }}
                   >
@@ -257,7 +257,7 @@ export const VerseCard = React.memo(function VerseCard({
                   type="button"
                   className="share-popover-item"
                   onClick={() => {
-                    onShareNative(verse);
+                    onShareNative(verse, surahId);
                     onToggleShare(null);
                   }}
                 >
@@ -268,7 +268,7 @@ export const VerseCard = React.memo(function VerseCard({
                   type="button"
                   className="share-popover-item"
                   onClick={() => {
-                    onDownloadCard(verse);
+                    onDownloadCard(verse, surahId);
                     onToggleShare(null);
                   }}
                 >
@@ -284,7 +284,7 @@ export const VerseCard = React.memo(function VerseCard({
             className={`icon-action-btn ${isBookmarked ? 'active' : ''}`}
             title={isBookmarked ? 'Remove bookmark' : 'Bookmark this ayah'}
             aria-label={isBookmarked ? `Remove bookmark for ayah ${verse.n}` : `Bookmark ayah ${verse.n}`}
-            onClick={() => onToggleBookmark(verse.n)}
+            onClick={() => onToggleBookmark(verse.n, surahId)}
           >
             <Icon d={ICONS.bookmark} size={14} />
           </button>
@@ -402,11 +402,11 @@ export const VerseCard = React.memo(function VerseCard({
                       role="button"
                       tabIndex={0}
                       title="Click to inspect word transliteration & meaning"
-                      onClick={(e) => onInspectInlineWord(verse, idx, e)}
+                      onClick={(e) => onInspectInlineWord(verse, idx, e, surahId)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
-                          onInspectInlineWord(verse, idx, e);
+                          onInspectInlineWord(verse, idx, e, surahId);
                         }
                       }}
                     >
@@ -448,7 +448,11 @@ export const VerseCard = React.memo(function VerseCard({
               {translationSource !== 'saheeh' && altTrText && (
                 <p className="tr-line">
                   <span className="verse-num-inline">{verse.n}.</span> {altTrText}
-                  {translationSource === 'both' && <span className="tr-tag">Abdel Haleem</span>}
+                  {translationSource === 'both' && (
+                    <span className="tr-tag">
+                      {TRANSLATIONS.find((t) => t.id === 'haleem')?.label || 'Abdel Haleem'}
+                    </span>
+                  )}
                 </p>
               )}
             </div>
