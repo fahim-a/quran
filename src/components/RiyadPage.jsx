@@ -55,6 +55,39 @@ function HighlightTokens({ text, tokens, mode = 'latin' }) {
   return <>{out}</>;
 }
 
+const NARRATION_BREAK_RE = /^(?:Another narration|In a narration|In Muslim|Al-Bukhari added|Muslim added|And in another narration)/i;
+
+function splitReadableParagraphs(text, maxChars = 420) {
+  const raw = String(text || '').trim();
+  if (!raw) return [];
+  const blocks = raw.split(/\n+/).map((b) => b.trim()).filter(Boolean);
+  const out = [];
+  for (const block of blocks) {
+    if (block.length <= maxChars) {
+      out.push(block);
+      continue;
+    }
+    const sentences = block.split(/(?<=[.!?]["”']?)\s+(?=[A-Z"“‘'(])/).filter(Boolean);
+    if (sentences.length <= 1) {
+      out.push(block);
+      continue;
+    }
+    let buf = '';
+    for (const s of sentences) {
+      const trimmed = s.trim();
+      if (!trimmed) continue;
+      if (buf && (NARRATION_BREAK_RE.test(trimmed) || buf.length + 1 + trimmed.length > maxChars)) {
+        out.push(buf);
+        buf = trimmed;
+      } else {
+        buf = buf ? `${buf} ${trimmed}` : trimmed;
+      }
+    }
+    if (buf) out.push(buf);
+  }
+  return out;
+}
+
 const RiyadHadithCard = React.memo(function RiyadHadithCard({
   h,
   bookEn,
@@ -155,7 +188,7 @@ const RiyadHadithCard = React.memo(function RiyadHadithCard({
         className="verse-full-translation"
         style={{ marginTop: '0.45rem', paddingTop: 0, borderTop: 'none' }}
       >
-        {h.en.split(/\n\n+/).map((para, i) => (
+        {splitReadableParagraphs(h.en).map((para, i) => (
           <p key={i} className="tr-line">
             <HighlightTokens text={para} tokens={latinTokens} />
           </p>
@@ -173,7 +206,7 @@ const RiyadHadithCard = React.memo(function RiyadHadithCard({
             </span>
           </div>
           {explain.exp &&
-            explain.exp.split(/\n\n+/).map((p, idx) => (
+            splitReadableParagraphs(explain.exp).map((p, idx) => (
               <p key={idx} className="tafsir-text">
                 {p}
               </p>

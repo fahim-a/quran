@@ -804,4 +804,44 @@ describe('RiyadPage', () => {
     globalThis.fetch = origFetch;
     localStorage.clear();
   });
+
+  it('splits long single-block English hadiths into multiple readable paragraphs', async () => {
+    localStorage.clear();
+    const longEn =
+      'One day the Prophet (ﷺ) sat with his Companions and reminded them to be steadfast in faith and kind to neighbors. ' +
+      'He explained that sincerity in every small action elevates a believer far above outward appearances. ' +
+      'Then a man stood up and asked which deeds are most beloved to Allah in times of ease and hardship. ' +
+      'The Messenger of Allah (ﷺ) answered that consistent good deeds, truthful speech, and patience with family bring lasting peace. ' +
+      'Another narration adds that whoever conceals the faults of a fellow believer will have their own faults concealed on the Day of Resurrection.';
+
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (url) => {
+      if (String(url).includes('riyad/index.json')) {
+        return {
+          ok: true,
+          json: async () => ({
+            title: 'Riyad as-Salihin',
+            total: 1,
+            books: [{ id: 0, ar: 'كتاب المقدمات', en: 'The Book of Miscellany', count: 1, from: 1, to: 1, chapters: [] }],
+          }),
+        };
+      }
+      if (String(url).includes('riyad/0.json')) {
+        return {
+          ok: true,
+          json: async () => [{ n: 1, c: 0, ch: 'Sincerity', ar: '', nar: 'Abu Hurairah:', en: longEn }],
+        };
+      }
+      return { ok: true, json: async () => ({}) };
+    });
+
+    const { container } = render(<RiyadPage open onClose={vi.fn()} activeFontFamily="serif" />);
+    expect(await screen.findByText(/One day the Prophet/i)).toBeInTheDocument();
+    const paragraphs = container.querySelectorAll('.verse-full-translation p.tr-line');
+    expect(paragraphs.length).toBeGreaterThanOrEqual(2);
+    expect([...paragraphs].map((p) => p.textContent).join(' ')).toContain('concealed on the Day of Resurrection');
+
+    globalThis.fetch = origFetch;
+    localStorage.clear();
+  });
 });
