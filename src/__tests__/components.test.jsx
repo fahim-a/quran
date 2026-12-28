@@ -740,6 +740,7 @@ describe('RiyadPage', () => {
             total: 1896,
             books: [
               { id: 0, ar: 'كتاب المقدمات', en: 'The Book of Miscellany', count: 2, from: 1, to: 679, chapters: [] },
+              { id: 1, ar: 'كتاب الأدب', en: 'The Book of Good Manners', count: 1, from: 680, to: 726, chapters: [] },
             ],
           }),
         };
@@ -753,6 +754,14 @@ describe('RiyadPage', () => {
           ],
         };
       }
+      if (String(url).includes('riyad/1.json')) {
+        return {
+          ok: true,
+          json: async () => [
+            { n: 680, c: 1, ch: 'Modesty', ar: 'إن الحياء من الإيمان', nar: "Ibn 'Umar:", en: 'Modesty.' },
+          ],
+        };
+      }
       return { ok: true, json: async () => [] };
     });
 
@@ -761,6 +770,12 @@ describe('RiyadPage', () => {
     await waitFor(() => {
       expect(scrollSpy).toHaveBeenCalled();
     });
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Select Riyad-us-Saliheen book' }), {
+      target: { value: '1' },
+    });
+    expect(await screen.findByText('Hadith #680')).toBeInTheDocument();
+    expect(window.location.hash).toBe('#riyad');
 
     window.location.hash = '';
     globalThis.fetch = origFetch;

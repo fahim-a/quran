@@ -413,6 +413,7 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        if (activeViewRef.current === 'riyad') return;
         e.preventDefault();
         openFullSearch();
         return;
@@ -1281,11 +1282,13 @@ export default function App() {
       return { items, total };
     }
     const qNorm = normalizeLatin(q);
+    const qTokens = qNorm.split(/\s+/).filter((t) => t.length >= 2);
     const qAr = normalizeArabic(q);
     const items = [];
     let total = 0;
     for (const [s, n, tr, ar, trNorm, arNorm] of searchIndex) {
-      if ((qNorm.length >= 2 && trNorm.includes(qNorm)) || (qAr && arNorm.includes(qAr))) {
+      const latinOk = qTokens.length > 0 && qTokens.every((t) => trNorm.includes(t));
+      if (latinOk || (qAr && arNorm.includes(qAr))) {
         total += 1;
         if (items.length < 40) items.push({ s, n, tr, ar });
       }
@@ -1632,6 +1635,7 @@ export default function App() {
                 onOpenLearn={() => openPageView('learn')}
                 onOpenGuide={() => openPageView('guide')}
                 activeFontFamily={activeFontFamily}
+                arabicRem={arabicRem}
               />
             </Suspense>
           ) : (

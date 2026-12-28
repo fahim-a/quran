@@ -62,6 +62,7 @@ const RiyadHadithCard = React.memo(function RiyadHadithCard({
   isCopied,
   showArabic,
   activeFontFamily,
+  arabicRem = 2.8,
   latinTokens,
   arabicTokens,
   onSelectBook,
@@ -122,7 +123,10 @@ const RiyadHadithCard = React.memo(function RiyadHadithCard({
           className="riyad-arabic"
           dir="rtl"
           lang="ar"
-          style={{ fontFamily: activeFontFamily }}
+          style={{
+            fontFamily: activeFontFamily,
+            fontSize: `${Math.max(1.25, Math.min(2.4, arabicRem * 0.56)).toFixed(2)}rem`,
+          }}
         >
           <HighlightTokens text={h.ar} tokens={arabicTokens} mode="arabic" />
         </p>
@@ -153,6 +157,7 @@ export function RiyadPage({
   onOpenLearn,
   onOpenGuide,
   activeFontFamily,
+  arabicRem = 2.8,
 }) {
   const [indexData, setIndexData] = useState(null);
   const [bookId, setBookId] = useState(() => {
@@ -183,6 +188,7 @@ export function RiyadPage({
   const pendingHadithRef = useRef(null);
   const lastDeepLinkRef = useRef('');
   const sentinelRef = useRef(null);
+  const searchInputRef = useRef(null);
   const deferredQuery = useDeferredValue(query);
 
   useEffect(() => {
@@ -491,17 +497,55 @@ export function RiyadPage({
     [showArabic]
   );
 
-  const handleSelectBook = useCallback((nextBookId) => {
-    setQuery('');
-    setActiveChapter('');
-    setBookId(nextBookId);
+  const clearHadithHash = useCallback(() => {
+    lastDeepLinkRef.current = '';
+    if (/^#riyad:\d+$/i.test(window.location.hash)) {
+      window.history.replaceState(null, '', `${window.location.pathname}#riyad`);
+    }
   }, []);
 
-  const handleSelectChapter = useCallback((nextBookId, chapterTitle) => {
-    setQuery('');
-    setBookId(nextBookId);
-    setActiveChapter(chapterTitle);
-  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        e.stopPropagation();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+        return;
+      }
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) {
+        return;
+      }
+      if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key === '/') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [open]);
+
+  const handleSelectBook = useCallback(
+    (nextBookId) => {
+      clearHadithHash();
+      setQuery('');
+      setActiveChapter('');
+      setBookId(nextBookId);
+    },
+    [clearHadithHash]
+  );
+
+  const handleSelectChapter = useCallback(
+    (nextBookId, chapterTitle) => {
+      clearHadithHash();
+      setQuery('');
+      setBookId(nextBookId);
+      setActiveChapter(chapterTitle);
+    },
+    [clearHadithHash]
+  );
 
   if (!open) return null;
 
@@ -560,18 +604,6 @@ export function RiyadPage({
               Live Guide
             </button>
           )}
-          {visibleCount < searchResults.items.length && (
-            <div style={{ display: 'flex', justifyContent: 'center', marginTop: '0.75rem' }}>
-              <button
-                type="button"
-                className="pill-btn"
-                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-              >
-                Show {Math.min(PAGE_SIZE, searchResults.items.length - visibleCount)} more (
-                {searchResults.items.length - visibleCount} remaining)
-              </button>
-            </div>
-          )}
         </div>
       </div>
 
@@ -595,6 +627,7 @@ export function RiyadPage({
               aria-label="Select Riyad-us-Saliheen book"
               value={bookId}
               onChange={(e) => {
+                clearHadithHash();
                 setQuery('');
                 setActiveChapter('');
                 setBookId(Number(e.target.value));
@@ -617,6 +650,7 @@ export function RiyadPage({
                 aria-label="Filter by chapter"
                 value={activeChapter}
                 onChange={(e) => {
+                  clearHadithHash();
                   setQuery('');
                   setActiveChapter(e.target.value);
                 }}
@@ -638,6 +672,7 @@ export function RiyadPage({
               disabled={activeBookIdx <= 0}
               onClick={() => {
                 if (activeBookIdx > 0) {
+                  clearHadithHash();
                   setQuery('');
                   setActiveChapter('');
                   setBookId(books[activeBookIdx - 1].id);
@@ -653,6 +688,7 @@ export function RiyadPage({
               disabled={activeBookIdx < 0 || activeBookIdx >= books.length - 1}
               onClick={() => {
                 if (activeBookIdx >= 0 && activeBookIdx < books.length - 1) {
+                  clearHadithHash();
                   setQuery('');
                   setActiveChapter('');
                   setBookId(books[activeBookIdx + 1].id);
@@ -667,6 +703,7 @@ export function RiyadPage({
 
         <div className="riyad-controls-row">
           <input
+            ref={searchInputRef}
             type="search"
             className="search-input"
             style={{ flex: 1, minWidth: '200px' }}
@@ -876,6 +913,7 @@ export function RiyadPage({
                 isCopied={copiedId === h.n}
                 showArabic={showArabic}
                 activeFontFamily={activeFontFamily}
+                arabicRem={arabicRem}
                 latinTokens={queryTokens.latin}
                 arabicTokens={arabicTokens}
                 onSelectBook={handleSelectBook}

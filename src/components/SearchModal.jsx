@@ -1,17 +1,34 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ICONS, PROPHETS_INDEX, QUICK_JUMPS, QURAN_DUAS, SAJDAH_LIST, SUNNAH_SURAHS, TOPICS } from '../constants';
-import { findHighlightRanges } from '../utils/arabic';
+import { findHighlightRanges, normalizeLatin } from '../utils/arabic';
 import { Icon } from './Icon';
 
 function HighlightText({ text, query, mode = 'latin' }) {
   const q = String(query || '').trim();
   if (!q || q.startsWith('root:') || !text) return text;
-  const ranges = findHighlightRanges(text, q, mode);
-  if (ranges.length === 0) return text;
   const raw = String(text);
+  let ranges = [];
+  if (mode === 'latin') {
+    const tokens = normalizeLatin(q).split(/\s+/).filter((t) => t.length >= 2);
+    for (const tok of tokens) {
+      ranges.push(...findHighlightRanges(raw, tok, 'latin'));
+    }
+  } else {
+    ranges = findHighlightRanges(raw, q, mode);
+  }
+  if (ranges.length === 0) return text;
+  ranges.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  const merged = [];
+  for (const [s, e] of ranges) {
+    if (merged.length > 0 && s <= merged[merged.length - 1][1]) {
+      merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], e);
+    } else {
+      merged.push([s, e]);
+    }
+  }
   const nodes = [];
   let cursor = 0;
-  ranges.forEach(([start, end], idx) => {
+  merged.forEach(([start, end], idx) => {
     if (start > cursor) nodes.push(raw.slice(cursor, start));
     nodes.push(
       <mark key={idx} className="search-hit">

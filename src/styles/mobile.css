@@ -383,4 +383,32 @@
   .subpage-view .help-modal-body {
     padding: 0.85rem 0.9rem 1.2rem;
   }
+
+  .riyad-controls-row .select-wrap {
+    min-width: 0 !important;
+    width: 100%;
+  }
+
+  .riyad-controls-row .mushaf-select {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .riyad-topics-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 0.15rem;
+  }
+
+  .riyad-topics-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .riyad-topics-row .pill-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
 }

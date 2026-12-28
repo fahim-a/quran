@@ -224,6 +224,17 @@ describe('App integration flows', () => {
     const marks = document.querySelectorAll('.search-modal mark.search-hit');
     expect(marks.length).toBeGreaterThanOrEqual(2);
     expect(marks[0].textContent).toBe('Allāh');
+
+    // Multi-word non-contiguous context search matches & highlights both tokens
+    fireEvent.change(searchInput, { target: { value: 'rely loves' } });
+    await waitFor(() => {
+      expect(screen.getByText('1 match')).toBeInTheDocument();
+    });
+    const multiMarks = [...document.querySelectorAll('.search-modal mark.search-hit')].map((m) =>
+      m.textContent.toLowerCase()
+    );
+    expect(multiMarks).toContain('rely');
+    expect(multiMarks).toContain('loves');
   });
 
   it('preserves #riyad URL hash on initial load without overwriting it to #1', async () => {
