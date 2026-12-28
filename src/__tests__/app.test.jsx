@@ -225,4 +225,13 @@ describe('App integration flows', () => {
     expect(marks.length).toBeGreaterThanOrEqual(2);
     expect(marks[0].textContent).toBe('Allāh');
   });
+
+  it('preserves #riyad URL hash on initial load without overwriting it to #1', async () => {
+    window.location.hash = '#riyad';
+    render(<App />);
+    await waitFor(() => {
+      expect(document.title).toBe('Riyad-us-Saliheen — mushaf.ca');
+    });
+    expect(window.location.hash).toBe('#riyad');
+  });
 });

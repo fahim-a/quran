@@ -620,7 +620,7 @@ export default function App() {
     pendingAyahRef.current = null;
     setStorage('quran_last_surah', String(surahId));
     const curHash = window.location.hash.replace(/^#/, '').toLowerCase();
-    if (curHash !== 'learn' && curHash !== 'guide') {
+    if (curHash !== 'learn' && curHash !== 'guide' && curHash !== 'riyad' && !curHash.startsWith('riyad:')) {
       const nextHash = targetAyah && targetAyah > 1 ? `#${surahId}:${targetAyah}` : `#${surahId}`;
       window.history.replaceState(null, '', `${window.location.pathname}${nextHash}`);
     }
