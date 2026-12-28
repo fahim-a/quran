@@ -12,10 +12,24 @@ export function WordLookupBar({
   onClose,
 }) {
   const [livePos, setLivePos] = useState(inspectedWord?.pos || null);
+  const barRef = React.useRef(null);
 
   useEffect(() => {
-    setLivePos(inspectedWord?.pos || null);
-    if (!inspectedWord?.pos) return undefined;
+    if (!inspectedWord?.pos) {
+      setLivePos(null);
+      return undefined;
+    }
+    const clampPos = (p) => {
+      const half = Math.min(230, Math.max(185, (barRef.current?.offsetWidth || 360) / 2 + 16));
+      return {
+        ...p,
+        left: Math.max(half, Math.min(window.innerWidth - half, p.left)),
+      };
+    };
+    setLivePos(clampPos(inspectedWord.pos));
+    requestAnimationFrame(() => {
+      if (barRef.current) setLivePos((cur) => (cur ? clampPos(cur) : cur));
+    });
 
     let rafId = 0;
     const syncPosition = () => {
@@ -29,8 +43,9 @@ export function WordLookupBar({
           onClose();
           return;
         }
+        const barHalf = Math.min(220, Math.max(170, (barRef.current?.offsetWidth || 360) / 2 + 16));
         setLivePos({
-          left: Math.max(140, Math.min(window.innerWidth - 140, rect.left + rect.width / 2)),
+          left: Math.max(barHalf, Math.min(window.innerWidth - barHalf, rect.left + rect.width / 2)),
           top: rect.top > 130 ? rect.top - 10 : rect.bottom + 10,
           above: rect.top > 130,
         });
@@ -52,6 +67,7 @@ export function WordLookupBar({
 
   return (
     <div
+      ref={barRef}
       className={`word-lookup-bar ${livePos ? 'anchored' : ''} ${
         livePos?.above ? 'above' : 'below'
       }`}
@@ -100,12 +116,15 @@ export function WordLookupBar({
             <button
               type="button"
               className="lookup-root-btn"
-              dir="rtl"
-              lang="ar"
+              dir="ltr"
               title="Explore other verses sharing this 3-letter Arabic root"
               onClick={() => onOpenRoot(inspectedWord.rawRoot)}
             >
-              · Root: {inspectedWord.root} ↗
+              · Root:{' '}
+              <span dir="rtl" lang="ar">
+                {inspectedWord.root}
+              </span>{' '}
+              ↗
             </button>
           )}
         </span>

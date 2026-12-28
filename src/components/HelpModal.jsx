@@ -229,7 +229,7 @@ export function HelpModal({ open, onClose, onOpenLearn, activeFontFamily }) {
                     <strong>Themes:</strong> Switch between <strong>Dark</strong>, <strong>Dark Sepia</strong>, <strong>Sepia</strong> (warm low-glare paper), and <strong>Light</strong> from the palette dropdown in the top bar.
                   </li>
                   <li>
-                    <strong>Reading Modes (Options ▾):</strong> Organized into 4 compact tabs (<strong>Reading · Appearance · Audio · More</strong>) with a <strong>Minimize ▲</strong> button. Pick a mutually exclusive <strong>View</strong> — <strong>Continuous</strong>, <strong>Word-by-Word</strong> (<code>w</code>), <strong>Single Verse</strong> (<code>z</code>, supports mobile swipe &amp; <code>←/→</code> keys), or <strong>Page (604)</strong> — plus <strong>Split View</strong> and <strong>Focus</strong> (<code>f</code>, with a floating <strong>Exit Focus</strong> pill). Your scroll place is preserved when toggling views, and you can minimize the top bar (<code>▲</code>) or tap outside Options to close it.
+                    <strong>Reading Modes (Options ▾):</strong> Organized into 4 compact tabs (<strong>Reading · Appearance · Audio · More</strong>) with a <strong>Minimize ▲</strong> button. Pick a mutually exclusive <strong>View</strong> — <strong>Continuous</strong> (or toggle off Translation &amp; Pronunciation for <strong>Pure Mushaf Flow</strong>), <strong>Word-by-Word</strong> (<code>w</code>), <strong>Single Verse</strong> (<code>z</code>, supports cross-surah mobile swipe &amp; <code>←/→</code> keys), or <strong>Page (604)</strong> (renders full Madani pages including multi-surah shared pages with inline surah dividers) — plus <strong>Split View</strong>, <strong>Focus</strong> (<code>f</code>, with a floating <strong>Exit Focus</strong> pill), and hands-free <strong>Auto-Scroll</strong> (<code>Slow / Medium</code> with a floating stop pill).
                   </li>
                   <li>
                     <strong>Scripts, Fonts &amp; Tashkeel Peek (Options ▾ → Appearance):</strong> Switch between <strong>Uthmani</strong>, <strong>IndoPak</strong> (auto-selects <em>Noto Nastaliq Urdu</em>), and <strong>Imlaei</strong>, toggle <strong>Tajweed</strong> and <strong>Tashkeel</strong> (with tap-to-peek vowel reveal when hidden), and adjust <strong>Size</strong> and <strong>Spacing</strong> sliders.
@@ -262,7 +262,7 @@ export function HelpModal({ open, onClose, onOpenLearn, activeFontFamily }) {
                     <strong>12 Reciters with Word Sync:</strong> Choose from <strong>Alafasy</strong>, <strong>Al-Husary</strong> (Standard &amp; <em>Muʿallim</em>), <strong>Al-Minshawi</strong> (Murattal &amp; Mujawwad), <strong>Abdul Basit</strong> (Murattal &amp; Mujawwad), <strong>As-Sudais</strong>, <strong>Ash-Shuraym</strong>, <strong>Abu Bakr al-Shatri</strong>, <strong>Hani ar-Rifai</strong>, or <strong>Al-Tablawi</strong> in <strong>Options ▾ → Audio</strong>.
                   </li>
                   <li>
-                    <strong>Floating Mini-Player, Live A–B Loop &amp; Repeat Pause:</strong> Pause/Resume (<code>Space</code>), jump back to the currently recited word with <strong>Focus</strong>, rewind <strong>-10s</strong>, scrub the timeline, cycle speed (<code>0.75x / 1x / 1.25x / 1.5x</code>), cycle ayah <strong>Repeat</strong> (<code>1× / 3× / 5× / ∞</code>), loop a multi-verse <strong>A–B</strong> range (starts immediately on <strong>Loop</strong> and updates live mid-playback), add a <strong>Repeat-After-Reciter Pause</strong> (<code>2s / 4s / 6s</code>), start <strong>Play From Here</strong> from any verse&apos;s <strong>More / Share</strong> menu, switch reciters seamlessly mid-ayah, or set a <strong>Sleep</strong> timer.
+                    <strong>Floating Mini-Player, Live A–B Loop &amp; Repeat Pause:</strong> Pause/Resume (<code>Space</code>), step <strong>Prev / Next Ayah</strong> (<code>|&lt;</code> / <code>&gt;|</code>), jump back to the currently recited word with <strong>Focus</strong>, rewind <strong>-10s</strong>, scrub the timeline (for both full surahs and single ayahs), cycle speed (<code>0.75x / 1x / 1.25x / 1.5x</code>), cycle ayah <strong>Repeat</strong> (<code>1× / 3× / 5× / ∞</code>), loop a multi-verse <strong>A–B</strong> range (starts immediately on <strong>Loop</strong> and updates live mid-playback), add a <strong>Repeat-After-Reciter Pause</strong> (<code>2s / 4s / 6s</code>), start <strong>Play From Here</strong> from any verse&apos;s <strong>More / Share</strong> menu, switch reciters seamlessly mid-ayah, or set a <strong>Sleep</strong> timer.
                   </li>
                 </ul>
               </div>
@@ -271,7 +271,7 @@ export function HelpModal({ open, onClose, onOpenLearn, activeFontFamily }) {
                 <h3>Navigation, Sharing &amp; Offline</h3>
                 <ul>
                   <li>
-                    <strong>Auto-Resume, Scroll-Synced Juz/Page &amp; Deep-Links (<code>Ctrl+K</code>):</strong> Live <code>Juz · Page</code> indicator updates as you scroll, auto-resumes your last read verse on reload, and lets you jump to any ayah inline or via <code>Ctrl+K</code> (English, Arabic, <code>2:255</code>, transliterations like <code>kursi</code>/<code>yasin</code>, Du&apos;as, 15 Sajdah verses, and <strong>Stories of the Prophets</strong> — press <code>Enter</code> to jump directly). URLs sync via <code>#S:A</code> and <code>?s=S&amp;a=A</code>.
+                    <strong>4-Tab Sidebar, Auto-Resume &amp; Deep-Links (<code>Ctrl+K</code>):</strong> Browse by <strong>Surahs</strong> (Mushaf 1–114 or chronological <strong>Revelation Order</strong>), <strong>Juz (30)</strong>, <strong>Pages (604)</strong>, or <strong>Famous Passages</strong>. Live <code>Juz · Page</code> updates as you scroll and auto-resumes your last read verse on reload. Press <code>Ctrl+K</code> to search all 6,236 ayat in plain English (<code>Allah</code>, <code>Quran</code>), Arabic, or <code>root:...</code> (with highlighted matches and <code>↑ / ↓ + Enter</code> result navigation), or jump straight to <code>2:255</code>, any surah/verse name (<code>baqarah 255</code>, <code>maidah</code>, <code>yasin</code>), Du&apos;as, 15 Sajdah verses, or <strong>Stories of the Prophets</strong>.
                   </li>
                   <li>
                     <strong>Learn Arabic &amp; Live Guide Pages (<code>#learn</code> · <code>#guide</code>):</strong> Open <strong>Learn Arabic</strong> in the header for a dedicated full-page experience with the 28-letter spotlight &amp; <strong>Letter Quiz</strong>, 4-Form Connecting Letters Cheat Sheet, Build-a-Word Sandbox, Tashkeel guide, 28 real Qur&apos;anic words with reciter audio &amp; <strong>Audio Quiz</strong>, Interactive Tajweed Color Spotter, and <strong>Sun vs. Moon Letter Sorter</strong>.
@@ -280,7 +280,7 @@ export function HelpModal({ open, onClose, onOpenLearn, activeFontFamily }) {
                     <strong>Share &amp; Bookmarks:</strong> Save and inline-rename (<code>✎</code>) multiple bookmarks in the top bar and mark completed surahs with <strong>Mark Read</strong>. Each verse header has 4 clean icons (<strong>Play</strong>, <strong>Tafsīr</strong>, <strong>More / Share</strong>, <strong>Bookmark</strong>) — open <strong>More / Share</strong> for <strong>Play From Here</strong>, <strong>Add/Edit Study Note</strong>, copying text/quote links, or downloading themed PNG quote cards (using your active translation &amp; Arabic font across all 4 themes).
                   </li>
                   <li>
-                    <strong>Offline Mode &amp; JSON Backup:</strong> Click <strong>Options ▾ → More → Offline (~32 MB)</strong> to cache surahs, Tafsīrs, Rukūʿs, Roots, search, timings, and fonts locally (shows <strong>Update Offline</strong> when you switch reciter or translation), or use <strong>Export / Import Backup</strong> to save and restore your bookmarks, notes, and settings across devices.
+                    <strong>Offline Mode &amp; JSON Backup:</strong> Click <strong>Options ▾ → More → Offline (~32 MB)</strong> (cancelable anytime) to cache all 114 surahs, Tafsīrs, Rukūʿs, Roots, search, timings, and all 4 Arabic fonts locally (shows <strong>Update Offline</strong> when you switch reciter or translation), or use <strong>Export / Import Backup</strong> to save and restore your bookmarks, notes, and settings across devices.
                   </li>
                 </ul>
               </div>
@@ -314,7 +314,7 @@ export function HelpModal({ open, onClose, onOpenLearn, activeFontFamily }) {
                 <h3>Keyboard Shortcuts (Desktop)</h3>
                 <ul>
                   <li><code>←</code> / <code>→</code> — Previous / Next Surah (or Prev / Next Ayah in Single Verse mode)</li>
-                  <li><code>Ctrl+K</code> / <code>Cmd+K</code> — Open full-Qur'an search &amp; <code>S:N</code> jump</li>
+                  <li><code>Ctrl+K</code> / <code>Cmd+K</code> — Open full-Qur&apos;an search (<code>↑</code> / <code>↓</code> + <code>Enter</code> to navigate results, or type <code>2:255</code> / <code>baqarah 255</code>)</li>
                   <li><code>/</code> — Open sidebar &amp; focus Surah / Juz / Page filter</li>
                   <li><code>Space</code> — Pause / Resume audio mini-player</li>
                   <li><code>w</code> — Toggle Word-by-Word mode</li>
@@ -335,7 +335,7 @@ export function HelpModal({ open, onClose, onOpenLearn, activeFontFamily }) {
                     <a href="https://github.com/mustafa0x/quran-morphology" target="_blank" rel="noopener noreferrer">quran-morphology</a>.
                   </li>
                   <li>
-                    <strong>Last Data Sync:</strong> {lastSynced || '2026-12-26'}
+                    <strong>Last Data Sync:</strong> {lastSynced || '2026-12-27'}
                   </li>
                 </ul>
               </div>

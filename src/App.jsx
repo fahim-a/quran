@@ -1327,7 +1327,7 @@ export default function App() {
     const rect = event?.currentTarget?.getBoundingClientRect();
     const pos = rect
       ? {
-          left: Math.max(140, Math.min(window.innerWidth - 140, rect.left + rect.width / 2)),
+          left: Math.max(200, Math.min(window.innerWidth - 200, rect.left + rect.width / 2)),
           top: rect.top > 130 ? rect.top - 10 : rect.bottom + 10,
           above: rect.top > 130,
         }

@@ -849,7 +849,8 @@
 .word-lookup-bar.anchored {
   bottom: auto;
   z-index: 45;
-  max-width: calc(100vw - 1.5rem);
+  width: max-content;
+  max-width: min(440px, calc(100vw - 1.5rem));
 }
 
 .word-lookup-bar.anchored.above {
@@ -1015,6 +1016,11 @@
   color: var(--accent);
   cursor: pointer;
   text-decoration: underline dotted;
+  unicode-bidi: isolate;
+}
+
+.lookup-root-btn [dir="rtl"] {
+  unicode-bidi: isolate;
 }
 
 .lookup-root-btn:hover {
