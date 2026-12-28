@@ -1,4 +1,14 @@
 @media (max-width: 900px) {
+  .verse-card.split-view .verse-content-grid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .verse-card.split-view .verse-arabic-col,
+  .verse-card.split-view .verse-translation-col {
+    order: 0;
+  }
+
   .mini-player-bar {
     max-width: calc(100vw - 1.5rem);
   }
