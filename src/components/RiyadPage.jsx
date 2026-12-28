@@ -295,25 +295,6 @@ export function RiyadPage({
   }, [open, bookId]);
 
   useEffect(() => {
-    if (!open || explainByBook[bookId] || explainFetchingRef.current.has(bookId)) return;
-    explainFetchingRef.current.add(bookId);
-    fetch(`./data/riyad/explain/${bookId}.json`)
-      .then((r) => (r.ok ? r.json() : {}))
-      .then((data) => {
-        setExplainByBook((prev) => ({
-          ...prev,
-          [bookId]: data && typeof data === 'object' ? data : {},
-        }));
-      })
-      .catch(() => {
-        setExplainByBook((prev) => ({ ...prev, [bookId]: {} }));
-      })
-      .finally(() => {
-        explainFetchingRef.current.delete(bookId);
-      });
-  }, [open, bookId, explainByBook]);
-
-  useEffect(() => {
     setStorage('quran_riyad_ar', showArabic ? '1' : '0');
   }, [showArabic]);
 
@@ -545,6 +526,34 @@ export function RiyadPage({
     return () => io.disconnect();
   }, [open, loading, allLoading, visibleCount, searchResults.items.length]);
 
+  const visibleItems = useMemo(
+    () => searchResults.items.slice(0, visibleCount),
+    [searchResults.items, visibleCount]
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    const neededBooks = [...new Set([bookId, ...visibleItems.map((h) => h.c)])];
+    for (const c of neededBooks) {
+      if (explainByBook[c] || explainFetchingRef.current.has(c)) continue;
+      explainFetchingRef.current.add(c);
+      fetch(`./data/riyad/explain/${c}.json`)
+        .then((r) => (r.ok ? r.json() : {}))
+        .then((data) => {
+          setExplainByBook((prev) => ({
+            ...prev,
+            [c]: data && typeof data === 'object' ? data : {},
+          }));
+        })
+        .catch(() => {
+          setExplainByBook((prev) => ({ ...prev, [c]: {} }));
+        })
+        .finally(() => {
+          explainFetchingRef.current.delete(c);
+        });
+    }
+  }, [open, bookId, visibleItems, explainByBook]);
+
   const arabicTokens = useMemo(
     () => (queryTokens.arabic ? [queryTokens.arabic] : []),
     [queryTokens.arabic]
@@ -585,6 +594,12 @@ export function RiyadPage({
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e) => {
+      if (e.key === 'Escape' && openExplainId !== null) {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpenExplainId(null);
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         e.stopPropagation();
@@ -603,7 +618,7 @@ export function RiyadPage({
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [open]);
+  }, [open, openExplainId]);
 
   const handleSelectBook = useCallback(
     (nextBookId) => {
@@ -631,7 +646,6 @@ export function RiyadPage({
   const activeChapterIdx = activeChapter
     ? chaptersList.findIndex((c) => c.title === activeChapter)
     : -1;
-  const visibleItems = searchResults.items.slice(0, visibleCount);
 
   const handleJumpHadith = (e) => {
     e.preventDefault();
@@ -924,11 +938,7 @@ export function RiyadPage({
                 key={b.id}
                 type="button"
                 className="pill-btn active"
-                onClick={() => {
-                  setQuery('');
-                  setActiveChapter('');
-                  setBookId(b.id);
-                }}
+                onClick={() => handleSelectBook(b.id)}
               >
                 {b.en} ({b.count})
               </button>
@@ -947,11 +957,7 @@ export function RiyadPage({
                 type="button"
                 className="pill-btn"
                 title={ch.bookEn}
-                onClick={() => {
-                  setQuery('');
-                  setBookId(ch.bookId);
-                  setActiveChapter(ch.title);
-                }}
+                onClick={() => handleSelectChapter(ch.bookId, ch.title)}
               >
                 {ch.title} ({ch.count})
               </button>

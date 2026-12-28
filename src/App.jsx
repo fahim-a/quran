@@ -458,7 +458,7 @@ export default function App() {
           e.preventDefault();
           togglePauseAudio();
         }
-      } else if (e.key === '/') {
+      } else if (e.key === '/' && activeView === 'mushaf') {
         e.preventDefault();
         setSidebarOpen(true);
         requestAnimationFrame(() => searchInputRef.current?.focus());
