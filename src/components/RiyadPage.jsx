@@ -67,8 +67,9 @@ export function RiyadPage({
       const num = Number(saved);
       if (num >= 0 && num <= 19) return num;
     }
-    return 1;
+    return 0;
   });
+  const [activeChapter, setActiveChapter] = useState('');
   const [hadiths, setHadiths] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -172,16 +173,15 @@ export function RiyadPage({
       })
       .then((rows) => {
         setAllRows(
-          rows.map(([n, c, nar, en, ar]) => {
-            const b = bookMap.get(c);
+          rows.map((row) => {
+            const h = Array.isArray(row)
+              ? { n: row[0], c: row[1], ch: '', nar: row[2], en: row[3], ar: row[4] }
+              : row;
+            const b = bookMap.get(h.c);
             return {
-              n,
-              c,
-              nar,
-              en,
-              ar,
-              enNorm: normalizeLatin(`${b?.en || ''} ${nar} ${en}`),
-              arNorm: normalizeArabic(`${b?.ar || ''} ${ar}`),
+              ...h,
+              enNorm: normalizeLatin(`${b?.en || ''} ${h.ch || ''} ${h.nar || ''} ${h.en || ''}`),
+              arNorm: normalizeArabic(`${b?.ar || ''} ${h.ar || ''}`),
             };
           })
         );
@@ -217,6 +217,22 @@ export function RiyadPage({
     });
   }, [books, deferredQuery, bookOnlySearch, queryTokens]);
 
+  const matchingChapters = useMemo(() => {
+    const q = deferredQuery.trim();
+    if (q.length < 2 || bookOnlySearch || queryTokens.latin.length === 0) return [];
+    const hits = [];
+    for (const b of books) {
+      for (const ch of b.chapters || []) {
+        const chNorm = normalizeLatin(ch.title);
+        if (queryTokens.latin.every((t) => chNorm.includes(t))) {
+          hits.push({ ...ch, bookId: b.id, bookEn: b.en });
+          if (hits.length >= 12) return hits;
+        }
+      }
+    }
+    return hits;
+  }, [books, deferredQuery, bookOnlySearch, queryTokens]);
+
   const searchResults = useMemo(() => {
     const q = deferredQuery.trim();
     const matchesRow = (enNorm, arNorm, num) => {
@@ -242,9 +258,10 @@ export function RiyadPage({
 
     const matched = hadiths.filter((h) => {
       if (savedOnly && !bookmarkSet.has(h.n)) return false;
+      if (activeChapter && !q && h.ch !== activeChapter) return false;
       const b = bookMap.get(h.c);
       return matchesRow(
-        normalizeLatin(`${b?.en || ''} ${h.nar} ${h.en}`),
+        normalizeLatin(`${b?.en || ''} ${h.ch || ''} ${h.nar} ${h.en}`),
         normalizeArabic(`${b?.ar || ''} ${h.ar}`),
         h.n
       );
@@ -259,6 +276,7 @@ export function RiyadPage({
     allRows,
     isGlobalSearch,
     savedOnly,
+    activeChapter,
     deferredQuery,
     queryTokens,
     bookmarkSet,
@@ -291,6 +309,7 @@ export function RiyadPage({
     if (!num || num < 1 || num > (indexData?.total || 1896)) return;
     const matchBook = books.find((b) => num >= b.from && num <= b.to);
     setQuery('');
+    setActiveChapter('');
     setSavedOnly(false);
     setJumpInput('');
     if (matchBook && matchBook.id !== bookId) {
@@ -332,7 +351,7 @@ export function RiyadPage({
       </div>
 
       <div className="riyad-hero">
-        <div className="hero-badge">Imam An-Nawawī · 20 Books · 1,896 Hadiths</div>
+        <div className="hero-badge">Imam An-Nawawī · 20 Books · 366 Chapters · 1,896 Hadiths</div>
         <h1 className="arabic-title" dir="rtl" lang="ar">
           رِيَاضُ الصَّالِحِينَ
         </h1>
@@ -352,6 +371,7 @@ export function RiyadPage({
               value={bookId}
               onChange={(e) => {
                 setQuery('');
+                setActiveChapter('');
                 setBookId(Number(e.target.value));
               }}
             >
@@ -363,6 +383,29 @@ export function RiyadPage({
             </select>
           </label>
 
+          {activeBook?.chapters?.length > 0 && (
+            <label className="select-wrap" style={{ flex: 1, minWidth: '220px' }}>
+              <span className="toolbar-label">Chapter</span>
+              <select
+                className="mushaf-select"
+                style={{ flex: 1, minWidth: 0 }}
+                aria-label="Filter by chapter"
+                value={activeChapter}
+                onChange={(e) => {
+                  setQuery('');
+                  setActiveChapter(e.target.value);
+                }}
+              >
+                <option value="">All Chapters ({activeBook.chapters.length})</option>
+                {activeBook.chapters.map((ch) => (
+                  <option key={ch.title} value={ch.title}>
+                    {ch.title} ({ch.count})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
           <div className="toolbar-group">
             <button
               type="button"
@@ -371,6 +414,7 @@ export function RiyadPage({
               onClick={() => {
                 if (activeBookIdx > 0) {
                   setQuery('');
+                  setActiveChapter('');
                   setBookId(books[activeBookIdx - 1].id);
                 }
               }}
@@ -385,6 +429,7 @@ export function RiyadPage({
               onClick={() => {
                 if (activeBookIdx >= 0 && activeBookIdx < books.length - 1) {
                   setQuery('');
+                  setActiveChapter('');
                   setBookId(books[activeBookIdx + 1].id);
                 }
               }}
@@ -496,10 +541,34 @@ export function RiyadPage({
                 className="pill-btn active"
                 onClick={() => {
                   setQuery('');
+                  setActiveChapter('');
                   setBookId(b.id);
                 }}
               >
                 {b.en} ({b.count})
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {matchingChapters.length > 0 && (
+        <div className="riyad-book-matches">
+          <span className="toolbar-label">Matching Chapters / Topics</span>
+          <div className="riyad-topics-row">
+            {matchingChapters.map((ch) => (
+              <button
+                key={`${ch.bookId}-${ch.title}`}
+                type="button"
+                className="pill-btn"
+                title={ch.bookEn}
+                onClick={() => {
+                  setQuery('');
+                  setBookId(ch.bookId);
+                  setActiveChapter(ch.title);
+                }}
+              >
+                {ch.title} ({ch.count})
               </button>
             ))}
           </div>
@@ -543,11 +612,27 @@ export function RiyadPage({
                         title="Open this book"
                         onClick={() => {
                           setQuery('');
+                          setActiveChapter('');
                           setBookId(h.c);
                         }}
                       >
                         {bookMeta ? bookMeta.en : `Book ${h.c}`}
                       </button>
+                      {h.ch && (
+                        <button
+                          type="button"
+                          className="rub-badge"
+                          style={{ border: 'none', cursor: 'pointer', opacity: 0.9 }}
+                          title="Filter by this chapter"
+                          onClick={() => {
+                            setQuery('');
+                            setBookId(h.c);
+                            setActiveChapter(h.ch);
+                          }}
+                        >
+                          <HighlightTokens text={h.ch} tokens={queryTokens.latin} />
+                        </button>
+                      )}
                     </div>
                     <div className="verse-actions">
                       <button

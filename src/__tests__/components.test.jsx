@@ -556,53 +556,7 @@ describe('Sidebar & LearnModal', () => {
 });
 
 describe('RiyadPage', () => {
-  it('renders full-page subpage-view, loads Book 1 hadiths, filters, and saves bookmarks', async () => {
-    localStorage.clear();
-    const origFetch = globalThis.fetch;
-    globalThis.fetch = vi.fn(async (url) => {
-      if (String(url).includes('riyad/index.json')) {
-        return {
-          ok: true,
-          json: async () => ({
-            title: 'Riyad as-Salihin',
-            total: 1896,
-            books: [{ id: 1, ar: 'كتاب الأدب', en: 'The Book of Good Manners', count: 1, from: 1, to: 1 }],
-          }),
-        };
-      }
-      if (String(url).includes('riyad/1.json')) {
-        return {
-          ok: true,
-          json: async () => [
-            {
-              n: 1,
-              c: 1,
-              ar: 'إن الحياء من الإيمان',
-              nar: "Ibn 'Umar reported:",
-              en: 'Modesty is a part of Iman.',
-            },
-          ],
-        };
-      }
-      return { ok: true, json: async () => ({}) };
-    });
-
-    const onClose = vi.fn();
-    render(<RiyadPage open onClose={onClose} activeFontFamily="serif" />);
-    expect(screen.getByRole('region', { name: 'Riyad-us-Saliheen Hadith Collection' })).toHaveClass('subpage-view');
-    expect(await screen.findByText(/Modesty is a part of Iman/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Save hadith 1/i }));
-    expect(screen.getByRole('button', { name: /Saved \(1\)/i })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Back to Mushaf/i }));
-    expect(onClose).toHaveBeenCalledTimes(1);
-
-    globalThis.fetch = origFetch;
-    localStorage.clear();
-  });
-
-  it('supports topic chips, multi-word context search across all 1,896 hadiths, and book matching', async () => {
+  it('renders full-page subpage-view, loads Book 0 hadiths, filters by chapter, and saves bookmarks', async () => {
     localStorage.clear();
     const origFetch = globalThis.fetch;
     globalThis.fetch = vi.fn(async (url) => {
@@ -613,17 +567,106 @@ describe('RiyadPage', () => {
             title: 'Riyad as-Salihin',
             total: 1896,
             books: [
-              { id: 1, ar: 'كتاب الأدب', en: 'The Book of Good Manners', count: 1, from: 1, to: 1 },
-              { id: 8, ar: 'كتاب الفضائل', en: 'The Book of Virtues', count: 1, from: 312, to: 588 },
+              {
+                id: 0,
+                ar: 'كتاب المقدمات',
+                en: 'The Book of Miscellany',
+                count: 2,
+                from: 1,
+                to: 2,
+                chapters: [
+                  { title: 'Sincerity and Intentions', from: 1, count: 1 },
+                  { title: 'Repentance', from: 2, count: 1 },
+                ],
+              },
             ],
           }),
         };
       }
-      if (String(url).includes('riyad/1.json')) {
+      if (String(url).includes('riyad/0.json')) {
         return {
           ok: true,
           json: async () => [
-            { n: 1, c: 1, ar: 'إن الحياء من الإيمان', nar: "Ibn 'Umar:", en: 'Modesty is a part of Iman.' },
+            {
+              n: 1,
+              c: 0,
+              ch: 'Sincerity and Intentions',
+              ar: 'إنما الأعمال بالنيات',
+              nar: "'Umar bin Al-Khattab reported:",
+              en: 'The deeds are considered by the intentions.',
+            },
+            {
+              n: 2,
+              c: 0,
+              ch: 'Repentance',
+              ar: 'إني لأستغفر الله',
+              nar: 'Abu Hurairah reported:',
+              en: 'I seek the forgiveness of Allah.',
+            },
+          ],
+        };
+      }
+      return { ok: true, json: async () => ({}) };
+    });
+
+    const onClose = vi.fn();
+    render(<RiyadPage open onClose={onClose} activeFontFamily="serif" />);
+    expect(screen.getByRole('region', { name: 'Riyad-us-Saliheen Hadith Collection' })).toHaveClass('subpage-view');
+    expect(await screen.findByText(/The deeds are considered by the intentions/i)).toBeInTheDocument();
+
+    const chapterSelect = screen.getByRole('combobox', { name: 'Filter by chapter' });
+    fireEvent.change(chapterSelect, { target: { value: 'Repentance' } });
+    expect(screen.queryByText(/The deeds are considered by the intentions/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/I seek the forgiveness of Allah/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Save hadith 2/i }));
+    expect(screen.getByRole('button', { name: /Saved \(1\)/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Back to Mushaf/i }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    globalThis.fetch = origFetch;
+    localStorage.clear();
+  });
+
+  it('supports topic chips, multi-word context search across all 1,896 hadiths, and book/chapter matching', async () => {
+    localStorage.clear();
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (url) => {
+      if (String(url).includes('riyad/index.json')) {
+        return {
+          ok: true,
+          json: async () => ({
+            title: 'Riyad as-Salihin',
+            total: 1896,
+            books: [
+              {
+                id: 0,
+                ar: 'كتاب المقدمات',
+                en: 'The Book of Miscellany',
+                count: 1,
+                from: 1,
+                to: 679,
+                chapters: [{ title: 'Sincerity and Intentions', from: 1, count: 1 }],
+              },
+              {
+                id: 8,
+                ar: 'كتاب الفضائل',
+                en: 'The Book of Virtues',
+                count: 1,
+                from: 991,
+                to: 1267,
+                chapters: [{ title: 'Excellence of Good Deeds', from: 991, count: 1 }],
+              },
+            ],
+          }),
+        };
+      }
+      if (String(url).includes('riyad/0.json')) {
+        return {
+          ok: true,
+          json: async () => [
+            { n: 1, c: 0, ch: 'Sincerity and Intentions', ar: 'إنما الأعمال بالنيات', nar: "'Umar:", en: 'The deeds are considered by the intentions.' },
           ],
         };
       }
@@ -631,8 +674,8 @@ describe('RiyadPage', () => {
         return {
           ok: true,
           json: async () => [
-            [1, 1, "Ibn 'Umar:", 'Modesty is a part of Iman.', 'إن الحياء من الإيمان'],
-            [350, 8, 'Abu Dharr:', 'Your smiling at your brother is an act of charity.', 'تبسمك في وجه أخيك صدقة'],
+            { n: 1, c: 0, ch: 'Sincerity and Intentions', nar: "'Umar:", en: 'The deeds are considered by the intentions.', ar: 'إنما الأعمال بالنيات' },
+            { n: 1050, c: 8, ch: 'Excellence of Good Deeds', nar: 'Abu Dharr:', en: 'Your smiling at your brother is an act of charity.', ar: 'تبسمك في وجه أخيك صدقة' },
           ],
         };
       }
@@ -640,7 +683,7 @@ describe('RiyadPage', () => {
     });
 
     const { container } = render(<RiyadPage open onClose={vi.fn()} activeFontFamily="serif" />);
-    expect(await screen.findByText(/Modesty is a part of Iman/i)).toBeInTheDocument();
+    expect(await screen.findByText(/The deeds are considered by the intentions/i)).toBeInTheDocument();
 
     // Multi-word context search across all 1,896 hadiths automatically
     const searchBox = screen.getByRole('searchbox', { name: 'Search Riyad-us-Saliheen hadiths' });
@@ -648,9 +691,12 @@ describe('RiyadPage', () => {
     expect(await screen.findByText(/1 matching hadith across all 20 books/i)).toBeInTheDocument();
     expect(container.querySelectorAll('mark.search-hit').length).toBe(2);
 
-    // Book title matching (e.g. "Virtues")
+    // Book title and chapter title matching
     fireEvent.change(searchBox, { target: { value: 'virtues' } });
     expect(await screen.findByText('Matching Books')).toBeInTheDocument();
+
+    fireEvent.change(searchBox, { target: { value: 'good deeds' } });
+    expect(await screen.findByText('Matching Chapters / Topics')).toBeInTheDocument();
 
     // Clicking a Topic chip fills and runs global search
     fireEvent.click(screen.getByRole('button', { name: 'Charity & Giving' }));
