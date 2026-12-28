@@ -3,10 +3,13 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { HelpModal } from '../components/HelpModal';
+import { LearnModal } from '../components/LearnModal';
 import { MiniPlayer } from '../components/MiniPlayer';
 import { OptionsPanel } from '../components/OptionsPanel';
 import { RichSelect } from '../components/RichSelect';
 import { SearchModal } from '../components/SearchModal';
+import { Sidebar } from '../components/Sidebar';
+import { VerseCard } from '../components/VerseCard';
 
 describe('ErrorBoundary', () => {
   it('renders children normally and catches render errors', () => {
@@ -171,6 +174,29 @@ describe('SearchModal', () => {
     expect(onSelectSurah).toHaveBeenCalledWith(2, 163);
     expect(onClose).toHaveBeenCalled();
   });
+
+  it('displays matched derivative word badge for root: queries', () => {
+    const chapterMap = new Map([[1, { id: 1, name: 'Al-Fatihah', meaning: 'The Opener' }]]);
+    const { container } = render(
+      <SearchModal
+        open
+        onClose={vi.fn()}
+        fullQuery="root:رحم"
+        onChangeQuery={vi.fn()}
+        directJumpMatch={null}
+        searchLoading={false}
+        searchError=""
+        onRandomAyah={vi.fn()}
+        fullSearchResults={[
+          { s: 1, n: 1, ar: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', tr: 'In the name of Allah', matchedWord: 'الرَّحْمَٰنِ' },
+        ]}
+        fullSearchTotal={1}
+        chapterMap={chapterMap}
+        onSelectSurah={vi.fn()}
+      />
+    );
+    expect(container.querySelector('.search-root-badge')).toHaveTextContent('الرَّحْمَٰنِ');
+  });
 });
 
 describe('OptionsPanel', () => {
@@ -284,5 +310,118 @@ describe('HelpModal (Live Guide page)', () => {
     expect(screen.getByRole('region', { name: 'User Guide, Tajweed, and Shortcuts' })).toHaveClass('subpage-view');
     fireEvent.click(screen.getByRole('button', { name: /Back to Mushaf/i }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('VerseCard', () => {
+  it('passes surahId from Note pill and saves study notes + cycles Tafsir size', () => {
+    const onToggleNote = vi.fn();
+    const onSaveNote = vi.fn();
+    const onCycleTafsirSize = vi.fn();
+    const verse = {
+      n: 1,
+      j: 30,
+      p: 604,
+      tr: 'Say, I seek refuge in the Lord of daybreak',
+      w: [{ a: 'قُلْ', u: 'قُلْ', r: 'qul', t: 'Say' }],
+    };
+
+    render(
+      <VerseCard
+        verse={verse}
+        surahId={113}
+        totalVerses={5}
+        isSajdah
+        noteText="Morning protection"
+        isNoteOpen
+        isTafsirOpen
+        tafsirSource="169"
+        tafsirText="Commentary text"
+        tafsirSize="md"
+        onCycleTafsirSize={onCycleTafsirSize}
+        onToggleNote={onToggleNote}
+        onSaveNote={onSaveNote}
+        onExportNotes={vi.fn()}
+        scriptType="uthmani"
+        activeScriptKey="u"
+        showTashkeel
+        showVerseTrans
+        translationSource="saheeh"
+        scale={{ arabic: '2.4rem', translit: '0.9rem', trans: '0.85rem' }}
+        activeFontFamily="serif"
+        arabicLineHeight={2.1}
+        activeWordPos={null}
+        onPlayAyah={vi.fn()}
+        onPlayFromHere={vi.fn()}
+        onToggleTafsir={vi.fn()}
+        onSetTafsirSource={vi.fn()}
+        onCopyAyah={vi.fn()}
+        onCopyRange={vi.fn()}
+        onShareNative={vi.fn()}
+        onDownloadCard={vi.fn()}
+        onToggleBookmark={vi.fn()}
+        onToggleShare={vi.fn()}
+        onInspectInlineWord={vi.fn()}
+        onSelectWordTile={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/Sajdah/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /View or edit study note for ayah 1/i }));
+    expect(onToggleNote).toHaveBeenCalledWith(1, 113);
+
+    fireEvent.click(screen.getByRole('button', { name: 'M' }));
+    expect(onCycleTafsirSize).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSaveNote).toHaveBeenCalledWith('113:1', 'Morning protection');
+  });
+});
+
+describe('Sidebar & LearnModal', () => {
+  it('switches navigation tabs and selects a surah in Sidebar', () => {
+    const onChangeNavMode = vi.fn();
+    const onSelectSurah = vi.fn();
+    const ch1 = { id: 1, name: 'Al-Fatihah', meaning: 'The Opener', versesCount: 7, arabic: 'الفاتحة', revOrder: 5 };
+    render(
+      <Sidebar
+        sidebarOpen
+        onClose={vi.fn()}
+        readCount={1}
+        navMode="surahs"
+        onChangeNavMode={onChangeNavMode}
+        surahSort="revelation"
+        onChangeSurahSort={vi.fn()}
+        search=""
+        onChangeSearch={vi.fn()}
+        filteredChapters={[ch1]}
+        filteredJuzs={[]}
+        filteredPages={[]}
+        chapterMap={new Map([[1, ch1]])}
+        surahId={1}
+        readSurahs={new Set([1])}
+        expandedJuz={new Set([1])}
+        onToggleJuzExpand={vi.fn()}
+        onSelectSurah={onSelectSurah}
+      />
+    );
+
+    expect(screen.getByText(/Rev #5/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Juz' }));
+    expect(onChangeNavMode).toHaveBeenCalledWith('juz');
+    fireEvent.click(screen.getByRole('button', { name: /Al-Fatihah/i }));
+    expect(onSelectSurah).toHaveBeenCalledWith(1);
+  });
+
+  it('supports Letter Quiz and Sun vs. Moon Letter Sorter in LearnModal', () => {
+    render(<LearnModal open onClose={vi.fn()} activeFontFamily="serif" />);
+    expect(screen.getByRole('region', { name: 'Learn to Read Arabic' })).toHaveClass('subpage-view');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Letter Quiz' }));
+    expect(screen.getByRole('button', { name: /Next Letter/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /4\. Tajweed & Rules/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Sun Letter \(Silent ل\)/i }));
+    expect(screen.getByText(/Score:/i)).toBeInTheDocument();
   });
 });

@@ -315,9 +315,18 @@ export function SearchModal({
                   <span className="verse-ref">
                     {res.s}:{res.n} · {ch?.name}
                   </span>
+                  {res.matchedWord && (
+                    <span className="search-root-badge" dir="rtl" lang="ar">
+                      {res.matchedWord}
+                    </span>
+                  )}
                 </div>
                 <div className="search-result-ar" dir="rtl" lang="ar">
-                  {res.ar}
+                  {res.matchedWord ? (
+                    <HighlightText text={res.ar} query={res.matchedWord} />
+                  ) : (
+                    res.ar
+                  )}
                 </div>
                 <div className="search-result-tr">
                   <HighlightText text={res.tr} query={fullQuery} />

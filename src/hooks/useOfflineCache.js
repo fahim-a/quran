@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { RECITERS, TRANSLATIONS } from '../constants';
 import { getStorage, setStorage } from '../utils/storage';
+import { ON_DEMAND_FONT_URLS } from './useReaderSettings';
 
 export function useOfflineCache(reciter, translationSource) {
   const cacheSig = `${reciter}:${translationSource}`;
@@ -51,14 +52,17 @@ export function useOfflineCache(reciter, translationSource) {
     }
 
     try {
-      const fontLinks = [...document.querySelectorAll('link[href*="fonts.googleapis.com"]')];
-      for (const link of fontLinks) {
-        if (!link?.href || controller.signal.aborted) continue;
-        const cssRes = await fetch(link.href, { signal: controller.signal });
+      const domFontUrls = [...document.querySelectorAll('link[href*="fonts.googleapis.com"]')]
+        .map((l) => l?.href)
+        .filter(Boolean);
+      const allFontCssUrls = [...new Set([...domFontUrls, ...Object.values(ON_DEMAND_FONT_URLS)])];
+      for (const cssHref of allFontCssUrls) {
+        if (controller.signal.aborted) continue;
+        const cssRes = await fetch(cssHref, { signal: controller.signal });
         if (cssRes.ok) {
           const cssText = await cssRes.text();
           const fontUrls = [...cssText.matchAll(/url\((https:\/\/fonts\.gstatic\.com[^)]+)\)/g)].map(
-            (m) => m[1]
+            (m) => m[1].replace(/^['"]|['"]$/g, '')
           );
           urls.push(...new Set(fontUrls));
         }
@@ -69,21 +73,28 @@ export function useOfflineCache(reciter, translationSource) {
 
     if (controller.signal.aborted) return;
 
-    const total = urls.length;
+    const uniqueUrls = [...new Set(urls)];
+    const total = uniqueUrls.length;
     let done = 0;
+    let failed = 0;
     setOfflineProgress({ done: 0, total });
 
     const CONCURRENCY = 12;
     try {
-      for (let i = 0; i < urls.length; i += CONCURRENCY) {
+      for (let i = 0; i < uniqueUrls.length; i += CONCURRENCY) {
         if (controller.signal.aborted) return;
-        const batch = urls.slice(i, i + CONCURRENCY);
+        const batch = uniqueUrls.slice(i, i + CONCURRENCY);
         await Promise.all(
           batch.map(async (u) => {
             try {
-              await fetch(u, { signal: controller.signal });
-            } catch {
-              // continue
+              const res = await fetch(u, { signal: controller.signal });
+              if (!res.ok && res.type !== 'opaque') {
+                failed += 1;
+              }
+            } catch (err) {
+              if (err?.name !== 'AbortError') {
+                failed += 1;
+              }
             } finally {
               done++;
             }
@@ -95,13 +106,17 @@ export function useOfflineCache(reciter, translationSource) {
       }
       if (controller.signal.aborted) return;
       abortRef.current = null;
+      if (failed > 0) {
+        setRawStatus('error');
+        return;
+      }
       setStorage('quran_offline_ready', '1');
       setStorage('quran_offline_sig', cacheSig);
       setCachedSig(cacheSig);
       setRawStatus('ready');
     } catch {
       if (!controller.signal.aborted) {
-        setRawStatus('idle');
+        setRawStatus('error');
       }
     }
   }, [rawStatus, reciter, translationSource, cacheSig]);

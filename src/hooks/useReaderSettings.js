@@ -8,9 +8,9 @@ const THEME_COLORS = {
   light: '#faf9f6',
 };
 
-const ON_DEMAND_FONT_URLS = {
+export const ON_DEMAND_FONT_URLS = {
   amiri: 'https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap',
-  naskh: 'https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&display=swap',
+  noto: 'https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&display=swap',
   nastaliq: 'https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap',
 };
 
@@ -43,9 +43,15 @@ export function useReaderSettings() {
   const [connectedTranslit, setConnectedTranslit] = useState(
     () => getStorage('quran_recite') !== '0'
   );
-  const [showTranslit, setShowTranslit] = useState(true);
-  const [showWordTrans, setShowWordTrans] = useState(true);
-  const [showVerseTrans, setShowVerseTrans] = useState(true);
+  const [showTranslit, setShowTranslit] = useState(
+    () => getStorage('quran_show_translit') !== '0'
+  );
+  const [showWordTrans, setShowWordTrans] = useState(
+    () => getStorage('quran_show_wtrans') !== '0'
+  );
+  const [showVerseTrans, setShowVerseTrans] = useState(
+    () => getStorage('quran_show_vtrans') !== '0'
+  );
   const [translationSource, setTranslationSource] = useState(() => getStorage('quran_tr') || 'saheeh');
   const [tafsirSource, setTafsirSource] = useState(() => getStorage('quran_tafsir_src') || '169');
   const [tafsirSize, setTafsirSize] = useState(() => getStorage('quran_tafsir_size') || 'md');
@@ -107,6 +113,9 @@ export function useReaderSettings() {
   useEffect(() => { setStorage('quran_tashkeel', showTashkeel ? '1' : '0'); }, [showTashkeel]);
   useEffect(() => { setStorage('quran_tajweed', showTajweed ? '1' : '0'); }, [showTajweed]);
   useEffect(() => { setStorage('quran_recite', connectedTranslit ? '1' : '0'); }, [connectedTranslit]);
+  useEffect(() => { setStorage('quran_show_translit', showTranslit ? '1' : '0'); }, [showTranslit]);
+  useEffect(() => { setStorage('quran_show_wtrans', showWordTrans ? '1' : '0'); }, [showWordTrans]);
+  useEffect(() => { setStorage('quran_show_vtrans', showVerseTrans ? '1' : '0'); }, [showVerseTrans]);
   useEffect(() => { setStorage('quran_tr', translationSource); }, [translationSource]);
   useEffect(() => { setStorage('quran_tafsir_src', tafsirSource); }, [tafsirSource]);
   useEffect(() => { setStorage('quran_tafsir_size', tafsirSize); }, [tafsirSize]);

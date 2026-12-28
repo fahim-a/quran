@@ -29,6 +29,7 @@ export function useQuranAudio({
   const audioErrorTimerRef = useRef(null);
   const playSessionRef = useRef(0);
   const ayahBoundsRef = useRef(null);
+  const manualSeekRef = useRef(false);
   const mountedReciterRef = useRef(false);
   const audioRef = useRef(null);
   const rafRef = useRef(null);
@@ -327,11 +328,29 @@ export function useQuranAudio({
       };
 
       audio.onended = () => {
+        if (playSessionRef.current !== sessionId) return;
         const targetRepeats = repeatModeRef.current;
         if (targetRepeats === 0 || repeatDoneRef.current + 1 < targetRepeats) {
           repeatDoneRef.current += 1;
-          audio.currentTime = startSec;
-          audio.play().catch(() => stopAudio());
+          const restart = () => {
+            if (playSessionRef.current !== sessionId || audioRef.current !== audio) return;
+            audio.currentTime = startSec;
+            audio
+              .play()
+              .then(() => {
+                if (playSessionRef.current === sessionId && tickFnRef.current) {
+                  if (rafRef.current) cancelAnimationFrame(rafRef.current);
+                  rafRef.current = requestAnimationFrame(tickFnRef.current);
+                }
+              })
+              .catch(() => stopAudio());
+          };
+          const gapMs = recitePauseRef.current * 1000;
+          if (gapMs > 0) {
+            recitePauseTimerRef.current = setTimeout(restart, gapMs);
+          } else {
+            restart();
+          }
         } else {
           stopAudio();
         }
@@ -458,13 +477,15 @@ export function useQuranAudio({
             const [ayahNum, [, , segments]] = activeEntry;
             if (ayahNum !== lastAyah) {
               const prevAyah = lastAyah;
+              const wasManual = manualSeekRef.current;
+              manualSeekRef.current = false;
               lastAyah = ayahNum;
               lastPos = -1;
               requestAnimationFrame(() => {
                 const el = document.getElementById(`ayah-${targetSurah}-${ayahNum}`);
                 if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
               });
-              if (prevAyah !== -1 && recitePauseRef.current > 0) {
+              if (prevAyah !== -1 && !wasManual && recitePauseRef.current > 0) {
                 audio.pause();
                 recitePauseTimerRef.current = setTimeout(() => {
                   if (playSessionRef.current === sessionId && audioRef.current === audio) {
@@ -562,13 +583,22 @@ export function useQuranAudio({
     }
     if (!targetS) return;
     const maxAyah = chapterMap.get(targetS)?.versesCount || versesLength || 286;
-    const nextN = Math.max(1, Math.min(maxAyah, (targetN || 1) + delta));
+    const ab = abLoopRef.current?.active ? abLoopRef.current : null;
+    let nextN;
+    if (ab && curKey.startsWith('surah:')) {
+      const rawNext = (targetN || ab.from) + delta;
+      nextN = rawNext > ab.to ? ab.from : rawNext < ab.from ? ab.to : rawNext;
+    } else {
+      nextN = Math.max(1, Math.min(maxAyah, (targetN || 1) + delta));
+    }
     const activeRec = previewReciter || reciter;
     if (curKey.startsWith('surah:')) {
       const cached = audioCacheRef.current.get(`${activeRec}:${targetS}`);
       const entry = cached?.t?.[nextN];
       if (audioRef.current && entry && audioRef.current.dataset?.srcKey === `${activeRec}:${targetS}`) {
+        manualSeekRef.current = true;
         audioRef.current.currentTime = entry[0] / 1000;
+        setActiveAudioWord({ s: targetS, n: nextN, pos: 1 });
         if (audioRef.current.paused) togglePauseAudio();
         return;
       }
@@ -602,6 +632,7 @@ export function useQuranAudio({
   const rewind10 = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
+    manualSeekRef.current = true;
     const bounds = ayahBoundsRef.current;
     if (bounds) {
       const next = Math.max(bounds.fromSec, audio.currentTime - 10);
@@ -615,6 +646,7 @@ export function useQuranAudio({
   const seekAudio = useCallback((val) => {
     const audio = audioRef.current;
     if (!audio) return;
+    manualSeekRef.current = true;
     const bounds = ayahBoundsRef.current;
     if (bounds) {
       const clamped = Math.min(bounds.toSec, Math.max(bounds.fromSec, bounds.fromSec + val));

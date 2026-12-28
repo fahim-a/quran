@@ -38,14 +38,14 @@ self.addEventListener('fetch', (event) => {
   const isGoogleFont = FONT_ORIGINS.has(url.origin);
   if (!isSameOrigin && !isGoogleFont) return;
 
-  // Network-first for HTML navigation
+  // Network-first for HTML navigation (normalize cache key to ./index.html)
   if (isSameOrigin && request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((res) => {
           if (res.status === 200) {
             const copy = res.clone();
-            caches.open(STATIC_CACHE).then((c) => c.put(request, copy));
+            caches.open(STATIC_CACHE).then((c) => c.put('./index.html', copy));
           }
           return res;
         })
@@ -74,7 +74,9 @@ self.addEventListener('fetch', (event) => {
         }
         return cached;
       }
-      return networkFetch;
+      return networkFetch.catch(
+        () => new Response('', { status: 503, statusText: 'Offline' })
+      );
     })
   );
 });

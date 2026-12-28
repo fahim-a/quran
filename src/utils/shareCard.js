@@ -35,7 +35,7 @@ const CARD_THEMES = {
   },
 };
 
-export function downloadAyahCard({
+export async function downloadAyahCard({
   verse,
   surahId,
   chName,
@@ -45,6 +45,13 @@ export function downloadAyahCard({
   translationText = null,
   activeFontFamily = null,
 }) {
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    try {
+      await document.fonts.ready;
+    } catch {
+      // ignore font-ready errors
+    }
+  }
   const palette = CARD_THEMES[theme] || CARD_THEMES.dark;
   const arabicLine = verse.w
     .map((w) => {
@@ -73,19 +80,25 @@ export function downloadAyahCard({
 
   const wrapLines = (text, maxWidth, font) => {
     ctx.font = font;
-    const words = text.split(' ');
+    const paragraphs = String(text || '')
+      .split(/\n+/)
+      .map((p) => p.trim())
+      .filter(Boolean);
     const lines = [];
-    let cur = '';
-    for (const word of words) {
-      const test = cur ? `${cur} ${word}` : word;
-      if (ctx.measureText(test).width > maxWidth && cur) {
-        lines.push(cur);
-        cur = word;
-      } else {
-        cur = test;
+    for (const para of paragraphs) {
+      const words = para.split(/\s+/);
+      let cur = '';
+      for (const word of words) {
+        const test = cur ? `${cur} ${word}` : word;
+        if (ctx.measureText(test).width > maxWidth && cur) {
+          lines.push(cur);
+          cur = word;
+        } else {
+          cur = test;
+        }
       }
+      if (cur) lines.push(cur);
     }
-    if (cur) lines.push(cur);
     return lines;
   };
 

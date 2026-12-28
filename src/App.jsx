@@ -115,6 +115,7 @@ export default function App() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [tafsirError, setTafsirError] = useState('');
+  const [tafsirVersion, setTafsirVersion] = useState(0);
 
   const {
     theme, setTheme,
@@ -186,6 +187,7 @@ export default function App() {
   const lastFocusedRef = useRef(null);
   const activeViewRef = useRef(activeView);
   const savedScrollYRef = useRef(0);
+  const handleSelectSurahRef = useRef(null);
 
   const chapterMap = useMemo(() => new Map(chapters.map((c) => [c.id, c])), [chapters]);
   const currentChapter = useMemo(() => chapterMap.get(surahId) || null, [chapterMap, surahId]);
@@ -235,7 +237,7 @@ export default function App() {
     [arabicRem]
   );
   const activeScript = SCRIPTS[scriptType] || SCRIPTS.uthmani;
-  const activeFontFamily = (ARABIC_FONTS[arabicFont] || ARABIC_FONTS.amiri).family;
+  const activeFontFamily = (ARABIC_FONTS[arabicFont] || ARABIC_FONTS.scheherazade).family;
 
   const handleResetDefaults = useCallback(() => {
     resetDefaults(() => setSleepMode('off'));
@@ -294,33 +296,6 @@ export default function App() {
   }, [searchOpen]);
 
   useEffect(() => {
-    if (activeView !== 'mushaf' || !verses.length) return;
-    setVisibleMeta({ n: verses[0].n, j: verses[0].j, p: verses[0].p });
-    if (typeof IntersectionObserver === 'undefined') return;
-    const obs = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((en) => en.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible.length > 0) {
-          const el = visible[0].target;
-          const n = Number(el.dataset.ayah);
-          const j = Number(el.dataset.juz);
-          const p = Number(el.dataset.page);
-          if (n) {
-            currentVisibleAyahRef.current = n;
-            setStorage('quran_last_ayah', String(n));
-            setVisibleMeta({ n, j: j || 1, p: p || 1 });
-          }
-        }
-      },
-      { rootMargin: '-18% 0px -65% 0px', threshold: 0 }
-    );
-    document.querySelectorAll('[data-ayah]').forEach((el) => obs.observe(el));
-    return () => obs.disconnect();
-  }, [verses, wordByWord, splitView, singleVerseMode, activeView]);
-
-  useEffect(() => {
     if (!modeMountedRef.current) {
       modeMountedRef.current = true;
       return;
@@ -331,7 +306,7 @@ export default function App() {
       const el = document.getElementById(`ayah-${surahId}-${targetAyah}`);
       if (el) el.scrollIntoView({ behavior: 'auto', block: 'start' });
     });
-  }, [wordByWord, splitView, showTashkeel]);
+  }, [wordByWord, splitView, showTashkeel, showVerseTrans, showTranslit]);
 
   useEffect(() => {
     const trCfg = TRANSLATIONS.find((t) => t.id === translationSource);
@@ -477,7 +452,22 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [searchIndex, playingKey, singleVerseMode, wordByWord, verses.length, handleSelectViewMode, activeView, searchOpen, openPageView, closePageView]);
+  }, [
+    searchIndex,
+    playingKey,
+    singleVerseMode,
+    singleVerseNum,
+    surahId,
+    chapterMap,
+    wordByWord,
+    verses.length,
+    handleSelectViewMode,
+    activeView,
+    searchOpen,
+    openPageView,
+    closePageView,
+    togglePauseAudio,
+  ]);
 
   useEffect(() => {
     const onDocClick = (e) => {
@@ -775,6 +765,43 @@ export default function App() {
   }, [verses, pageMode, activePage, singleVerseMode, singleVerseNum, mushafPages, surahId, pageExtraMap]);
 
   useEffect(() => {
+    if (activeView !== 'mushaf' || !displayedVerses.length) return;
+    setVisibleMeta({ n: displayedVerses[0].n, j: displayedVerses[0].j, p: displayedVerses[0].p });
+    if (typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((en) => en.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0) {
+          const el = visible[0].target;
+          const n = Number(el.dataset.ayah);
+          const j = Number(el.dataset.juz);
+          const p = Number(el.dataset.page);
+          if (n) {
+            currentVisibleAyahRef.current = n;
+            setStorage('quran_last_ayah', String(n));
+            setVisibleMeta({ n, j: j || 1, p: p || 1 });
+          }
+        }
+      },
+      { rootMargin: '-18% 0px -65% 0px', threshold: 0 }
+    );
+    document.querySelectorAll('[data-ayah]').forEach((el) => obs.observe(el));
+    return () => obs.disconnect();
+  }, [
+    displayedVerses,
+    wordByWord,
+    splitView,
+    singleVerseMode,
+    activeView,
+    pageMode,
+    activePage,
+    showVerseTrans,
+    showTranslit,
+  ]);
+
+  useEffect(() => {
     if (verses.length > 0 && !verses.some((v) => v.p === activePage)) {
       const pageObj = mushafPages.find((p) => p.id === activePage);
       const surahOnPage = pageObj?.ranges?.some((r) => r.s === surahId);
@@ -814,6 +841,7 @@ export default function App() {
       setSidebarOpen(false);
     }
   }
+  handleSelectSurahRef.current = handleSelectSurah;
 
   useEffect(() => {
     const syncFromHash = () => {
@@ -830,7 +858,7 @@ export default function App() {
         const s = Number(m[1]);
         const n = m[2] ? Number(m[2]) : 1;
         if (s >= 1 && s <= 114) {
-          handleSelectSurah(s, n);
+          handleSelectSurahRef.current?.(s, n);
         }
       }
     };
@@ -840,7 +868,7 @@ export default function App() {
       window.removeEventListener('hashchange', syncFromHash);
       window.removeEventListener('popstate', syncFromHash);
     };
-  });
+  }, []);
 
   function handleGoToPage(pageNum) {
     const pObj = mushafPages.find((p) => p.id === pageNum);
@@ -872,7 +900,7 @@ export default function App() {
       const trMap = sId === surahId ? altTrMap : pageExtraMap[sId]?.altTr || {};
       const translationText = getVerseTranslation(verse, translationSource, trMap[verse.n]);
       const { downloadAyahCard } = await import('./utils/shareCard');
-      downloadAyahCard({
+      await downloadAyahCard({
         verse,
         surahId: sId,
         chName,
@@ -1116,11 +1144,22 @@ export default function App() {
     return null;
   }, [fullQuery, chapterMap]);
 
+  useEffect(() => {
+    if (!searchOpen || rootsIndex || !fullQuery.trim().startsWith('root:')) return;
+    fetch('./data/roots-index.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data) setRootsIndex(data);
+      })
+      .catch(() => {});
+  }, [searchOpen, fullQuery, rootsIndex]);
+
   const fullSearchData = useMemo(() => {
     if (!searchIndex) return { items: [], total: 0 };
     const q = deferredFullQuery.trim();
     if (q.length < 2) return { items: [], total: 0 };
-    if (q.startsWith('root:') && rootsIndex) {
+    if (q.startsWith('root:')) {
+      if (!rootsIndex) return { items: [], total: 0 };
       const rt = q.slice(5).trim();
       const refs = rootsIndex[rt] || [];
       if (!refs.length) return { items: [], total: 0 };
@@ -1131,7 +1170,9 @@ export default function App() {
         const key = `${s}:${n}`;
         if (refSet.has(key)) {
           total += 1;
-          if (items.length < 25) items.push({ s, n, tr, ar });
+          if (items.length < 25) {
+            items.push({ s, n, tr, ar, matchedWord: refSet.get(key) || '' });
+          }
         }
       }
       return { items, total };
@@ -1252,10 +1293,9 @@ export default function App() {
         const data = await res.json();
         tafsir817CacheRef.current.set(targetSurah, data);
         if (targetSurah === surahId) setTafsir817Map(data);
+        else setTafsirVersion((v) => v + 1);
       } catch {
-        if (targetSurah === surahId) {
-          setTafsirError('Could not load Tafsīr (you may be offline — download offline data in Options → More).');
-        }
+        setTafsirError('Could not load Tafsīr (you may be offline — download offline data in Options → More).');
       }
       return;
     }
@@ -1266,16 +1306,19 @@ export default function App() {
       const data = await res.json();
       tafsirCacheRef.current.set(targetSurah, data);
       if (targetSurah === surahId) setTafsirMap(data);
+      else setTafsirVersion((v) => v + 1);
     } catch {
-      if (targetSurah === surahId) {
-        setTafsirError('Could not load Tafsīr (you may be offline — download offline data in Options → More).');
-      }
+      setTafsirError('Could not load Tafsīr (you may be offline — download offline data in Options → More).');
     }
   }
 
   useEffect(() => {
     if (openTafsirAyah !== null) {
-      loadTafsirForSource(surahId, tafsirSource);
+      const targetS =
+        typeof openTafsirAyah === 'string' && openTafsirAyah.includes(':')
+          ? Number(openTafsirAyah.split(':')[0]) || surahId
+          : surahId;
+      loadTafsirForSource(targetS, tafsirSource);
     }
   }, [openTafsirAyah, tafsirSource, surahId]);
 
@@ -1368,15 +1411,20 @@ export default function App() {
       if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
         if (dx < 0) {
           if (singleVerseNum < verses.length) setSingleVerseNum((n) => n + 1);
+          else if (surahId < 114) handleSelectSurahRef.current?.(surahId + 1, 1);
         } else if (singleVerseNum > 1) {
           setSingleVerseNum((n) => n - 1);
+        } else if (surahId > 1) {
+          const prevCount = chapterMap.get(surahId - 1)?.versesCount || 1;
+          handleSelectSurahRef.current?.(surahId - 1, prevCount);
         }
       }
     },
-    [singleVerseMode, singleVerseNum, verses.length]
+    [singleVerseMode, singleVerseNum, verses.length, surahId, chapterMap]
   );
 
   const effectiveFocusMode = focusMode && !singleVerseMode;
+  void tafsirVersion;
   const noteEntries = useMemo(() => Object.entries(notesMap), [notesMap]);
   const bookmarkedIds = useMemo(() => new Set(bookmarks.map((b) => b.id)), [bookmarks]);
   const hasMultipleRukus = useMemo(() => {
@@ -1543,6 +1591,17 @@ export default function App() {
                   </button>
                   {bookmarksOpen && (
                     <div className="bookmarks-menu">
+                      <div className="bookmarks-menu-header">
+                        <span>Saved Bookmarks ({bookmarks.length})</span>
+                        <button
+                          type="button"
+                          className="icon-action-btn"
+                          aria-label="Close bookmarks menu"
+                          onClick={() => setBookmarksOpen(false)}
+                        >
+                          <Icon d={ICONS.close} size={12} />
+                        </button>
+                      </div>
                       {bookmarks.map((b) => (
                         <div key={b.id} className="bookmark-menu-row">
                           {editingBookmarkId === b.id ? (
@@ -1621,6 +1680,17 @@ export default function App() {
                   </button>
                   {notesOpen && (
                     <div className="bookmarks-menu">
+                      <div className="bookmarks-menu-header">
+                        <span>Study Notes ({noteEntries.length})</span>
+                        <button
+                          type="button"
+                          className="icon-action-btn"
+                          aria-label="Close notes menu"
+                          onClick={() => setNotesOpen(false)}
+                        >
+                          <Icon d={ICONS.close} size={12} />
+                        </button>
+                      </div>
                       {noteEntries.map(([ref, txt]) => {
                         const [ns, na] = ref.split(':').map(Number);
                         const chName = chapterMap.get(ns)?.name || `Surah ${ns}`;

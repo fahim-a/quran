@@ -1,6 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useBookmarksAndNotes } from '../hooks/useBookmarksAndNotes';
+import { useOfflineCache } from '../hooks/useOfflineCache';
+import { useQuranAudio } from '../hooks/useQuranAudio';
 import { useReaderSettings } from '../hooks/useReaderSettings';
 
 describe('useReaderSettings', () => {
@@ -20,12 +22,28 @@ describe('useReaderSettings', () => {
     meta.remove();
   });
 
-  it('injects on-demand Google Font stylesheet when selecting Amiri or Nastaliq', () => {
-    const { result } = renderHook(() => useReaderSettings());
+  it('injects on-demand Google Font stylesheet for Amiri, Noto Naskh, and Nastaliq and persists layer toggles', () => {
+    localStorage.clear();
+    const { result, unmount } = renderHook(() => useReaderSettings());
     expect(document.getElementById('font-link-amiri')).toBeNull();
+    expect(document.getElementById('font-link-noto')).toBeNull();
 
     act(() => result.current.setArabicFont('amiri'));
     expect(document.getElementById('font-link-amiri')).not.toBeNull();
+
+    act(() => result.current.setArabicFont('noto'));
+    expect(document.getElementById('font-link-noto')).not.toBeNull();
+
+    act(() => {
+      result.current.setShowVerseTrans(false);
+      result.current.setShowTranslit(false);
+    });
+    unmount();
+
+    const { result: reloaded } = renderHook(() => useReaderSettings());
+    expect(reloaded.current.showVerseTrans).toBe(false);
+    expect(reloaded.current.showTranslit).toBe(false);
+    localStorage.clear();
   });
 
   it('keeps view modes mutually exclusive and cycles repeat mode cleanly', () => {
@@ -94,5 +112,120 @@ describe('useBookmarksAndNotes', () => {
     expect(result.current.readSurahs.has(1)).toBe(true);
     act(() => result.current.toggleSurahRead(1));
     expect(result.current.readSurahs.has(1)).toBe(false);
+  });
+});
+
+describe('useOfflineCache', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it('reports error status instead of false ready when network requests fail', async () => {
+    localStorage.clear();
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Offline'));
+    const { result } = renderHook(() => useOfflineCache('alafasy', 'saheeh'));
+    expect(result.current.offlineStatus).toBe('idle');
+
+    await act(async () => {
+      await result.current.handleDownloadOffline();
+    });
+
+    expect(result.current.offlineStatus).toBe('error');
+    expect(localStorage.getItem('quran_offline_ready')).toBeNull();
+  });
+
+  it('marks ready when all fetches succeed and becomes stale on reciter change', async () => {
+    localStorage.clear();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      type: 'basic',
+      text: async () => '',
+    });
+    const { result, rerender } = renderHook(
+      ({ rec, tr }) => useOfflineCache(rec, tr),
+      { initialProps: { rec: 'alafasy', tr: 'saheeh' } }
+    );
+
+    await act(async () => {
+      await result.current.handleDownloadOffline();
+    });
+
+    expect(result.current.offlineStatus).toBe('ready');
+    rerender({ rec: 'husary', tr: 'saheeh' });
+    expect(result.current.offlineStatus).toBe('stale');
+  });
+});
+
+describe('useQuranAudio', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('plays synced ayah, seeks within ayah bounds, and stops cleanly', async () => {
+    let createdAudio = null;
+    class FakeAudio {
+      constructor(src) {
+        this.src = src;
+        this.dataset = {};
+        this.readyState = 4;
+        this.currentTime = 0;
+        this.duration = 40;
+        this.paused = true;
+        this.ended = false;
+        this.playbackRate = 1;
+        createdAudio = this;
+      }
+      play() {
+        this.paused = false;
+        return Promise.resolve();
+      }
+      pause() {
+        this.paused = true;
+      }
+      load() {}
+      addEventListener() {}
+    }
+    vi.stubGlobal('Audio', FakeAudio);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        url: 'https://example.com/001.mp3',
+        t: { 2: [5000, 12000, [[1, 5000, 8000], [2, 8000, 12000]]] },
+      }),
+    });
+
+    const chapterMap = new Map([[1, { id: 1, name: 'Al-Fatihah', versesCount: 7 }]]);
+    const { result } = renderHook(() =>
+      useQuranAudio({
+        surahId: 1,
+        setSurahId: vi.fn(),
+        currentChapter: chapterMap.get(1),
+        chapterMap,
+        versesLength: 7,
+        reciter: 'alafasy',
+        playbackRate: 1,
+        repeatMode: 1,
+        recitePauseSec: 0,
+        autoAdvance: false,
+        abLoop: null,
+      })
+    );
+
+    await act(async () => {
+      await result.current.playSyncedAyah(1, 2);
+    });
+
+    expect(result.current.playingKey).toBe('ayah:1:2');
+    expect(createdAudio.currentTime).toBe(5);
+
+    act(() => result.current.seekAudio(4));
+    expect(createdAudio.currentTime).toBe(9);
+
+    act(() => result.current.rewind10());
+    expect(createdAudio.currentTime).toBe(5);
+
+    act(() => result.current.stopAudio());
+    expect(result.current.playingKey).toBeNull();
   });
 });

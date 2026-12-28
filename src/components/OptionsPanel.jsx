@@ -521,7 +521,9 @@ export function OptionsPanel({
                     ? 'Offline Ready'
                     : offlineStatus === 'stale'
                       ? 'Update Offline'
-                      : 'Offline (~32 MB)'}
+                      : offlineStatus === 'error'
+                        ? 'Retry Offline'
+                        : 'Offline (~32 MB)'}
               </span>
             </button>
             <label className="select-wrap" title="Choose what to include when printing (Ctrl+P)">
@@ -552,11 +554,14 @@ export function OptionsPanel({
               className="toggle-btn"
               title="Export bookmarks, notes, read progress, and settings as JSON"
               onClick={() => {
+                const DEVICE_LOCAL_KEYS = new Set(['quran_offline_ready', 'quran_offline_sig']);
                 const data = {};
                 try {
                   for (let i = 0; i < localStorage.length; i++) {
                     const k = localStorage.key(i);
-                    if (k && k.startsWith('quran_')) data[k] = getStorage(k);
+                    if (k && k.startsWith('quran_') && !DEVICE_LOCAL_KEYS.has(k)) {
+                      data[k] = getStorage(k);
+                    }
                   }
                   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
                   const a = document.createElement('a');
@@ -595,8 +600,12 @@ export function OptionsPanel({
                         setBackupMsg({ type: 'err', text: 'Invalid backup file format.' });
                         return;
                       }
+                      const DEVICE_LOCAL_KEYS = new Set(['quran_offline_ready', 'quran_offline_sig']);
                       const entries = Object.entries(parsed).filter(
-                        ([k, v]) => k.startsWith('quran_') && typeof v === 'string'
+                        ([k, v]) =>
+                          k.startsWith('quran_') &&
+                          !DEVICE_LOCAL_KEYS.has(k) &&
+                          typeof v === 'string'
                       );
                       if (entries.length === 0) {
                         setBackupMsg({ type: 'err', text: 'No valid mushaf.ca settings found in file.' });

@@ -133,7 +133,7 @@ export const VerseCard = React.memo(function VerseCard({
               aria-label={`View or edit study note for ayah ${verse.n}`}
               onClick={() => {
                 setNoteDraft(noteText || '');
-                onToggleNote(verse.n);
+                onToggleNote(verse.n, surahId);
               }}
             >
               Note
