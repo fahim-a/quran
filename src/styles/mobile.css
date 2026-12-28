@@ -1,3 +1,9 @@
+.masthead-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
 @media (max-width: 900px) {
   .verse-card.split-view .verse-content-grid {
     grid-template-columns: 1fr;
@@ -45,13 +51,23 @@
 
   .masthead-meta {
     width: 100%;
-    justify-content: space-between;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+  }
+
+  .masthead-actions {
+    width: 100%;
+  }
+
+  .masthead-actions .pill-btn {
+    flex: 1;
+    justify-content: center;
   }
 
   .masthead-meta .pill-btn {
-    padding: 0.3rem 0.6rem;
-    font-size: 0.74rem;
+    padding: 0.35rem 0.6rem;
+    font-size: 0.76rem;
     white-space: nowrap;
   }
 
@@ -355,13 +371,13 @@
     white-space: nowrap;
   }
 
-  .subpage-brand .mushaf-logo-svg {
+  .subpage-brand {
     display: none;
   }
 
-  .subpage-brand .help-modal-subtitle {
-    border-left: none;
-    padding-left: 0;
+  .subpage-header .toolbar-group {
+    flex-wrap: nowrap;
+    gap: 0.35rem;
   }
 
   .subpage-view .help-modal-body {

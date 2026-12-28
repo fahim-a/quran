@@ -1648,24 +1648,26 @@ export default function App() {
                 <span className="masthead-page" title="Current Juz and Madani Mushaf page">
                   Juz {visibleMeta.j} · Page {pageMode ? activePage : visibleMeta.p} / 604
                 </span>
-                <button
-                  type="button"
-                  className="pill-btn"
-                  title="Learn how to read Arabic (28 letters, Tashkeel & Tajweed basics)"
-                  onClick={() => openPageView('learn')}
-                >
-                  <Icon d={ICONS.wordTrans} size={13} />
-                  <span>Learn Arabic</span>
-                </button>
-                <button
-                  type="button"
-                  className="pill-btn"
-                  title="Read Imam An-Nawawi's Riyad-us-Saliheen (20 Books, 1,896 Hadiths)"
-                  onClick={() => openPageView('riyad')}
-                >
-                  <Icon d={ICONS.wordTrans} size={13} />
-                  <span>Riyad-us-Saliheen</span>
-                </button>
+                <div className="masthead-actions">
+                  <button
+                    type="button"
+                    className="pill-btn"
+                    title="Learn how to read Arabic (28 letters, Tashkeel & Tajweed basics)"
+                    onClick={() => openPageView('learn')}
+                  >
+                    <Icon d={ICONS.wordTrans} size={13} />
+                    <span>Learn Arabic</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="pill-btn"
+                    title="Read Imam An-Nawawi's Riyad-us-Saliheen (20 Books, 1,896 Hadiths)"
+                    onClick={() => openPageView('riyad')}
+                  >
+                    <Icon d={ICONS.wordTrans} size={13} />
+                    <span>Riyad-us-Saliheen</span>
+                  </button>
+                </div>
               </div>
             </div>
           )}
