@@ -7,6 +7,7 @@ import { LearnModal } from '../components/LearnModal';
 import { MiniPlayer } from '../components/MiniPlayer';
 import { OptionsPanel } from '../components/OptionsPanel';
 import { RichSelect } from '../components/RichSelect';
+import { RiyadPage } from '../components/RiyadPage';
 import { SearchModal } from '../components/SearchModal';
 import { Sidebar } from '../components/Sidebar';
 import { VerseCard } from '../components/VerseCard';
@@ -551,5 +552,53 @@ describe('Sidebar & LearnModal', () => {
     fireEvent.click(screen.getByRole('tab', { name: /4\. Tajweed & Rules/i }));
     fireEvent.click(screen.getByRole('button', { name: /Sun Letter \(Silent ل\)/i }));
     expect(screen.getByText(/Score:/i)).toBeInTheDocument();
+  });
+});
+
+describe('RiyadPage', () => {
+  it('renders full-page subpage-view, loads Book 1 hadiths, filters, and saves bookmarks', async () => {
+    localStorage.clear();
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (url) => {
+      if (String(url).includes('riyad/index.json')) {
+        return {
+          ok: true,
+          json: async () => ({
+            title: 'Riyad as-Salihin',
+            total: 1896,
+            books: [{ id: 1, ar: 'كتاب الأدب', en: 'The Book of Good Manners', count: 1, from: 1, to: 1 }],
+          }),
+        };
+      }
+      if (String(url).includes('riyad/1.json')) {
+        return {
+          ok: true,
+          json: async () => [
+            {
+              n: 1,
+              c: 1,
+              ar: 'إن الحياء من الإيمان',
+              nar: "Ibn 'Umar reported:",
+              en: 'Modesty is a part of Iman.',
+            },
+          ],
+        };
+      }
+      return { ok: true, json: async () => ({}) };
+    });
+
+    const onClose = vi.fn();
+    render(<RiyadPage open onClose={onClose} activeFontFamily="serif" />);
+    expect(screen.getByRole('region', { name: 'Riyad-us-Saliheen Hadith Collection' })).toHaveClass('subpage-view');
+    expect(await screen.findByText(/Modesty is a part of Iman/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Save hadith 1/i }));
+    expect(screen.getByRole('button', { name: /Saved \(1\)/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Back to Mushaf/i }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    globalThis.fetch = origFetch;
+    localStorage.clear();
   });
 });

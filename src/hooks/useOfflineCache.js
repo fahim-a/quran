@@ -37,7 +37,12 @@ export function useOfflineCache(reciter, translationSource) {
       './data/rukus.json',
       './data/roots-index.json',
       './data/search.json',
+      './data/riyad/index.json',
+      './data/riyad/search.json',
     ];
+    for (let b = 1; b <= 20; b++) {
+      urls.push(`./data/riyad/${b}.json`);
+    }
     const reciterFolder = RECITERS[reciter]?.folder || 'audio';
     const trFolder = TRANSLATIONS.find((t) => t.id === translationSource)?.folder || 'tr85';
     for (let id = 1; id <= 114; id++) {

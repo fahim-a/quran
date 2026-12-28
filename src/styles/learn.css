@@ -506,3 +506,44 @@
   opacity: 0.7;
 }
 
+.riyad-hero {
+  text-align: center;
+  padding: 0.25rem 0 0.75rem;
+}
+
+.riyad-controls-card {
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.riyad-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.riyad-book-ar {
+  font-size: 1.25rem;
+  color: var(--accent);
+}
+
+.riyad-arabic {
+  font-size: 1.55rem;
+  line-height: 2;
+  text-align: right;
+  color: var(--text);
+  margin: 0.25rem 0 0.75rem;
+}
+
+.riyad-narrator {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+

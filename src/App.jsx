@@ -43,6 +43,9 @@ const HelpModal = lazy(() =>
 const LearnModal = lazy(() =>
   import('./components/LearnModal').then((m) => ({ default: m.LearnModal }))
 );
+const RiyadPage = lazy(() =>
+  import('./components/RiyadPage').then((m) => ({ default: m.RiyadPage }))
+);
 
 function getInitialRoute() {
   try {
@@ -74,6 +77,7 @@ function getInitialPageView() {
   const hash = window.location.hash.replace(/^#/, '').toLowerCase();
   if (hash === 'learn') return 'learn';
   if (hash === 'guide') return 'guide';
+  if (hash === 'riyad' || hash.startsWith('riyad:')) return 'riyad';
   return 'mushaf';
 }
 
@@ -304,6 +308,8 @@ export default function App() {
       document.title = 'Learn Arabic — mushaf.ca';
     } else if (activeView === 'guide') {
       document.title = 'Live Guide — mushaf.ca';
+    } else if (activeView === 'riyad') {
+      document.title = 'Riyad-us-Saliheen — mushaf.ca';
     } else {
       document.title = "mushaf.ca — Al-Qur'an Al-Kareem";
     }
@@ -906,8 +912,8 @@ export default function App() {
     const syncFromHash = () => {
       const raw = window.location.hash.replace(/^#/, '');
       const lower = raw.toLowerCase();
-      if (lower === 'learn' || lower === 'guide') {
-        setActiveView(lower);
+      if (lower === 'learn' || lower === 'guide' || lower === 'riyad' || lower.startsWith('riyad:')) {
+        setActiveView(lower.startsWith('riyad') ? 'riyad' : lower);
         window.scrollTo({ top: 0, behavior: 'auto' });
         return;
       }
@@ -1618,6 +1624,16 @@ export default function App() {
                 activeFontFamily={activeFontFamily}
               />
             </Suspense>
+          ) : activeView === 'riyad' ? (
+            <Suspense fallback={<div className="status">Loading Riyad-us-Saliheen...</div>}>
+              <RiyadPage
+                open
+                onClose={closePageView}
+                onOpenLearn={() => openPageView('learn')}
+                onOpenGuide={() => openPageView('guide')}
+                activeFontFamily={activeFontFamily}
+              />
+            </Suspense>
           ) : (
             <>
           {!effectiveFocusMode && (
@@ -1640,6 +1656,15 @@ export default function App() {
                 >
                   <Icon d={ICONS.wordTrans} size={13} />
                   <span>Learn Arabic</span>
+                </button>
+                <button
+                  type="button"
+                  className="pill-btn"
+                  title="Read Imam An-Nawawi's Riyad-us-Saliheen (20 Books, 1,896 Hadiths)"
+                  onClick={() => openPageView('riyad')}
+                >
+                  <Icon d={ICONS.wordTrans} size={13} />
+                  <span>Riyad-us-Saliheen</span>
                 </button>
               </div>
             </div>
