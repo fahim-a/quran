@@ -40,7 +40,7 @@ export function useOfflineCache(reciter, translationSource) {
       './data/riyad/index.json',
       './data/riyad/search.json',
     ];
-    for (let b = 1; b <= 20; b++) {
+    for (let b = 0; b <= 19; b++) {
       urls.push(`./data/riyad/${b}.json`);
     }
     const reciterFolder = RECITERS[reciter]?.folder || 'audio';

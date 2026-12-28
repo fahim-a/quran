@@ -14,8 +14,12 @@ export function RiyadPage({
 }) {
   const [indexData, setIndexData] = useState(null);
   const [bookId, setBookId] = useState(() => {
-    const saved = Number(getStorage('quran_riyad_book'));
-    return saved >= 1 && saved <= 20 ? saved : 1;
+    const saved = getStorage('quran_riyad_book');
+    if (saved !== null && saved !== '') {
+      const num = Number(saved);
+      if (num >= 0 && num <= 19) return num;
+    }
+    return 1;
   });
   const [hadiths, setHadiths] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -130,7 +134,8 @@ export function RiyadPage({
 
   const bookmarkSet = useMemo(() => new Set(bookmarks), [bookmarks]);
   const books = indexData?.books || [];
-  const activeBook = useMemo(() => books.find((b) => b.id === bookId) || null, [books, bookId]);
+  const activeBookIdx = useMemo(() => books.findIndex((b) => b.id === bookId), [books, bookId]);
+  const activeBook = activeBookIdx >= 0 ? books[activeBookIdx] : null;
 
   const displayedHadiths = useMemo(() => {
     const q = query.trim();
@@ -252,9 +257,9 @@ export function RiyadPage({
                 setBookId(Number(e.target.value));
               }}
             >
-              {books.map((b) => (
+              {books.map((b, idx) => (
                 <option key={b.id} value={b.id}>
-                  {b.id}. {b.en} ({b.from}–{b.to})
+                  {idx + 1}. {b.en} ({b.from}–{b.to})
                 </option>
               ))}
             </select>
@@ -264,10 +269,12 @@ export function RiyadPage({
             <button
               type="button"
               className="toggle-btn"
-              disabled={bookId <= 1}
+              disabled={activeBookIdx <= 0}
               onClick={() => {
-                setSearchAll(false);
-                setBookId((b) => Math.max(1, b - 1));
+                if (activeBookIdx > 0) {
+                  setSearchAll(false);
+                  setBookId(books[activeBookIdx - 1].id);
+                }
               }}
             >
               <Icon d={ICONS.prev} size={13} />
@@ -276,10 +283,12 @@ export function RiyadPage({
             <button
               type="button"
               className="toggle-btn"
-              disabled={bookId >= 20}
+              disabled={activeBookIdx < 0 || activeBookIdx >= books.length - 1}
               onClick={() => {
-                setSearchAll(false);
-                setBookId((b) => Math.min(20, b + 1));
+                if (activeBookIdx >= 0 && activeBookIdx < books.length - 1) {
+                  setSearchAll(false);
+                  setBookId(books[activeBookIdx + 1].id);
+                }
               }}
             >
               <span>Next Book</span>
