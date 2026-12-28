@@ -98,6 +98,12 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth > 900 : true
   );
+  const [sidebarMinimized, setSidebarMinimized] = useState(
+    () => getStorage('quran_sidebar_min') === '1'
+  );
+  useEffect(() => {
+    setStorage('quran_sidebar_min', sidebarMinimized ? '1' : '0');
+  }, [sidebarMinimized]);
   const [bookmarksOpen, setBookmarksOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [editingBookmarkId, setEditingBookmarkId] = useState(null);
@@ -1571,6 +1577,8 @@ export default function App() {
       <Sidebar
         sidebarOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
+        minimized={sidebarMinimized}
+        onToggleMinimized={() => setSidebarMinimized((m) => !m)}
         readCount={readSurahs.size}
         navMode={navMode}
         onChangeNavMode={setNavMode}

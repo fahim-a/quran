@@ -27,6 +27,54 @@
   border-right: 1px solid var(--border);
 }
 
+.sidebar-rail {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.9rem 0.5rem;
+}
+
+.sidebar-min-btn,
+.sidebar-expand-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.9rem;
+  line-height: 1;
+  padding: 0.28rem 0.5rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sidebar-min-btn:hover,
+.sidebar-expand-btn:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.sidebar-min-btn {
+  margin-left: auto;
+}
+
+@media (min-width: 901px) {
+  .sidebar.open.minimized {
+    width: 56px;
+  }
+
+  .sidebar.minimized .sidebar-top,
+  .sidebar.minimized .surah-list {
+    display: none;
+  }
+
+  .sidebar.minimized .sidebar-rail {
+    display: flex;
+  }
+}
+
 .sidebar-top {
   padding: 1rem;
   border-bottom: 1px solid var(--border);
@@ -579,6 +627,10 @@
     inset: 0;
     background: rgba(0, 0, 0, 0.45);
     z-index: 55;
+  }
+
+  .sidebar-min-btn {
+    display: none;
   }
 }
 

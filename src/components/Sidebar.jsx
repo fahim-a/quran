@@ -6,6 +6,8 @@ import { MushafLogo } from './MushafLogo';
 export function Sidebar({
   sidebarOpen,
   onClose,
+  minimized = false,
+  onToggleMinimized,
   readCount,
   navMode,
   onChangeNavMode,
@@ -30,7 +32,25 @@ export function Sidebar({
         <div className="sidebar-backdrop" onClick={onClose} aria-hidden="true" />
       )}
 
-      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Surah navigation">
+      <aside
+        className={`sidebar ${sidebarOpen ? 'open' : ''} ${minimized ? 'minimized' : ''}`}
+        aria-label="Surah navigation"
+      >
+        {minimized && (
+          <div className="sidebar-rail">
+            <MushafLogo height={26} />
+            <button
+              type="button"
+              className="sidebar-expand-btn"
+              title="Expand sidebar"
+              aria-label="Expand sidebar"
+              onClick={onToggleMinimized}
+            >
+              »
+            </button>
+          </div>
+        )}
+
         <div className="sidebar-top">
           <div className="sidebar-brand">
             <div className="sidebar-brand-row">
@@ -38,6 +58,17 @@ export function Sidebar({
               <span className="sidebar-arabic" lang="ar" dir="rtl">
                 الْقُرْآنُ الْكَرِيمُ
               </span>
+              {!minimized && (
+                <button
+                  type="button"
+                  className="sidebar-min-btn"
+                  title="Minimize sidebar"
+                  aria-label="Minimize sidebar"
+                  onClick={onToggleMinimized}
+                >
+                  «
+                </button>
+              )}
             </div>
             <span className="sidebar-sub">
               114 Surahs · 30 Juz · 604 Pages · {readCount}/114 read

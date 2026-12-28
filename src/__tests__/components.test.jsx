@@ -474,6 +474,73 @@ describe('Sidebar & LearnModal', () => {
     expect(onSelectSurah).toHaveBeenCalledWith(1);
   });
 
+  it('minimizes to a rail and expands back in Sidebar', () => {
+    const onToggleMinimized = vi.fn();
+    const ch1 = { id: 1, name: 'Al-Fatihah', meaning: 'The Opener', versesCount: 7, arabic: 'الفاتحة', revOrder: 5 };
+    const { rerender } = render(
+      <Sidebar
+        sidebarOpen
+        onClose={vi.fn()}
+        minimized={false}
+        onToggleMinimized={onToggleMinimized}
+        readCount={0}
+        navMode="surahs"
+        onChangeNavMode={vi.fn()}
+        surahSort="mushaf"
+        onChangeSurahSort={vi.fn()}
+        search=""
+        onChangeSearch={vi.fn()}
+        filteredChapters={[ch1]}
+        filteredJuzs={[]}
+        filteredPages={[]}
+        chapterMap={new Map([[1, ch1]])}
+        surahId={1}
+        readSurahs={new Set()}
+        expandedJuz={new Set()}
+        onToggleJuzExpand={vi.fn()}
+        onSelectSurah={vi.fn()}
+      />
+    );
+
+    const aside = screen.getByLabelText('Surah navigation');
+    expect(aside).not.toHaveClass('minimized');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Minimize sidebar' }));
+    expect(onToggleMinimized).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <Sidebar
+        sidebarOpen
+        onClose={vi.fn()}
+        minimized
+        onToggleMinimized={onToggleMinimized}
+        readCount={0}
+        navMode="surahs"
+        onChangeNavMode={vi.fn()}
+        surahSort="mushaf"
+        onChangeSurahSort={vi.fn()}
+        search=""
+        onChangeSearch={vi.fn()}
+        filteredChapters={[ch1]}
+        filteredJuzs={[]}
+        filteredPages={[]}
+        chapterMap={new Map([[1, ch1]])}
+        surahId={1}
+        readSurahs={new Set()}
+        expandedJuz={new Set()}
+        onToggleJuzExpand={vi.fn()}
+        onSelectSurah={vi.fn()}
+      />
+    );
+
+    expect(aside).toHaveClass('minimized');
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Minimize sidebar' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
+    expect(onToggleMinimized).toHaveBeenCalledTimes(2);
+  });
+
   it('supports Letter Quiz and Sun vs. Moon Letter Sorter in LearnModal', () => {
     render(<LearnModal open onClose={vi.fn()} activeFontFamily="serif" />);
     expect(screen.getByRole('region', { name: 'Learn to Read Arabic' })).toHaveClass('subpage-view');
