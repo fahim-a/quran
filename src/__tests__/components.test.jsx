@@ -601,4 +601,62 @@ describe('RiyadPage', () => {
     globalThis.fetch = origFetch;
     localStorage.clear();
   });
+
+  it('supports topic chips, multi-word context search across all 1,896 hadiths, and book matching', async () => {
+    localStorage.clear();
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (url) => {
+      if (String(url).includes('riyad/index.json')) {
+        return {
+          ok: true,
+          json: async () => ({
+            title: 'Riyad as-Salihin',
+            total: 1896,
+            books: [
+              { id: 1, ar: 'كتاب الأدب', en: 'The Book of Good Manners', count: 1, from: 1, to: 1 },
+              { id: 8, ar: 'كتاب الفضائل', en: 'The Book of Virtues', count: 1, from: 312, to: 588 },
+            ],
+          }),
+        };
+      }
+      if (String(url).includes('riyad/1.json')) {
+        return {
+          ok: true,
+          json: async () => [
+            { n: 1, c: 1, ar: 'إن الحياء من الإيمان', nar: "Ibn 'Umar:", en: 'Modesty is a part of Iman.' },
+          ],
+        };
+      }
+      if (String(url).includes('riyad/search.json')) {
+        return {
+          ok: true,
+          json: async () => [
+            [1, 1, "Ibn 'Umar:", 'Modesty is a part of Iman.', 'إن الحياء من الإيمان'],
+            [350, 8, 'Abu Dharr:', 'Your smiling at your brother is an act of charity.', 'تبسمك في وجه أخيك صدقة'],
+          ],
+        };
+      }
+      return { ok: true, json: async () => [] };
+    });
+
+    const { container } = render(<RiyadPage open onClose={vi.fn()} activeFontFamily="serif" />);
+    expect(await screen.findByText(/Modesty is a part of Iman/i)).toBeInTheDocument();
+
+    // Multi-word context search across all 1,896 hadiths automatically
+    const searchBox = screen.getByRole('searchbox', { name: 'Search Riyad-us-Saliheen hadiths' });
+    fireEvent.change(searchBox, { target: { value: 'smiling charity' } });
+    expect(await screen.findByText(/1 matching hadith across all 20 books/i)).toBeInTheDocument();
+    expect(container.querySelectorAll('mark.search-hit').length).toBe(2);
+
+    // Book title matching (e.g. "Virtues")
+    fireEvent.change(searchBox, { target: { value: 'virtues' } });
+    expect(await screen.findByText('Matching Books')).toBeInTheDocument();
+
+    // Clicking a Topic chip fills and runs global search
+    fireEvent.click(screen.getByRole('button', { name: 'Charity & Giving' }));
+    expect(searchBox).toHaveValue('charity');
+
+    globalThis.fetch = origFetch;
+    localStorage.clear();
+  });
 });
