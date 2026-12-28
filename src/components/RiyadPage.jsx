@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ICONS } from '../constants';
 import { findHighlightRanges, normalizeArabic, normalizeLatin } from '../utils/arabic';
 import { getJsonStorage, getStorage, setJsonStorage, setStorage } from '../utils/storage';
@@ -55,6 +55,98 @@ function HighlightTokens({ text, tokens, mode = 'latin' }) {
   return <>{out}</>;
 }
 
+const RiyadHadithCard = React.memo(function RiyadHadithCard({
+  h,
+  bookEn,
+  isSaved,
+  isCopied,
+  showArabic,
+  activeFontFamily,
+  latinTokens,
+  arabicTokens,
+  onSelectBook,
+  onSelectChapter,
+  onCopy,
+  onToggleBookmark,
+}) {
+  return (
+    <article id={`riyad-h-${h.n}`} className="verse-card">
+      <div className="verse-header">
+        <div className="verse-meta-left">
+          <span className="verse-ref">Hadith #{h.n}</span>
+          <button
+            type="button"
+            className="rub-badge"
+            style={{ border: 'none', cursor: 'pointer' }}
+            title="Open this book"
+            onClick={() => onSelectBook(h.c)}
+          >
+            {bookEn}
+          </button>
+          {h.ch && (
+            <button
+              type="button"
+              className="rub-badge"
+              style={{ border: 'none', cursor: 'pointer', opacity: 0.9 }}
+              title="Filter by this chapter"
+              onClick={() => onSelectChapter(h.c, h.ch)}
+            >
+              <HighlightTokens text={h.ch} tokens={latinTokens} />
+            </button>
+          )}
+        </div>
+        <div className="verse-actions">
+          <button
+            type="button"
+            className={`icon-action-btn ${isCopied ? 'active' : ''}`}
+            title="Copy hadith text"
+            aria-label={`Copy hadith ${h.n}`}
+            onClick={() => onCopy(h)}
+          >
+            <Icon d={isCopied ? ICONS.check : ICONS.copy} size={14} />
+          </button>
+          <button
+            type="button"
+            className={`icon-action-btn ${isSaved ? 'active' : ''}`}
+            title={isSaved ? 'Remove saved hadith' : 'Save hadith'}
+            aria-label={isSaved ? `Remove saved hadith ${h.n}` : `Save hadith ${h.n}`}
+            onClick={() => onToggleBookmark(h.n)}
+          >
+            <Icon d={ICONS.bookmark} size={14} />
+          </button>
+        </div>
+      </div>
+
+      {showArabic && h.ar && (
+        <p
+          className="riyad-arabic"
+          dir="rtl"
+          lang="ar"
+          style={{ fontFamily: activeFontFamily }}
+        >
+          <HighlightTokens text={h.ar} tokens={arabicTokens} mode="arabic" />
+        </p>
+      )}
+
+      {h.nar && (
+        <p className="riyad-narrator">
+          <HighlightTokens text={h.nar} tokens={latinTokens} />
+        </p>
+      )}
+      <div
+        className="verse-full-translation"
+        style={{ marginTop: '0.45rem', paddingTop: 0, borderTop: 'none' }}
+      >
+        {h.en.split(/\n\n+/).map((para, i) => (
+          <p key={i} className="tr-line">
+            <HighlightTokens text={para} tokens={latinTokens} />
+          </p>
+        ))}
+      </div>
+    </article>
+  );
+});
+
 export function RiyadPage({
   open,
   onClose,
@@ -90,6 +182,7 @@ export function RiyadPage({
   const bookCacheRef = useRef(new Map());
   const pendingHadithRef = useRef(null);
   const lastDeepLinkRef = useRef('');
+  const sentinelRef = useRef(null);
   const deferredQuery = useDeferredValue(query);
 
   useEffect(() => {
@@ -355,6 +448,61 @@ export function RiyadPage({
     requestAnimationFrame(() => attempt(0));
   }, [open, loading, searchResults.items, visibleCount, jumpTick]);
 
+  useEffect(() => {
+    if (!open || loading || allLoading || visibleCount >= searchResults.items.length) return;
+    if (typeof IntersectionObserver === 'undefined') return;
+    const el = sentinelRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleCount((c) => c + PAGE_SIZE);
+        }
+      },
+      { rootMargin: '800px 0px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [open, loading, allLoading, visibleCount, searchResults.items.length]);
+
+  const arabicTokens = useMemo(
+    () => (queryTokens.arabic ? [queryTokens.arabic] : []),
+    [queryTokens.arabic]
+  );
+
+  const toggleBookmark = useCallback((num) => {
+    setBookmarks((prev) =>
+      prev.includes(num) ? prev.filter((x) => x !== num) : [...prev, num].sort((a, b) => a - b)
+    );
+  }, []);
+
+  const handleCopy = useCallback(
+    (h) => {
+      const lines = [
+        showArabic && h.ar ? h.ar : '',
+        h.nar ? `${h.nar}\n${h.en}` : h.en,
+        `— Riyad-us-Saliheen #${h.n} (Book ${h.c}) · https://mushaf.ca/#riyad:${h.n}`,
+      ].filter(Boolean);
+      navigator.clipboard?.writeText(lines.join('\n\n')).then(() => {
+        setCopiedId(h.n);
+        setTimeout(() => setCopiedId(null), 1500);
+      });
+    },
+    [showArabic]
+  );
+
+  const handleSelectBook = useCallback((nextBookId) => {
+    setQuery('');
+    setActiveChapter('');
+    setBookId(nextBookId);
+  }, []);
+
+  const handleSelectChapter = useCallback((nextBookId, chapterTitle) => {
+    setQuery('');
+    setBookId(nextBookId);
+    setActiveChapter(chapterTitle);
+  }, []);
+
   if (!open) return null;
 
   const chaptersList = activeBook?.chapters || [];
@@ -362,24 +510,6 @@ export function RiyadPage({
     ? chaptersList.findIndex((c) => c.title === activeChapter)
     : -1;
   const visibleItems = searchResults.items.slice(0, visibleCount);
-
-  const toggleBookmark = (num) => {
-    setBookmarks((prev) =>
-      prev.includes(num) ? prev.filter((x) => x !== num) : [...prev, num].sort((a, b) => a - b)
-    );
-  };
-
-  const handleCopy = (h) => {
-    const lines = [
-      showArabic && h.ar ? h.ar : '',
-      h.nar ? `${h.nar}\n${h.en}` : h.en,
-      `— Riyad-us-Saliheen #${h.n} (Book ${h.c}) · https://mushaf.ca/#riyad:${h.n}`,
-    ].filter(Boolean);
-    navigator.clipboard?.writeText(lines.join('\n\n')).then(() => {
-      setCopiedId(h.n);
-      setTimeout(() => setCopiedId(null), 1500);
-    });
-  };
 
   const handleJumpHadith = (e) => {
     e.preventDefault();
@@ -737,108 +867,44 @@ export function RiyadPage({
                 : 'No matching hadiths found.'}
             </div>
           ) : (
-            visibleItems.map((h) => {
-              const bookMeta = bookMap.get(h.c);
-              const isSaved = bookmarkSet.has(h.n);
-              return (
-                <article key={h.n} id={`riyad-h-${h.n}`} className="verse-card">
-                  <div className="verse-header">
-                    <div className="verse-meta-left">
-                      <span className="verse-ref">Hadith #{h.n}</span>
-                      <button
-                        type="button"
-                        className="rub-badge"
-                        style={{ border: 'none', cursor: 'pointer' }}
-                        title="Open this book"
-                        onClick={() => {
-                          setQuery('');
-                          setActiveChapter('');
-                          setBookId(h.c);
-                        }}
-                      >
-                        {bookMeta ? bookMeta.en : `Book ${h.c}`}
-                      </button>
-                      {h.ch && (
-                        <button
-                          type="button"
-                          className="rub-badge"
-                          style={{ border: 'none', cursor: 'pointer', opacity: 0.9 }}
-                          title="Filter by this chapter"
-                          onClick={() => {
-                            setQuery('');
-                            setBookId(h.c);
-                            setActiveChapter(h.ch);
-                          }}
-                        >
-                          <HighlightTokens text={h.ch} tokens={queryTokens.latin} />
-                        </button>
-                      )}
-                    </div>
-                    <div className="verse-actions">
-                      <button
-                        type="button"
-                        className={`icon-action-btn ${copiedId === h.n ? 'active' : ''}`}
-                        title="Copy hadith text"
-                        aria-label={`Copy hadith ${h.n}`}
-                        onClick={() => handleCopy(h)}
-                      >
-                        <Icon d={copiedId === h.n ? ICONS.check : ICONS.copy} size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        className={`icon-action-btn ${isSaved ? 'active' : ''}`}
-                        title={isSaved ? 'Remove saved hadith' : 'Save hadith'}
-                        aria-label={isSaved ? `Remove saved hadith ${h.n}` : `Save hadith ${h.n}`}
-                        onClick={() => toggleBookmark(h.n)}
-                      >
-                        <Icon d={ICONS.bookmark} size={14} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {showArabic && h.ar && (
-                    <p
-                      className="riyad-arabic"
-                      dir="rtl"
-                      lang="ar"
-                      style={{ fontFamily: activeFontFamily }}
-                    >
-                      <HighlightTokens
-                        text={h.ar}
-                        tokens={queryTokens.arabic ? [queryTokens.arabic] : []}
-                        mode="arabic"
-                      />
-                    </p>
-                  )}
-
-                  {h.nar && (
-                    <p className="riyad-narrator">
-                      <HighlightTokens text={h.nar} tokens={queryTokens.latin} />
-                    </p>
-                  )}
-                  <div
-                    className="verse-full-translation"
-                    style={{ marginTop: '0.45rem', paddingTop: 0, borderTop: 'none' }}
-                  >
-                    {h.en.split(/\n\n+/).map((para, i) => (
-                      <p key={i} className="tr-line">
-                        <HighlightTokens text={para} tokens={queryTokens.latin} />
-                      </p>
-                    ))}
-                  </div>
-                </article>
-              );
-            })
+            visibleItems.map((h) => (
+              <RiyadHadithCard
+                key={h.n}
+                h={h}
+                bookEn={bookMap.get(h.c)?.en || `Book ${h.c}`}
+                isSaved={bookmarkSet.has(h.n)}
+                isCopied={copiedId === h.n}
+                showArabic={showArabic}
+                activeFontFamily={activeFontFamily}
+                latinTokens={queryTokens.latin}
+                arabicTokens={arabicTokens}
+                onSelectBook={handleSelectBook}
+                onSelectChapter={handleSelectChapter}
+                onCopy={handleCopy}
+                onToggleBookmark={toggleBookmark}
+              />
+            ))
           )}
           {visibleCount < searchResults.items.length && (
-            <div style={{ display: 'flex', justifyContent: 'center', marginTop: '0.75rem' }}>
+            <div
+              ref={sentinelRef}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.75rem',
+                marginTop: '0.75rem',
+              }}
+            >
+              <span className="muted" style={{ fontSize: '0.85rem' }}>
+                Loading more hadiths… ({searchResults.items.length - visibleCount} remaining)
+              </span>
               <button
                 type="button"
                 className="pill-btn"
-                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                onClick={() => setVisibleCount(searchResults.items.length)}
               >
-                Show {Math.min(PAGE_SIZE, searchResults.items.length - visibleCount)} more (
-                {searchResults.items.length - visibleCount} remaining)
+                Load all ({searchResults.items.length - visibleCount})
               </button>
             </div>
           )}
