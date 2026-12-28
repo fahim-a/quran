@@ -24,12 +24,16 @@
 
   .sidebar,
   .sidebar-backdrop,
+  .skip-link,
+  .bookmarks-dropdown-wrap,
   .mobile-topbar,
   .options-panel,
   .mini-player-bar,
   .back-to-top,
   .reading-progress-track,
   .verse-actions,
+  .ayah-tafsir-header .toolbar-group,
+  .ayah-note-box .toolbar-group,
   .hero-actions,
   .bottom-surah-nav,
   .load-more-bar,
@@ -41,6 +45,11 @@
   .subpage-header,
   .footer-shortcuts {
     display: none !important;
+  }
+
+  .ayah-tafsir-body {
+    max-height: none !important;
+    overflow: visible !important;
   }
 
   .main-area {

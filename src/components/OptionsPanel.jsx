@@ -373,13 +373,27 @@ export function OptionsPanel({
                 className="share-range-input"
                 placeholder="From"
                 aria-label="A-B loop start ayah"
-                value={abLoop?.from || ''}
+                value={abLoop?.from ?? ''}
                 onChange={(e) => {
-                  const val = Math.max(1, Number(e.target.value) || 1);
+                  const raw = e.target.value;
+                  const maxV = totalVerses || 286;
+                  const val =
+                    raw === '' ? '' : Math.min(maxV, Math.max(1, Number(raw) || 1));
                   onChangeAbLoop({
                     from: val,
-                    to: Math.max(val, abLoop?.to || val),
+                    to: abLoop?.to ?? '',
                     active: Boolean(abLoop?.active),
+                  });
+                }}
+                onBlur={() => {
+                  if (!abLoop?.active) return;
+                  const maxV = totalVerses || 286;
+                  const f = Math.min(maxV, Math.max(1, Number(abLoop.from) || 1));
+                  const t = Math.min(maxV, Math.max(1, Number(abLoop.to) || f));
+                  onChangeAbLoop({
+                    from: Math.min(f, t),
+                    to: Math.max(f, t),
+                    active: true,
                   });
                 }}
               />
@@ -391,13 +405,27 @@ export function OptionsPanel({
                 className="share-range-input"
                 placeholder="To"
                 aria-label="A-B loop end ayah"
-                value={abLoop?.to || ''}
+                value={abLoop?.to ?? ''}
                 onChange={(e) => {
-                  const val = Math.max(1, Number(e.target.value) || 1);
+                  const raw = e.target.value;
+                  const maxV = totalVerses || 286;
+                  const val =
+                    raw === '' ? '' : Math.min(maxV, Math.max(1, Number(raw) || 1));
                   onChangeAbLoop({
-                    from: Math.min(abLoop?.from || 1, val),
+                    from: abLoop?.from ?? '',
                     to: val,
                     active: Boolean(abLoop?.active),
+                  });
+                }}
+                onBlur={() => {
+                  if (!abLoop?.active) return;
+                  const maxV = totalVerses || 286;
+                  const f = Math.min(maxV, Math.max(1, Number(abLoop.from) || 1));
+                  const t = Math.min(maxV, Math.max(1, Number(abLoop.to) || f));
+                  onChangeAbLoop({
+                    from: Math.min(f, t),
+                    to: Math.max(f, t),
+                    active: true,
                   });
                 }}
               />
@@ -408,8 +436,14 @@ export function OptionsPanel({
                   if (abLoop?.active) {
                     onChangeAbLoop(null);
                   } else {
-                    const from = Math.max(1, abLoop?.from || 1);
-                    const to = Math.max(from, abLoop?.to || Math.min(totalVerses || 7, from + 2));
+                    const maxV = totalVerses || 7;
+                    const rawFrom = Math.min(maxV, Math.max(1, Number(abLoop?.from) || 1));
+                    const rawTo = Math.min(
+                      maxV,
+                      Math.max(1, Number(abLoop?.to) || Math.min(maxV, rawFrom + 2))
+                    );
+                    const from = Math.min(rawFrom, rawTo);
+                    const to = Math.max(rawFrom, rawTo);
                     if (onStartAbLoop) onStartAbLoop(from, to);
                     else onChangeAbLoop({ from, to, active: true });
                   }

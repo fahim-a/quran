@@ -12,12 +12,12 @@ describe('useReaderSettings', () => {
     document.head.appendChild(meta);
 
     const { result } = renderHook(() => useReaderSettings());
-    expect(result.current.theme).toBe('dark');
-    expect(meta.getAttribute('content')).toBe('#111315');
-
-    act(() => result.current.setTheme('dusk'));
+    expect(result.current.theme).toBe('dusk');
     expect(meta.getAttribute('content')).toBe('#1c1814');
-    expect(document.body.style.backgroundColor).toBe('rgb(28, 24, 20)');
+
+    act(() => result.current.setTheme('sepia'));
+    expect(meta.getAttribute('content')).toBe('#f4ecd8');
+    expect(document.body.style.backgroundColor).toBe('rgb(244, 236, 216)');
 
     meta.remove();
   });
@@ -73,7 +73,7 @@ describe('useReaderSettings', () => {
     expect(result.current.repeatMode).toBe(1);
 
     act(() => result.current.resetDefaults());
-    expect(result.current.theme).toBe('dark');
+    expect(result.current.theme).toBe('dusk');
     expect(result.current.pageMode).toBe(false);
     expect(result.current.wordByWord).toBe(false);
   });
@@ -227,5 +227,74 @@ describe('useQuranAudio', () => {
 
     act(() => result.current.stopAudio());
     expect(result.current.playingKey).toBeNull();
+  });
+
+  it('tracks activeAudioWord for empty-segment reciters (Al-Tablawi) and interpolates missing verse timestamps', async () => {
+    let createdAudio = null;
+    class FakeAudio {
+      constructor(src) {
+        this.src = src;
+        this.dataset = {};
+        this.readyState = 4;
+        this.currentTime = 0;
+        this.duration = 900;
+        this.paused = true;
+        this.ended = false;
+        this.playbackRate = 1;
+        createdAudio = this;
+      }
+      play() {
+        this.paused = false;
+        return Promise.resolve();
+      }
+      pause() {
+        this.paused = true;
+      }
+      load() {}
+      addEventListener() {}
+    }
+    vi.stubGlobal('Audio', FakeAudio);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        url: 'https://example.com/minshawi-32.mp3',
+        t: {
+          23: [10000, 18000, []],
+          // 24 intentionally omitted (like 32:24 in audio-minshawi-mujawwad)
+          25: [27000, 35000, []],
+        },
+      }),
+    });
+
+    const chapterMap = new Map([[32, { id: 32, name: 'As-Sajdah', versesCount: 30 }]]);
+    const { result } = renderHook(() =>
+      useQuranAudio({
+        surahId: 32,
+        setSurahId: vi.fn(),
+        currentChapter: chapterMap.get(32),
+        chapterMap,
+        versesLength: 30,
+        reciter: 'tablawi',
+        playbackRate: 1,
+        repeatMode: 1,
+        recitePauseSec: 0,
+        autoAdvance: false,
+        abLoop: null,
+      })
+    );
+
+    // Empty segments on 32:23 still sets activeAudioWord to { s: 32, n: 23, pos: 0 }
+    await act(async () => {
+      await result.current.playSyncedAyah(32, 23);
+    });
+    expect(result.current.activeAudioWord).toEqual({ s: 32, n: 23, pos: 0 });
+
+    // Missing 32:24 interpolates [18000, 27000] in chapter MP3 instead of falling back to Alafasy
+    await act(async () => {
+      await result.current.playSyncedAyah(32, 24);
+    });
+    expect(createdAudio.src).toBe('https://example.com/minshawi-32.mp3');
+    expect(createdAudio.currentTime).toBe(18);
+    expect(result.current.activeAudioWord).toEqual({ s: 32, n: 24, pos: 0 });
   });
 });

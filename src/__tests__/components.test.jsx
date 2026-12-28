@@ -301,6 +301,67 @@ describe('OptionsPanel', () => {
     fireEvent.click(cancelBtn);
     expect(onDownloadOffline).toHaveBeenCalledTimes(1);
   });
+
+  it('lets A-B loop From and To inputs edit independently and clear without clobbering the opposite field', () => {
+    function Harness() {
+      const [abLoop, setAbLoop] = React.useState({ from: 5, to: 10, active: false });
+      return (
+        <OptionsPanel
+          open
+          onClose={vi.fn()}
+          wordByWord={false}
+          showVerseTrans
+          showTashkeel
+          showTajweed
+          showTranslit
+          connectedTranslit
+          pageMode={false}
+          splitView={false}
+          focusMode={false}
+          singleVerseMode={false}
+          onSelectViewMode={vi.fn()}
+          autoScrollSpeed="off"
+          showWordTrans
+          scriptType="uthmani"
+          arabicFont="scheherazade"
+          arabicRem={2.8}
+          arabicLineHeight={2.1}
+          translationSource="saheeh"
+          tafsirSource="169"
+          reciter="alafasy"
+          playbackRate={1}
+          repeatMode={1}
+          recitePauseSec={0}
+          abLoop={abLoop}
+          onChangeAbLoop={setAbLoop}
+          onStartAbLoop={(f, t) => setAbLoop({ from: f, to: t, active: true })}
+          totalVerses={50}
+          autoAdvance={false}
+          sleepMode="off"
+          offlineStatus="idle"
+          offlineProgress={{ done: 0, total: 0 }}
+          printMode="standard"
+        />
+      );
+    }
+
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Audio' }));
+    const fromInput = screen.getByRole('spinbutton', { name: 'A-B loop start ayah' });
+    const toInput = screen.getByRole('spinbutton', { name: 'A-B loop end ayah' });
+
+    // Clearing To with backspace keeps '' and leaves From = 5 untouched
+    fireEvent.change(toInput, { target: { value: '' } });
+    expect(toInput).toHaveValue(null);
+    expect(fromInput).toHaveValue(5);
+
+    // Typing first digit "1" of "12" into To does NOT overwrite From = 5!
+    fireEvent.change(toInput, { target: { value: '1' } });
+    expect(fromInput).toHaveValue(5);
+    fireEvent.change(toInput, { target: { value: '12' } });
+    expect(fromInput).toHaveValue(5);
+    expect(toInput).toHaveValue(12);
+  });
 });
 
 describe('HelpModal (Live Guide page)', () => {

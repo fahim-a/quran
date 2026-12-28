@@ -4,8 +4,8 @@
   "description": "Calm, offline-capable Qur'an reader and study app with Uthmani, IndoPak, and Imlaei scripts, Tajweed, 12 reciters, 8 translations, and dual Tafsīrs.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#111315",
-  "theme_color": "#111315",
+  "background_color": "#1c1814",
+  "theme_color": "#1c1814",
   "icons": [
     {
       "src": "./icon.svg",

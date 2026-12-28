@@ -2,6 +2,33 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { RECITERS } from '../constants';
 import { pad3 } from '../utils/arabic';
 
+function resolveAyahTiming(timingData, ayahNum) {
+  const direct = timingData?.t?.[ayahNum];
+  if (direct) return direct;
+  if (!timingData?.url || !timingData?.t) return null;
+  const keys = Object.keys(timingData.t)
+    .map(Number)
+    .filter((k) => Number.isFinite(k))
+    .sort((a, b) => a - b);
+  let prevTo = null;
+  let nextFrom = null;
+  for (let i = 0; i < keys.length; i += 1) {
+    const k = keys[i];
+    if (k < ayahNum) prevTo = timingData.t[k][1];
+    else if (k > ayahNum) {
+      nextFrom = timingData.t[k][0];
+      break;
+    }
+  }
+  if (prevTo !== null && nextFrom !== null && nextFrom > prevTo) {
+    return [prevTo, nextFrom, []];
+  }
+  if (prevTo !== null && nextFrom === null) {
+    return [prevTo, prevTo + 15000, []];
+  }
+  return null;
+}
+
 export function useQuranAudio({
   surahId,
   setSurahId,
@@ -106,6 +133,17 @@ export function useQuranAudio({
     setActiveAudioWord(null);
     setAudioProgress({ current: 0, duration: 0 });
   }, []);
+
+  useEffect(
+    () => () => {
+      if (audioErrorTimerRef.current) {
+        clearTimeout(audioErrorTimerRef.current);
+        audioErrorTimerRef.current = null;
+      }
+      stopAudio();
+    },
+    [stopAudio]
+  );
 
   useEffect(() => {
     if (sleepMode !== '15' && sleepMode !== '30') return;
@@ -239,7 +277,7 @@ export function useQuranAudio({
     try {
       const timingData = await loadAudioTimings(targetSurah, activeRec);
       if (playSessionRef.current !== sessionId) return;
-      const entry = timingData?.t?.[ayahNum];
+      const entry = resolveAyahTiming(timingData, ayahNum);
       if (!timingData?.url || !entry) {
         playAudio(key, `https://verses.quran.com/Alafasy/mp3/${pad3(targetSurah)}${pad3(ayahNum)}.mp3`);
         return;
@@ -262,6 +300,8 @@ export function useQuranAudio({
         if (playSessionRef.current !== sessionId) return;
         audio.currentTime = startSec;
         audio.playbackRate = playbackRateRef.current;
+        const initPos = segments?.[0]?.[0] || 0;
+        setActiveAudioWord({ s: targetSurah, n: ayahNum, pos: initPos });
         audio.play().catch(() => {
           if (playSessionRef.current === sessionId) {
             stopAudio();
@@ -269,7 +309,7 @@ export function useQuranAudio({
           }
         });
 
-        let lastPos = -1;
+        let lastPos = initPos;
         let lastProgUpdate = 0;
         const tick = () => {
           if (playSessionRef.current !== sessionId || audio.paused || audio.ended) return;
@@ -401,8 +441,8 @@ export function useQuranAudio({
         .sort((a, b) => a[0] - b[0]);
 
       const activeAb = abLoopRef.current?.active ? abLoopRef.current : null;
-      const effectiveStartAyah = activeAb ? activeAb.from : startAyah;
-      const startEntry = timingData?.t?.[effectiveStartAyah];
+      const effectiveStartAyah = activeAb ? Number(activeAb.from) || startAyah : startAyah;
+      const startEntry = resolveAyahTiming(timingData, effectiveStartAyah);
       const startSec = effectiveStartAyah > 1 && startEntry ? startEntry[0] / 1000 : 0;
 
       const srcKey = `${activeRec}:${targetSurah}`;
@@ -432,9 +472,13 @@ export function useQuranAudio({
           if (playSessionRef.current !== sessionId || audio.paused || audio.ended) return;
           const ms = audio.currentTime * 1000;
           const ab = abLoopRef.current;
-          const liveAbEndMs = ab?.active ? timingData?.t?.[ab.to]?.[1] : null;
-          const liveStartSec =
-            ab?.active && timingData?.t?.[ab.from] ? timingData.t[ab.from][0] / 1000 : startSec;
+          const abFrom = Number(ab?.from);
+          const abTo = Number(ab?.to);
+          const liveAbEndMs =
+            ab?.active && abTo >= 1 ? resolveAyahTiming(timingData, abTo)?.[1] : null;
+          const liveStartEntry =
+            ab?.active && abFrom >= 1 ? resolveAyahTiming(timingData, abFrom) : null;
+          const liveStartSec = liveStartEntry ? liveStartEntry[0] / 1000 : startSec;
           if (ab?.active && liveAbEndMs && ms >= liveAbEndMs) {
             const gapMs = recitePauseRef.current * 1000;
             lastAyah = -1;
@@ -480,7 +524,8 @@ export function useQuranAudio({
               const wasManual = manualSeekRef.current;
               manualSeekRef.current = false;
               lastAyah = ayahNum;
-              lastPos = -1;
+              lastPos = 0;
+              setActiveAudioWord({ s: targetSurah, n: ayahNum, pos: 0 });
               requestAnimationFrame(() => {
                 const el = document.getElementById(`ayah-${targetSurah}-${ayahNum}`);
                 if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -584,17 +629,19 @@ export function useQuranAudio({
     if (!targetS) return;
     const maxAyah = chapterMap.get(targetS)?.versesCount || versesLength || 286;
     const ab = abLoopRef.current?.active ? abLoopRef.current : null;
+    const abFrom = Number(ab?.from) || 1;
+    const abTo = Math.max(abFrom, Number(ab?.to) || abFrom);
     let nextN;
     if (ab && curKey.startsWith('surah:')) {
-      const rawNext = (targetN || ab.from) + delta;
-      nextN = rawNext > ab.to ? ab.from : rawNext < ab.from ? ab.to : rawNext;
+      const rawNext = (targetN || abFrom) + delta;
+      nextN = rawNext > abTo ? abFrom : rawNext < abFrom ? abTo : rawNext;
     } else {
       nextN = Math.max(1, Math.min(maxAyah, (targetN || 1) + delta));
     }
     const activeRec = previewReciter || reciter;
     if (curKey.startsWith('surah:')) {
       const cached = audioCacheRef.current.get(`${activeRec}:${targetS}`);
-      const entry = cached?.t?.[nextN];
+      const entry = resolveAyahTiming(cached, nextN);
       if (audioRef.current && entry && audioRef.current.dataset?.srcKey === `${activeRec}:${targetS}`) {
         manualSeekRef.current = true;
         audioRef.current.currentTime = entry[0] / 1000;

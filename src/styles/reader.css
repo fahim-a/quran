@@ -507,7 +507,9 @@
 }
 
 .tj-madda_necessary,
-.tj-madda_obligatory {
+.tj-madda_obligatory,
+.tj-madda_obligatory_mottasel,
+.tj-madda_obligatory_monfasel {
   color: #ef4444;
 }
 

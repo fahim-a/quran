@@ -199,6 +199,15 @@ export default function App() {
   const activeViewRef = useRef(activeView);
   const savedScrollYRef = useRef(0);
   const handleSelectSurahRef = useRef(null);
+  const handleGoToPageRef = useRef(null);
+  const cancelRenameRef = useRef(false);
+
+  useEffect(
+    () => () => {
+      if (peekTimerRef.current) clearTimeout(peekTimerRef.current);
+    },
+    []
+  );
 
   const chapterMap = useMemo(() => new Map(chapters.map((c) => [c.id, c])), [chapters]);
   const currentChapter = useMemo(() => chapterMap.get(surahId) || null, [chapterMap, surahId]);
@@ -265,8 +274,8 @@ export default function App() {
     setOptionsOpen(false);
     setActiveView(view);
     const nextHash = `#${view}`;
-    if (window.location.hash !== nextHash) {
-      window.history.pushState(null, '', nextHash);
+    if (window.location.hash !== nextHash || window.location.search) {
+      window.history.pushState(null, '', `${window.location.pathname}${nextHash}`);
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [setOptionsOpen]);
@@ -274,8 +283,8 @@ export default function App() {
   const closePageView = useCallback(() => {
     setActiveView('mushaf');
     const nextHash = `#${surahId}`;
-    if (window.location.hash !== nextHash) {
-      window.history.pushState(null, '', nextHash);
+    if (window.location.hash !== nextHash || window.location.search) {
+      window.history.pushState(null, '', `${window.location.pathname}${nextHash}`);
     }
     const y = savedScrollYRef.current;
     requestAnimationFrame(() => {
@@ -414,6 +423,8 @@ export default function App() {
             const prevCount = chapterMap.get(surahId - 1)?.versesCount || 1;
             handleSelectSurah(surahId - 1, prevCount);
           }
+        } else if (pageMode) {
+          if (activePage > 1) handleGoToPageRef.current?.(activePage - 1);
         } else {
           setSurahId((id) => (id > 1 ? id - 1 : id));
         }
@@ -424,6 +435,8 @@ export default function App() {
           } else if (surahId < 114) {
             handleSelectSurah(surahId + 1, 1);
           }
+        } else if (pageMode) {
+          if (activePage < 604) handleGoToPageRef.current?.(activePage + 1);
         } else {
           setSurahId((id) => (id < 114 ? id + 1 : id));
         }
@@ -481,6 +494,8 @@ export default function App() {
     playingKey,
     singleVerseMode,
     singleVerseNum,
+    pageMode,
+    activePage,
     surahId,
     chapterMap,
     wordByWord,
@@ -594,11 +609,8 @@ export default function App() {
     setStorage('quran_last_surah', String(surahId));
     const curHash = window.location.hash.replace(/^#/, '').toLowerCase();
     if (curHash !== 'learn' && curHash !== 'guide') {
-      window.history.replaceState(
-        null,
-        '',
-        targetAyah && targetAyah > 1 ? `#${surahId}:${targetAyah}` : `#${surahId}`
-      );
+      const nextHash = targetAyah && targetAyah > 1 ? `#${surahId}:${targetAyah}` : `#${surahId}`;
+      window.history.replaceState(null, '', `${window.location.pathname}${nextHash}`);
     }
     setActiveWordKey(null);
     setInspectedWord(null);
@@ -862,11 +874,18 @@ export default function App() {
     }
     setSingleVerseNum(ayahNum || 1);
     const nextHash = ayahNum && ayahNum > 1 ? `#${id}:${ayahNum}` : `#${id}`;
-    if (window.location.hash !== nextHash) {
-      window.history.replaceState(null, '', nextHash);
+    if (window.location.hash !== nextHash || window.location.search) {
+      window.history.replaceState(null, '', `${window.location.pathname}${nextHash}`);
     }
-    if (id === surahId && ayahNum) {
-      scrollToAyah(id, ayahNum);
+    if (id === surahId) {
+      if (ayahNum) {
+        scrollToAyah(id, ayahNum);
+      } else {
+        if (pageMode && !targetPage && verses.length > 0) {
+          setActivePage(verses[0].p);
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     } else {
       pendingAyahRef.current = ayahNum;
       setSurahId(id);
@@ -912,6 +931,7 @@ export default function App() {
       handleSelectSurah(first.s, first.from, pageNum);
     }
   }
+  handleGoToPageRef.current = handleGoToPage;
 
   function toggleJuzExpand(juzNum) {
     setExpandedJuz((prev) => {
@@ -1423,10 +1443,19 @@ export default function App() {
     (currentAyah, delta) => {
       const next = Math.max(1, Math.min(verses.length || 1, currentAyah + delta));
       if (singleVerseMode) setSingleVerseNum(next);
+      if (pageMode) {
+        const nextPage = verses.find((v) => v.n === next)?.p;
+        if (nextPage) setActivePage(nextPage);
+      }
       setOpenTafsirAyah(next);
       loadTafsirForSource(surahId, tafsirSource);
+      requestAnimationFrame(() => {
+        document
+          .getElementById(`ayah-${surahId}-${next}`)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
     },
-    [verses.length, singleVerseMode, surahId, tafsirSource]
+    [verses, pageMode, singleVerseMode, surahId, tafsirSource]
   );
 
   const handleStartAbLoop = useCallback(
@@ -1453,8 +1482,8 @@ export default function App() {
     if (activeViewRef.current !== 'mushaf') {
       setActiveView('mushaf');
       const nextHash = `#${surahId}`;
-      if (window.location.hash !== nextHash) {
-        window.history.pushState(null, '', nextHash);
+      if (window.location.hash !== nextHash || window.location.search) {
+        window.history.pushState(null, '', `${window.location.pathname}${nextHash}`);
       }
       requestAnimationFrame(() => focusActiveAudio());
       return;
@@ -1698,7 +1727,19 @@ export default function App() {
                                 value={bookmarkDraft}
                                 autoFocus
                                 onChange={(e) => setBookmarkDraft(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Escape') {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    cancelRenameRef.current = true;
+                                    setEditingBookmarkId(null);
+                                  }
+                                }}
                                 onBlur={() => {
+                                  if (cancelRenameRef.current) {
+                                    cancelRenameRef.current = false;
+                                    return;
+                                  }
                                   renameBookmark(b.id, bookmarkDraft);
                                   setEditingBookmarkId(null);
                                 }}
@@ -1841,9 +1882,19 @@ export default function App() {
               <button
                 type="button"
                 className="toggle-btn"
-                title={surahId <= 1 ? 'Already at first surah' : `Go to Surah ${surahId - 1}`}
-                disabled={surahId <= 1}
-                onClick={() => handleSelectSurah(surahId - 1)}
+                title={
+                  pageMode
+                    ? activePage <= 1
+                      ? 'Already at first page'
+                      : `Go to Page ${activePage - 1}`
+                    : surahId <= 1
+                      ? 'Already at first surah'
+                      : `Go to Surah ${surahId - 1}`
+                }
+                disabled={pageMode ? activePage <= 1 : surahId <= 1}
+                onClick={() =>
+                  pageMode ? handleGoToPage(activePage - 1) : handleSelectSurah(surahId - 1)
+                }
               >
                 <Icon d={ICONS.prev} />
                 <span>Prev</span>
@@ -1851,9 +1902,19 @@ export default function App() {
               <button
                 type="button"
                 className="toggle-btn"
-                title={surahId >= 114 ? 'Already at last surah' : `Go to Surah ${surahId + 1}`}
-                disabled={surahId >= 114}
-                onClick={() => handleSelectSurah(surahId + 1)}
+                title={
+                  pageMode
+                    ? activePage >= 604
+                      ? 'Already at last page'
+                      : `Go to Page ${activePage + 1}`
+                    : surahId >= 114
+                      ? 'Already at last surah'
+                      : `Go to Surah ${surahId + 1}`
+                }
+                disabled={pageMode ? activePage >= 604 : surahId >= 114}
+                onClick={() =>
+                  pageMode ? handleGoToPage(activePage + 1) : handleSelectSurah(surahId + 1)
+                }
               >
                 <span>Next</span>
                 <Icon d={ICONS.next} />

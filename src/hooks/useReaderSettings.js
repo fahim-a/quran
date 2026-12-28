@@ -28,7 +28,7 @@ export function useReaderSettings() {
   const [theme, setTheme] = useState(() => {
     const saved = getStorage('quran_theme');
     if (saved === 'dark' || saved === 'dusk' || saved === 'sepia' || saved === 'light') return saved;
-    return getStorage('quran_dark') === '0' ? 'light' : 'dark';
+    return getStorage('quran_dark') === '0' ? 'light' : 'dusk';
   });
   const [scriptType, setScriptType] = useState(
     () => getInitialParam('script', null) || getStorage('quran_script') || 'uthmani'
@@ -159,7 +159,7 @@ export function useReaderSettings() {
   }, []);
 
   const resetDefaults = useCallback((onResetExtra) => {
-    setTheme('dark');
+    setTheme('dusk');
     setWordByWord(false);
     setShowVerseTrans(true);
     setShowTashkeel(true);
