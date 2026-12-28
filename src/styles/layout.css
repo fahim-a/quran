@@ -581,30 +581,3 @@
     z-index: 55;
   }
 }
-
-.verse-meta-left {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.sajdah-badge {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: #34d399;
-  background: rgba(52, 211, 153, 0.12);
-  border: 1px solid rgba(52, 211, 153, 0.35);
-  padding: 0.16rem 0.5rem;
-  border-radius: 6px;
-}
-
-.muqattaat-badge {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  padding: 0.16rem 0.5rem;
-  border-radius: 6px;
-}
