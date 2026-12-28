@@ -228,7 +228,7 @@ export function RiyadPage({
   const [bookOnlySearch, setBookOnlySearch] = useState(false);
   const [allRows, setAllRows] = useState(null);
   const [allLoading, setAllLoading] = useState(false);
-  const [jumpInput, setJumpInput] = useState('');
+  const [topicsOpen, setTopicsOpen] = useState(false);
   const [showArabic, setShowArabic] = useState(() => getStorage('quran_riyad_ar') !== '0');
   const [savedOnly, setSavedOnly] = useState(false);
   const [bookmarks, setBookmarks] = useState(() => getJsonStorage('quran_riyad_bookmarks', []));
@@ -647,15 +647,16 @@ export function RiyadPage({
     ? chaptersList.findIndex((c) => c.title === activeChapter)
     : -1;
 
-  const handleJumpHadith = (e) => {
+  const handleSearchSubmit = (e) => {
     e.preventDefault();
-    const num = Number(jumpInput);
+    const raw = query.trim();
+    if (!/^\d{1,4}$/.test(raw)) return;
+    const num = Number(raw);
     if (!num || num < 1 || num > (indexData?.total || 1896)) return;
     const matchBook = books.find((b) => num >= b.from && num <= b.to);
     setQuery('');
     setActiveChapter('');
     setSavedOnly(false);
-    setJumpInput('');
     pendingHadithRef.current = num;
     const nextHash = `#riyad:${num}`;
     lastDeepLinkRef.current = nextHash.toLowerCase();
@@ -711,7 +712,7 @@ export function RiyadPage({
 
       <div className="subpage-card riyad-controls-card">
         <div className="riyad-controls-row">
-          <label className="select-wrap" style={{ flex: 1, minWidth: '220px' }}>
+          <label className="select-wrap" style={{ flex: 1.2, minWidth: '220px' }}>
             <span className="toolbar-label">Book</span>
             <select
               className="mushaf-select"
@@ -733,8 +734,8 @@ export function RiyadPage({
             </select>
           </label>
 
-          {activeBook?.chapters?.length > 0 && (
-            <label className="select-wrap" style={{ flex: 1, minWidth: '220px' }}>
+          {activeBook?.chapters?.length > 1 && (
+            <label className="select-wrap" style={{ flex: 1, minWidth: '200px' }}>
               <span className="toolbar-label">Chapter</span>
               <select
                 className="mushaf-select"
@@ -761,6 +762,8 @@ export function RiyadPage({
             <button
               type="button"
               className="toggle-btn"
+              title="Previous Book"
+              aria-label="Previous book"
               disabled={activeBookIdx <= 0}
               onClick={() => {
                 if (activeBookIdx > 0) {
@@ -772,11 +775,12 @@ export function RiyadPage({
               }}
             >
               <Icon d={ICONS.prev} size={13} />
-              <span>Prev Book</span>
             </button>
             <button
               type="button"
               className="toggle-btn"
+              title="Next Book"
+              aria-label="Next book"
               disabled={activeBookIdx < 0 || activeBookIdx >= books.length - 1}
               onClick={() => {
                 if (activeBookIdx >= 0 && activeBookIdx < books.length - 1) {
@@ -787,13 +791,12 @@ export function RiyadPage({
                 }
               }}
             >
-              <span>Next Book</span>
               <Icon d={ICONS.next} size={13} />
             </button>
           </div>
         </div>
 
-        <div className="riyad-controls-row">
+        <form className="riyad-controls-row" onSubmit={handleSearchSubmit}>
           <input
             ref={searchInputRef}
             type="search"
@@ -801,49 +804,24 @@ export function RiyadPage({
             style={{ flex: 1, minWidth: '200px' }}
             placeholder={
               bookOnlySearch
-                ? `Filter Book ${activeBookIdx + 1} by topic, keyword, narrator, or #...`
-                : 'Search all 1,896 hadiths by topic, context, narrator, or Arabic (e.g. patience, parents, smiling charity)...'
+                ? `Filter Book ${activeBookIdx + 1} by topic, keyword, narrator, or # (Enter to jump)...`
+                : 'Search all 1,896 hadiths by topic, keyword, Arabic, or # (Enter to jump)...'
             }
             aria-label="Search Riyad-us-Saliheen hadiths"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-
-          <form className="quick-ayah-form" onSubmit={handleJumpHadith}>
-            <input
-              type="number"
-              min={1}
-              max={indexData?.total || 1896}
-              className="quick-ayah-input"
-              placeholder="Hadith 1–1896"
-              aria-label="Jump to hadith number"
-              value={jumpInput}
-              onChange={(e) => setJumpInput(e.target.value)}
-            />
-            <button type="submit" className="pill-btn">
-              Go
-            </button>
-          </form>
-        </div>
-
-        <div className="riyad-topics-row" aria-label="Browse by topic">
-          <span className="toolbar-label" style={{ marginRight: '0.2rem' }}>
-            Topics
-          </span>
-          {RIYAD_TOPICS.map((t) => (
-            <button
-              key={t.label}
-              type="button"
-              className={`pill-btn ${query === t.query ? 'active' : ''}`}
-              onClick={() => setQuery((cur) => (cur === t.query ? '' : t.query))}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        </form>
 
         <div className="riyad-controls-row">
           <div className="toolbar-group">
+            <button
+              type="button"
+              className={`pill-btn ${topicsOpen ? 'active' : ''}`}
+              onClick={() => setTopicsOpen((o) => !o)}
+            >
+              Topics {topicsOpen ? '▴' : '▾'}
+            </button>
             <button
               type="button"
               className={`pill-btn ${bookOnlySearch ? 'active' : ''}`}
@@ -914,19 +892,22 @@ export function RiyadPage({
               {activeBook.ar}
             </span>
           )}
-          {visibleCount < searchResults.items.length && (
-            <div style={{ display: 'flex', justifyContent: 'center', marginTop: '0.75rem' }}>
-              <button
-                type="button"
-                className="pill-btn"
-                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-              >
-                Show {Math.min(PAGE_SIZE, searchResults.items.length - visibleCount)} more (
-                {searchResults.items.length - visibleCount} remaining)
-              </button>
-            </div>
-          )}
         </div>
+
+        {topicsOpen && (
+          <div className="riyad-topics-row" aria-label="Browse by topic">
+            {RIYAD_TOPICS.map((t) => (
+              <button
+                key={t.label}
+                type="button"
+                className={`pill-btn ${query === t.query ? 'active' : ''}`}
+                onClick={() => setQuery((cur) => (cur === t.query ? '' : t.query))}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {matchingBooks.length > 0 && (

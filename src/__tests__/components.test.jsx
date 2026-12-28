@@ -666,7 +666,10 @@ describe('RiyadPage', () => {
                 count: 1,
                 from: 1,
                 to: 679,
-                chapters: [{ title: 'Sincerity and Intentions', from: 1, count: 1 }],
+                chapters: [
+                  { title: 'Sincerity and Intentions', from: 1, count: 1 },
+                  { title: 'Repentance', from: 2, count: 1 },
+                ],
               },
               {
                 id: 8,
@@ -726,7 +729,8 @@ describe('RiyadPage', () => {
     fireEvent.change(searchBox, { target: { value: 'good deeds' } });
     expect(await screen.findByText('Matching Chapters / Topics')).toBeInTheDocument();
 
-    // Clicking a Topic chip fills and runs global search
+    // Clicking Topics expands topic chips, then clicking one fills and runs global search
+    fireEvent.click(screen.getByRole('button', { name: /Topics/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Charity & Giving' }));
     expect(searchBox).toHaveValue('charity');
 
