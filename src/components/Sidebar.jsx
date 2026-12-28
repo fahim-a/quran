@@ -1,5 +1,6 @@
 import React from 'react';
 import { FAMOUS_PASSAGES, PROPHETS_INDEX, SAJDAH_LIST } from '../constants';
+import { normalizeLatin, normalizeSlug } from '../utils/arabic';
 import { MushafLogo } from './MushafLogo';
 
 export function Sidebar({
@@ -238,22 +239,27 @@ export function Sidebar({
               );
             })}
           {navMode === 'passages' && (() => {
-            const q = search.trim().toLowerCase();
-            const matchingPassages = FAMOUS_PASSAGES.filter(
-              (p) => !q || p.title.toLowerCase().includes(q) || p.subtitle.toLowerCase().includes(q)
+            const q = normalizeLatin(search).trim();
+            const qSlug = normalizeSlug(search);
+            const matchesText = (...fields) =>
+              !q ||
+              fields.some((f) => {
+                const nf = normalizeLatin(f);
+                return nf.includes(q) || (qSlug.length >= 3 && normalizeSlug(f).includes(qSlug));
+              });
+            const matchingPassages = FAMOUS_PASSAGES.filter((p) =>
+              matchesText(p.title, p.subtitle)
             );
             const matchingSajdah = SAJDAH_LIST.filter((sj) => {
               const ch = chapterMap.get(sj.s);
               return (
                 !q ||
                 sj.ref.includes(q) ||
-                'sajdah'.includes(q) ||
-                'bow'.includes(q) ||
-                (ch && ch.name.toLowerCase().includes(q))
+                matchesText('sajdah', 'bow', 'prostration', ch?.name || '')
               );
             });
-            const matchingProphets = PROPHETS_INDEX.filter(
-              (pr) => !q || pr.label.toLowerCase().includes(q) || pr.sub.toLowerCase().includes(q)
+            const matchingProphets = PROPHETS_INDEX.filter((pr) =>
+              matchesText(pr.label, pr.sub)
             );
             return (
               <>

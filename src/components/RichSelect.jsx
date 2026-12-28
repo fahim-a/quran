@@ -4,6 +4,7 @@ export function RichSelect({ value, onChange, options, ariaLabel, title }) {
   const [open, setOpen] = useState(false);
   const [openUpward, setOpenUpward] = useState(false);
   const wrapRef = useRef(null);
+  const triggerRef = useRef(null);
   const listRef = useRef(null);
 
   useEffect(() => {
@@ -15,7 +16,10 @@ export function RichSelect({ value, onChange, options, ariaLabel, title }) {
     };
     const handleKey = (e) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
         setOpen(false);
+        requestAnimationFrame(() => triggerRef.current?.focus());
         return;
       }
       if (!listRef.current) return;
@@ -38,7 +42,7 @@ export function RichSelect({ value, onChange, options, ariaLabel, title }) {
     };
     document.addEventListener('mousedown', handleOutside);
     document.addEventListener('touchstart', handleOutside);
-    document.addEventListener('keydown', handleKey);
+    document.addEventListener('keydown', handleKey, true);
     requestAnimationFrame(() => {
       const selected = listRef.current?.querySelector('[aria-selected="true"]');
       selected?.focus();
@@ -46,7 +50,7 @@ export function RichSelect({ value, onChange, options, ariaLabel, title }) {
     return () => {
       document.removeEventListener('mousedown', handleOutside);
       document.removeEventListener('touchstart', handleOutside);
-      document.removeEventListener('keydown', handleKey);
+      document.removeEventListener('keydown', handleKey, true);
     };
   }, [open]);
 
@@ -55,6 +59,7 @@ export function RichSelect({ value, onChange, options, ariaLabel, title }) {
   return (
     <div ref={wrapRef} className="rich-select-wrap">
       <button
+        ref={triggerRef}
         type="button"
         className="mushaf-select rich-select-trigger"
         aria-label={ariaLabel}
@@ -97,6 +102,7 @@ export function RichSelect({ value, onChange, options, ariaLabel, title }) {
                 onClick={() => {
                   onChange(opt.id);
                   setOpen(false);
+                  requestAnimationFrame(() => triggerRef.current?.focus());
                 }}
               >
                 <span className="rich-select-item-label">{opt.label}</span>

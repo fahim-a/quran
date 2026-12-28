@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  findHighlightRanges,
   formatSec,
   getVerseTranslation,
   normalizeArabic,
+  normalizeLatin,
+  normalizeSlug,
   pad3,
   resolveTafsirText,
   stripTashkeel,
@@ -27,6 +30,24 @@ describe('arabic utilities', () => {
 
   it('normalizes hamza forms and alif maqsura for search', () => {
     expect(normalizeArabic('أَإِآٱلْهُدَىٰ')).toBe('اااالهدي');
+  });
+
+  it('folds Latin macrons, dots, and glottal marks and maps highlight ranges accurately', () => {
+    expect(normalizeLatin('Allāh · Qur’ān · Muḥammad · Kaʿbah')).toBe('allah · quran · muhammad · kabah');
+    expect(normalizeSlug("Al-Ma'idah")).toBe('almaidah');
+    expect(normalizeSlug('Ya-Sin')).toBe('yasin');
+
+    const enSample = 'Rely upon Allāh and read the Qur’ān’s guidance.';
+    const allahRanges = findHighlightRanges(enSample, 'allah', 'latin');
+    expect(allahRanges).toEqual([[10, 15]]);
+    expect(enSample.slice(...allahRanges[0])).toBe('Allāh');
+
+    const quranRanges = findHighlightRanges(enSample, 'quran', 'latin');
+    expect(enSample.slice(...quranRanges[0])).toBe('Qur’ān');
+
+    const arSample = 'بسم الله الرحمن الرحيم';
+    const arRanges = findHighlightRanges(arSample, 'بِسْمِ', 'arabic');
+    expect(arSample.slice(...arRanges[0])).toBe('بسم');
   });
 
   it('converts numbers to Arabic-Indic digits and pads 3 digits', () => {

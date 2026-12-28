@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { getRecitationTranslit, renderTajweedHtml } from './tajweed';
+import { getRecitationTranslit } from './tajweed';
 import {
   ARABIC_FONTS,
   CURATED_DAILY,
@@ -10,7 +10,15 @@ import {
   TRANSLATIONS,
   TRANSLIT_JUMPS,
 } from './constants';
-import { getVerseTranslation, normalizeArabic, pad3, resolveTafsirText, stripTashkeel, toArabicDigits } from './utils/arabic';
+import {
+  getVerseTranslation,
+  normalizeArabic,
+  normalizeLatin,
+  normalizeSlug,
+  pad3,
+  resolveTafsirText,
+  stripTashkeel,
+} from './utils/arabic';
 import { getStorage, setStorage } from './utils/storage';
 import { useReaderSettings } from './hooks/useReaderSettings';
 import { useBookmarksAndNotes } from './hooks/useBookmarksAndNotes';
@@ -22,6 +30,9 @@ import { OptionsPanel } from './components/OptionsPanel';
 import { Sidebar } from './components/Sidebar';
 import { MiniPlayer } from './components/MiniPlayer';
 import { MushafLogo } from './components/MushafLogo';
+import { MushafFlowView } from './components/MushafFlowView';
+import { WordLookupBar } from './components/WordLookupBar';
+import { SurahInfoCard } from './components/SurahInfoCard';
 
 const SearchModal = lazy(() =>
   import('./components/SearchModal').then((m) => ({ default: m.SearchModal }))
@@ -389,7 +400,7 @@ export default function App() {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) {
         if (e.key === 'Escape') {
           e.target.blur();
-          setSearchOpen(false);
+          if (searchOpen) setSearchOpen(false);
         }
         return;
       }
@@ -439,15 +450,28 @@ export default function App() {
       } else if (e.key === 'Escape') {
         if (searchOpen) {
           setSearchOpen(false);
+        } else if (
+          bookmarksOpen ||
+          notesOpen ||
+          openShareAyah !== null ||
+          inspectedWord !== null ||
+          openNoteAyah !== null
+        ) {
+          setBookmarksOpen(false);
+          setEditingBookmarkId(null);
+          setNotesOpen(false);
+          setOpenShareAyah(null);
+          setInspectedWord(null);
+          setOpenNoteAyah(null);
+        } else if (optionsOpen) {
+          setOptionsOpen(false);
+        } else if (autoScrollSpeed !== 'off') {
+          setAutoScrollSpeed('off');
         } else if (activeView !== 'mushaf') {
           closePageView();
+        } else if (window.innerWidth <= 900 && sidebarOpen) {
+          setSidebarOpen(false);
         }
-        setBookmarksOpen(false);
-        setNotesOpen(false);
-        setOpenShareAyah(null);
-        setInspectedWord(null);
-        setOptionsOpen(false);
-        if (window.innerWidth <= 900) setSidebarOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -464,36 +488,54 @@ export default function App() {
     handleSelectViewMode,
     activeView,
     searchOpen,
+    bookmarksOpen,
+    notesOpen,
+    openShareAyah,
+    inspectedWord,
+    openNoteAyah,
+    optionsOpen,
+    autoScrollSpeed,
+    sidebarOpen,
     openPageView,
     closePageView,
     togglePauseAudio,
+    setOpenNoteAyah,
+    setOptionsOpen,
   ]);
 
   useEffect(() => {
     const onDocClick = (e) => {
-      if (!e.target?.closest?.('[data-popover="bookmarks"]')) {
+      const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+      if (!e.target?.isConnected && path.length === 0) return;
+      const inPopover = (name) =>
+        path.length > 0
+          ? path.some((el) => el?.dataset?.popover === name)
+          : Boolean(e.target?.closest?.(`[data-popover="${name}"]`));
+      const inClass = (cls) =>
+        path.length > 0
+          ? path.some((el) => el?.classList?.contains?.(cls))
+          : Boolean(e.target?.closest?.(`.${cls}`));
+
+      if (!inPopover('bookmarks')) {
         setBookmarksOpen(false);
         setEditingBookmarkId(null);
       }
-      if (!e.target?.closest?.('[data-popover="notes"]')) {
+      if (!inPopover('notes')) {
         setNotesOpen(false);
       }
-      if (!e.target?.closest?.('[data-popover="share"]')) {
+      if (!inPopover('share')) {
         setOpenShareAyah(null);
       }
-      if (!e.target?.closest?.('[data-popover="options"]')) {
+      if (!inPopover('options')) {
         setOptionsOpen(false);
       }
-      if (
-        !e.target?.closest?.('.word-lookup-bar') &&
-        !e.target?.closest?.('.inline-word')
-      ) {
+      if (!inClass('word-lookup-bar') && !inClass('inline-word')) {
         setInspectedWord(null);
       }
     };
     document.addEventListener('click', onDocClick);
     return () => document.removeEventListener('click', onDocClick);
-  }, []);
+  }, [setOptionsOpen]);
 
   useEffect(() => {
     fetch('./data/chapters.json')
@@ -624,56 +666,48 @@ export default function App() {
     return () => controller.abort();
   }, [surahId]);
 
+  const matchesChapterQuery = useCallback((ch, qRaw) => {
+    if (!ch) return false;
+    const qLatin = normalizeLatin(qRaw).trim();
+    const qSlug = normalizeSlug(qRaw);
+    const qAr = normalizeArabic(qRaw).trim();
+    return (
+      String(ch.id) === qLatin ||
+      normalizeLatin(ch.name).includes(qLatin) ||
+      (qSlug.length >= 2 && normalizeSlug(ch.name).includes(qSlug)) ||
+      normalizeLatin(ch.meaning).includes(qLatin) ||
+      (Boolean(qAr) && normalizeArabic(ch.arabic).includes(qAr))
+    );
+  }, []);
+
   const filteredChapters = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = search.trim();
     const list = !q
       ? [...chapters]
-      : chapters.filter(
-          (c) =>
-            String(c.id) === q ||
-            c.name.toLowerCase().includes(q) ||
-            c.meaning.toLowerCase().includes(q) ||
-            c.arabic.includes(q)
-        );
+      : chapters.filter((c) => matchesChapterQuery(c, q));
     if (surahSort === 'revelation') {
       list.sort((a, b) => (a.revOrder || a.id) - (b.revOrder || b.id));
     }
     return list;
-  }, [chapters, search, surahSort]);
+  }, [chapters, search, surahSort, matchesChapterQuery]);
 
   const filteredJuzs = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return juzs;
     return juzs.filter((j) => {
       if (String(j.id) === q || `juz ${j.id}`.includes(q)) return true;
-      return j.ranges.some((r) => {
-        const ch = chapterMap.get(r.s);
-        return (
-          ch &&
-          (ch.name.toLowerCase().includes(q) ||
-            ch.meaning.toLowerCase().includes(q) ||
-            ch.arabic.includes(q))
-        );
-      });
+      return j.ranges.some((r) => matchesChapterQuery(chapterMap.get(r.s), q));
     });
-  }, [juzs, chapterMap, search]);
+  }, [juzs, chapterMap, search, matchesChapterQuery]);
 
   const filteredPages = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return mushafPages;
     return mushafPages.filter((p) => {
       if (String(p.id) === q || `page ${p.id}`.includes(q) || `p.${p.id}`.includes(q)) return true;
-      return p.ranges.some((r) => {
-        const ch = chapterMap.get(r.s);
-        return (
-          ch &&
-          (ch.name.toLowerCase().includes(q) ||
-            ch.meaning.toLowerCase().includes(q) ||
-            ch.arabic.includes(q))
-        );
-      });
+      return p.ranges.some((r) => matchesChapterQuery(chapterMap.get(r.s), q));
     });
-  }, [mushafPages, chapterMap, search]);
+  }, [mushafPages, chapterMap, search, matchesChapterQuery]);
 
   useEffect(() => {
     if (singleVerseMode && activeAudioWord?.s === surahId && activeAudioWord?.n) {
@@ -956,8 +990,9 @@ export default function App() {
     (startN, endN, overrideSurahId = null) => {
       const sId = overrideSurahId || surahId;
       const srcVerses = sId === surahId ? verses : pageExtraMap[sId]?.verses || [];
-      const s = Math.max(1, Math.min(startN, endN));
-      const e = Math.min(srcVerses.length, Math.max(startN, endN));
+      const cleanEnd = Number.isFinite(endN) && endN >= 1 ? endN : startN;
+      const s = Math.max(1, Math.min(startN, cleanEnd));
+      const e = Math.min(srcVerses.length, Math.max(startN, cleanEnd));
       const slice = srcVerses.filter((v) => v.n >= s && v.n <= e);
       if (slice.length === 0) return;
       const chName = chapterMap.get(sId)?.name || `Surah ${sId}`;
@@ -1044,7 +1079,7 @@ export default function App() {
             n,
             tr,
             ar,
-            String(tr || '').toLowerCase(),
+            normalizeLatin(tr),
             normalizeArabic(ar),
           ]);
           setSearchIndex(normalized);
@@ -1056,6 +1091,12 @@ export default function App() {
         });
     }
   }
+
+  useEffect(() => {
+    if (playingKey && autoScrollSpeed !== 'off') {
+      setAutoScrollSpeed('off');
+    }
+  }, [playingKey, autoScrollSpeed]);
 
   useEffect(() => {
     if (autoScrollSpeed === 'off' || activeView !== 'mushaf') return;
@@ -1131,18 +1172,48 @@ export default function App() {
       const ch = chapterMap.get(s);
       if (ch) return { s, n: 1, ch };
     }
-    const qLower = q.toLowerCase();
+    const mNamedAyah = q.match(/^([a-zA-Z'’-][a-zA-Z'’\s-]{1,24}?)\s*[: ]\s*(\d{1,3})$/);
+    if (mNamedAyah && chapters.length > 0) {
+      const nameSlug = normalizeSlug(mNamedAyah[1]);
+      const ayahN = Number(mNamedAyah[2]);
+      if (nameSlug.length >= 3) {
+        const ch = chapters.find((c) => {
+          const cs = normalizeSlug(c.name);
+          const stripped = cs.replace(/^al/, '');
+          return cs === nameSlug || stripped === nameSlug || cs.includes(nameSlug);
+        });
+        if (ch && ayahN >= 1 && ayahN <= ch.versesCount) {
+          return { s: ch.id, n: ayahN, ch };
+        }
+      }
+    }
+    const qLower = normalizeLatin(q);
+    const qSlug = normalizeSlug(q);
     if (qLower.length >= 3) {
       const tj = TRANSLIT_JUMPS.find((item) =>
-        item.keys.some((k) => k === qLower || (qLower.length >= 4 && k.includes(qLower)))
+        item.keys.some(
+          (k) =>
+            normalizeLatin(k) === qLower ||
+            normalizeSlug(k) === qSlug ||
+            (qLower.length >= 4 && normalizeLatin(k).includes(qLower))
+        )
       );
       if (tj) {
         const ch = chapterMap.get(tj.s);
         if (ch) return { s: tj.s, n: tj.n, ch };
       }
+      if (qSlug.length >= 3 && chapters.length > 0) {
+        const ch = chapters.find((c) => {
+          const cs = normalizeSlug(c.name);
+          const stripped = cs.replace(/^al/, '');
+          const ms = normalizeSlug(c.meaning);
+          return cs === qSlug || stripped === qSlug || ms === qSlug || (qSlug.length >= 4 && cs.includes(qSlug));
+        });
+        if (ch) return { s: ch.id, n: 1, ch };
+      }
     }
     return null;
-  }, [fullQuery, chapterMap]);
+  }, [fullQuery, chapterMap, chapters]);
 
   useEffect(() => {
     if (!searchOpen || rootsIndex || !fullQuery.trim().startsWith('root:')) return;
@@ -1177,12 +1248,12 @@ export default function App() {
       }
       return { items, total };
     }
-    const qLower = q.toLowerCase();
+    const qNorm = normalizeLatin(q);
     const qAr = normalizeArabic(q);
     const items = [];
     let total = 0;
-    for (const [s, n, tr, ar, trLower, arNorm] of searchIndex) {
-      if (trLower.includes(qLower) || (qAr && arNorm.includes(qAr))) {
+    for (const [s, n, tr, ar, trNorm, arNorm] of searchIndex) {
+      if ((qNorm.length >= 2 && trNorm.includes(qNorm)) || (qAr && arNorm.includes(qAr))) {
         total += 1;
         if (items.length < 40) items.push({ s, n, tr, ar });
       }
@@ -1215,7 +1286,7 @@ export default function App() {
         ]);
         if (sRes) {
           setSearchIndex(
-            sRes.map(([s, n, tr, ar]) => [s, n, tr, ar, tr.toLowerCase(), normalizeArabic(ar)])
+            sRes.map(([s, n, tr, ar]) => [s, n, tr, ar, normalizeLatin(tr), normalizeArabic(ar)])
           );
         }
         if (rRes) setRootsIndex(rRes);
@@ -1425,6 +1496,14 @@ export default function App() {
 
   const effectiveFocusMode = focusMode && !singleVerseMode;
   void tafsirVersion;
+  const heroChapter =
+    (pageMode && displayedVerses[0]?._s
+      ? chapterMap.get(displayedVerses[0]._s)
+      : currentChapter) || currentChapter;
+  const showTopBismillah = Boolean(
+    heroChapter?.bismillahPre &&
+      ((!pageMode && !singleVerseMode) || (displayedVerses[0]?.n || 1) === 1)
+  );
   const noteEntries = useMemo(() => Object.entries(notesMap), [notesMap]);
   const bookmarkedIds = useMemo(() => new Set(bookmarks.map((b) => b.id)), [bookmarks]);
   const hasMultipleRukus = useMemo(() => {
@@ -1869,18 +1948,18 @@ export default function App() {
           </div>
 
           <header className="hero">
-            {currentChapter && (
+            {heroChapter && (
               <>
                 <div className="hero-badge">
-                  Surah {currentChapter.id} · {currentChapter.place} · {currentChapter.versesCount}{' '}
+                  Surah {heroChapter.id} · {heroChapter.place} · {heroChapter.versesCount}{' '}
                   Ayat
                 </div>
                 <h1 className="arabic-title" dir="rtl" lang="ar">
-                  سُورَةُ {currentChapter.arabic}
+                  سُورَةُ {heroChapter.arabic}
                 </h1>
                 <p className="english-title">
-                  {currentChapter.name}{' '}
-                  <span className="muted">— {currentChapter.meaning}</span>
+                  {heroChapter.name}{' '}
+                  <span className="muted">— {heroChapter.meaning}</span>
                 </p>
                 <div className="hero-actions">
                   <button
@@ -1977,62 +2056,19 @@ export default function App() {
             )}
           </header>
 
-          {infoOpen && surahInfo && (
-            <section className="surah-info-card" aria-label="Surah historical context">
-              <div className="surah-info-top">
-                <span className="options-heading">Historical Context &amp; Stats</span>
-                <button
-                  type="button"
-                  className="icon-action-btn"
-                  title="Close historical context"
-                  onClick={() => setInfoOpen(false)}
-                >
-                  <Icon d={ICONS.close} size={14} />
-                </button>
-              </div>
-              {verses.length > 0 && (
-                <div className="surah-stats-row">
-                  <span>{verses.length} Ayat</span>
-                  <span>· {surahWordCount} Words</span>
-                  {currentChapter?.revOrder && (
-                    <span>· Revelation Order #{currentChapter.revOrder}</span>
-                  )}
-                  <span>
-                    · Juz{' '}
-                    {verses[0].j === verses[verses.length - 1].j
-                      ? verses[0].j
-                      : `${verses[0].j}–${verses[verses.length - 1].j}`}
-                  </span>
-                </div>
-              )}
-              {surahInfo.short && <p className="surah-info-short">{surahInfo.short}</p>}
-              {surahInfo.text && (
-                <>
-                  {infoExpanded && (
-                    <div className="surah-info-full">
-                      {surahInfo.text.split(/\n\n+/).map((para, idx) => (
-                        <p key={idx}>{para}</p>
-                      ))}
-                    </div>
-                  )}
-                  <div className="surah-info-footer">
-                    <button
-                      type="button"
-                      className="pill-btn"
-                      onClick={() => setInfoExpanded((e) => !e)}
-                    >
-                      {infoExpanded ? 'Show summary only' : 'Read full background'}
-                    </button>
-                    {surahInfo.source && (
-                      <span className="surah-info-source">Source: {surahInfo.source}</span>
-                    )}
-                  </div>
-                </>
-              )}
-            </section>
+          {infoOpen && (
+            <SurahInfoCard
+              surahInfo={surahInfo}
+              verses={verses}
+              surahWordCount={surahWordCount}
+              currentChapter={currentChapter}
+              infoExpanded={infoExpanded}
+              onToggleExpanded={() => setInfoExpanded((e) => !e)}
+              onClose={() => setInfoOpen(false)}
+            />
           )}
 
-          {currentChapter?.bismillahPre && (
+          {showTopBismillah && (
             <div
               className="bismillah-banner"
               dir="rtl"
@@ -2094,102 +2130,24 @@ export default function App() {
                 </div>
               )}
               {!wordByWord && !showVerseTrans && !showTranslit ? (
-                <main
-                  id="main-content"
-                  className="mushaf-flow-card"
-                  dir="rtl"
-                  lang="ar"
+                <MushafFlowView
+                  displayedVerses={displayedVerses}
+                  surahId={surahId}
+                  chapterMap={chapterMap}
+                  activeScript={activeScript}
+                  activeFontFamily={activeFontFamily}
+                  arabicFontSize={scale.arabic}
+                  arabicLineHeight={arabicLineHeight}
+                  showTashkeel={showTashkeel}
+                  showTajweed={showTajweed}
+                  scriptType={scriptType}
+                  peekWordKey={peekWordKey}
+                  inspectedWord={inspectedWord}
+                  activeAudioWord={activeAudioWord}
+                  onInspectInlineWord={handleInspectInlineWord}
                   onTouchStart={handleVerseTouchStart}
                   onTouchEnd={handleVerseTouchEnd}
-                >
-                  <p
-                    className="mushaf-flow-text"
-                    style={{
-                      fontSize: scale.arabic,
-                      fontFamily: activeFontFamily,
-                      lineHeight: arabicLineHeight,
-                    }}
-                  >
-                    {displayedVerses.map((verse) => {
-                      const vSurahId = verse._s || surahId;
-                      const vCh = verse._showHeader ? chapterMap.get(vSurahId) : null;
-                      const useTajweed =
-                        showTajweed && scriptType === 'uthmani' && showTashkeel;
-                      return (
-                        <React.Fragment key={`${vSurahId}:${verse.n}`}>
-                          {vCh && (
-                            <span className="page-surah-divider" style={{ display: 'block' }}>
-                              <span className="arabic-title" style={{ display: 'block' }}>
-                                سُورَةُ {vCh.arabic}
-                              </span>
-                              {vCh.bismillahPre && (
-                                <span
-                                  className="bismillah-banner"
-                                  style={{ display: 'block', fontFamily: activeFontFamily }}
-                                >
-                                  {showTashkeel
-                                    ? activeScript.bismillah
-                                    : stripTashkeel(activeScript.bismillah)}
-                                </span>
-                              )}
-                            </span>
-                          )}
-                          <span
-                            id={`ayah-${vSurahId}-${verse.n}`}
-                            data-ayah={verse.n}
-                            data-juz={verse.j}
-                            data-page={verse.p}
-                          >
-                            {verse.w.map((word, idx) => {
-                              const rawArabic = word[activeScript.key] || word.a || '';
-                              const wKey = `${vSurahId}-${verse.n}-${idx}`;
-                              const isPeeking = !showTashkeel && peekWordKey === wKey;
-                              const arabicText =
-                                showTashkeel || isPeeking ? rawArabic : stripTashkeel(rawArabic);
-                              const isInspected = inspectedWord?.key === wKey;
-                              const isSpoken =
-                                activeAudioWord?.s === vSurahId &&
-                                activeAudioWord?.n === verse.n &&
-                                activeAudioWord?.pos === idx + 1;
-                              return (
-                                <React.Fragment key={idx}>
-                                  <span
-                                    className={`inline-word ${isInspected ? 'inspected' : ''} ${
-                                      isSpoken ? 'audio-active' : ''
-                                    }`}
-                                    role="button"
-                                    tabIndex={0}
-                                    title="Click to inspect word transliteration & meaning"
-                                    onClick={(e) => handleInspectInlineWord(verse, idx, e, vSurahId)}
-                                    onKeyDown={(e) => {
-                                      if (e.key === 'Enter' || e.key === ' ') {
-                                        e.preventDefault();
-                                        handleInspectInlineWord(verse, idx, e, vSurahId);
-                                      }
-                                    }}
-                                  >
-                                    {useTajweed && word.tj ? (
-                                      <span
-                                        dangerouslySetInnerHTML={{
-                                          __html: renderTajweedHtml(word.tj),
-                                        }}
-                                      />
-                                    ) : (
-                                      arabicText
-                                    )}
-                                  </span>{' '}
-                                </React.Fragment>
-                              );
-                            })}
-                            <span className="mushaf-ayah-marker" title={`Ayah ${vSurahId}:${verse.n}`}>
-                              ﴿{toArabicDigits(verse.n)}﴾
-                            </span>{' '}
-                          </span>
-                        </React.Fragment>
-                      );
-                    })}
-                  </p>
-                </main>
+                />
               ) : (
                 <main
                   id="main-content"
@@ -2211,7 +2169,11 @@ export default function App() {
                     const ayahStateKey = vSurahId === surahId ? verse.n : `${vSurahId}:${verse.n}`;
                     const isPlayingThisAyah =
                       playingKey === `ayah:${vSurahId}:${verse.n}` ||
-                      playingKey === `surah:${vSurahId}:${verse.n}`;
+                      (Boolean(playingKey?.startsWith(`surah:${vSurahId}`)) &&
+                        (activeAudioWord
+                          ? activeAudioWord.s === vSurahId && activeAudioWord.n === verse.n
+                          : playingKey === `surah:${vSurahId}:${verse.n}` ||
+                            (verse.n === 1 && playingKey === `surah:${vSurahId}`)));
                     const activeWordPos =
                       activeAudioWord?.s === vSurahId && activeAudioWord?.n === verse.n
                         ? activeAudioWord.pos
@@ -2312,6 +2274,7 @@ export default function App() {
                           onToggleShare={handleToggleShare}
                           onPlayAyah={playSyncedAyah}
                           onPlayFromHere={playFullSurah}
+                          onStopAudio={stopAudio}
                           onToggleTafsir={handleToggleTafsirCb}
                           onSetTafsirSource={setTafsirSource}
                           onCopyAyah={handleCopyAyah}
@@ -2414,82 +2377,14 @@ export default function App() {
         )}
       </Suspense>
 
-      {inspectedWord && (
-        <div
-          className={`word-lookup-bar ${inspectedWord.pos ? 'anchored' : ''} ${
-            inspectedWord.pos?.above ? 'above' : 'below'
-          }`}
-          style={
-            inspectedWord.pos
-              ? { left: `${inspectedWord.pos.left}px`, top: `${inspectedWord.pos.top}px` }
-              : undefined
-          }
-          role="status"
-          aria-live="polite"
-        >
-          <span className="lookup-ref">{inspectedWord.ref}</span>
-          <button
-            type="button"
-            className={`icon-action-btn ${
-              playingKey === `word:${inspectedWord.key}` ? 'active' : ''
-            }`}
-            title="Play word pronunciation"
-            onClick={() =>
-              playAudio(
-                `word:${inspectedWord.key}`,
-                `https://audio.qurancdn.com/wbw/${pad3(inspectedWord.surah)}_${pad3(
-                  inspectedWord.ayah
-                )}_${pad3(inspectedWord.wordPos)}.mp3`
-              )
-            }
-          >
-            <Icon
-              d={playingKey === `word:${inspectedWord.key}` ? ICONS.stop : ICONS.play}
-              size={13}
-            />
-          </button>
-          <span
-            className="lookup-arabic"
-            lang="ar"
-            dir="rtl"
-            style={{ fontFamily: activeFontFamily }}
-          >
-            {inspectedWord.arabic}
-          </span>
-          <div className="lookup-details">
-            <span className="lookup-translit">
-              {inspectedWord.translit}
-              {inspectedWord.written && (
-                <span className="lookup-note"> (written: {inspectedWord.written})</span>
-              )}
-            </span>
-            <span className="lookup-meaning">
-              {inspectedWord.meaning}
-              {inspectedWord.root && (
-                <button
-                  type="button"
-                  className="lookup-root-btn"
-                  dir="rtl"
-                  lang="ar"
-                  title="Explore other verses sharing this 3-letter Arabic root"
-                  onClick={() => openRootExplorer(inspectedWord.rawRoot)}
-                >
-                  · Root: {inspectedWord.root} ↗
-                </button>
-              )}
-            </span>
-          </div>
-          <button
-            type="button"
-            className="icon-action-btn"
-            title="Close word lookup (Esc)"
-            aria-label="Close word lookup"
-            onClick={() => setInspectedWord(null)}
-          >
-            <Icon d={ICONS.close} size={14} />
-          </button>
-        </div>
-      )}
+      <WordLookupBar
+        inspectedWord={inspectedWord}
+        playingKey={playingKey}
+        activeFontFamily={activeFontFamily}
+        onPlayAudio={playAudio}
+        onOpenRoot={openRootExplorer}
+        onClose={() => setInspectedWord(null)}
+      />
 
       <MiniPlayer
         playingKey={playingKey}
@@ -2540,6 +2435,17 @@ export default function App() {
         >
           <Icon d={ICONS.eye} size={13} />
           <span>Exit Focus</span>
+        </button>
+      )}
+
+      {autoScrollSpeed !== 'off' && activeView === 'mushaf' && (
+        <button
+          type="button"
+          className={`exit-focus-pill autoscroll-pill ${effectiveFocusMode ? 'stacked' : ''}`}
+          title="Stop hands-free auto-scroll (Esc)"
+          onClick={() => setAutoScrollSpeed('off')}
+        >
+          <span>Auto-Scroll ({autoScrollSpeed}) ×</span>
         </button>
       )}
 

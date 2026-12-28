@@ -1121,6 +1121,10 @@
   cursor: pointer;
 }
 
+.exit-focus-pill.autoscroll-pill.stacked {
+  top: 3.1rem;
+}
+
 .bookmarks-menu-header {
   display: flex;
   align-items: center;

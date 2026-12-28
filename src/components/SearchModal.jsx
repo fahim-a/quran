@@ -1,30 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ICONS, PROPHETS_INDEX, QUICK_JUMPS, QURAN_DUAS, SAJDAH_LIST, SUNNAH_SURAHS, TOPICS } from '../constants';
+import { findHighlightRanges } from '../utils/arabic';
 import { Icon } from './Icon';
 
-function escapeRegExp(str) {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function HighlightText({ text, query }) {
-  const q = query.trim();
-  if (!q || q.length < 2 || q.startsWith('root:') || !text) return text;
-  const re = new RegExp(`(${escapeRegExp(q)})`, 'gi');
-  const parts = String(text).split(re);
-  if (parts.length === 1) return text;
-  return (
-    <>
-      {parts.map((part, i) =>
-        i % 2 === 1 ? (
-          <mark key={i} className="search-hit">
-            {part}
-          </mark>
-        ) : (
-          part
-        )
-      )}
-    </>
-  );
+function HighlightText({ text, query, mode = 'latin' }) {
+  const q = String(query || '').trim();
+  if (!q || q.startsWith('root:') || !text) return text;
+  const ranges = findHighlightRanges(text, q, mode);
+  if (ranges.length === 0) return text;
+  const raw = String(text);
+  const nodes = [];
+  let cursor = 0;
+  ranges.forEach(([start, end], idx) => {
+    if (start > cursor) nodes.push(raw.slice(cursor, start));
+    nodes.push(
+      <mark key={idx} className="search-hit">
+        {raw.slice(start, end)}
+      </mark>
+    );
+    cursor = end;
+  });
+  if (cursor < raw.length) nodes.push(raw.slice(cursor));
+  return <>{nodes}</>;
 }
 
 export function SearchModal({
@@ -322,14 +319,14 @@ export function SearchModal({
                   )}
                 </div>
                 <div className="search-result-ar" dir="rtl" lang="ar">
-                  {res.matchedWord ? (
-                    <HighlightText text={res.ar} query={res.matchedWord} />
-                  ) : (
-                    res.ar
-                  )}
+                  <HighlightText
+                    text={res.ar}
+                    query={res.matchedWord || ( /[\u0600-\u06FF]/.test(fullQuery) ? fullQuery : '' )}
+                    mode="arabic"
+                  />
                 </div>
                 <div className="search-result-tr">
-                  <HighlightText text={res.tr} query={fullQuery} />
+                  <HighlightText text={res.tr} query={fullQuery} mode="latin" />
                 </div>
               </button>
             );

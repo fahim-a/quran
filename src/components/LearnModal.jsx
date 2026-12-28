@@ -284,13 +284,26 @@ export function LearnModal({ open, onClose, onOpenGuide, activeFontFamily }) {
     audio.play().catch(showErr);
   };
 
-  const startWordQuiz = (autoPlay = true, nextSize = quizSize) => {
-    const candidates = SHORT_WORDS.filter((w) => !quizTarget || w.wbw !== quizTarget.wbw);
-    const target = candidates[Math.floor(Math.random() * candidates.length)];
-    const distractors = SHORT_WORDS.filter((w) => w.wbw !== target.wbw)
-      .sort(() => Math.random() - 0.5)
-      .slice(0, Math.max(3, nextSize - 1));
-    const choices = [target, ...distractors].sort(() => Math.random() - 0.5);
+  const shuffleArray = (arr) => {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  };
+
+  const startWordQuiz = (autoPlay = true, nextSize = quizSize, keepCurrentTarget = false) => {
+    let target = keepCurrentTarget && quizTarget ? quizTarget : null;
+    if (!target) {
+      const candidates = SHORT_WORDS.filter((w) => !quizTarget || w.wbw !== quizTarget.wbw);
+      target = candidates[Math.floor(Math.random() * candidates.length)];
+    }
+    const distractors = shuffleArray(SHORT_WORDS.filter((w) => w.wbw !== target.wbw)).slice(
+      0,
+      Math.max(3, nextSize - 1)
+    );
+    const choices = shuffleArray([target, ...distractors]);
     setQuizTarget(target);
     setQuizChoices(choices);
     setQuizPicked(null);
@@ -300,11 +313,9 @@ export function LearnModal({ open, onClose, onOpenGuide, activeFontFamily }) {
   const startLetterQuiz = () => {
     const candidates = ARABIC_LETTERS.filter((l) => !letterTarget || l.ch !== letterTarget.ch);
     const target = candidates[Math.floor(Math.random() * candidates.length)];
-    const distractors = ARABIC_LETTERS.filter((l) => l.ch !== target.ch)
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 3);
+    const distractors = shuffleArray(ARABIC_LETTERS.filter((l) => l.ch !== target.ch)).slice(0, 3);
     setLetterTarget(target);
-    setLetterChoices([target, ...distractors].sort(() => Math.random() - 0.5));
+    setLetterChoices(shuffleArray([target, ...distractors]));
     setLetterPicked(null);
   };
 
@@ -781,7 +792,11 @@ export function LearnModal({ open, onClose, onOpenGuide, activeFontFamily }) {
                         title={`Show ${cnt} word choices`}
                         onClick={() => {
                           setQuizSize(cnt);
-                          startWordQuiz(false, cnt);
+                          if (quizTarget && quizPicked === null) {
+                            startWordQuiz(false, cnt, true);
+                          } else {
+                            startWordQuiz(true, cnt, false);
+                          }
                         }}
                       >
                         {cnt} Choices

@@ -13,6 +13,80 @@ export function normalizeArabic(text) {
     .replace(/\u0629/g, '\u0647');
 }
 
+export function normalizeLatin(text) {
+  return String(text || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[ʿʾ’‘'`]/g, '')
+    .toLowerCase();
+}
+
+export function normalizeSlug(text) {
+  return normalizeLatin(text).replace(/[^a-z0-9]+/g, '');
+}
+
+const AR_DIACRITIC_RE =
+  /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED]/;
+
+export function findHighlightRanges(text, query, mode = 'latin') {
+  const raw = String(text || '');
+  const qRaw = String(query || '').trim();
+  if (!raw || !qRaw) return [];
+
+  const isArabic = mode === 'arabic';
+  const normQ = isArabic ? normalizeArabic(qRaw) : normalizeLatin(qRaw);
+  if (!normQ || (!isArabic && normQ.length < 2)) return [];
+
+  const normChars = [];
+  const origStarts = [];
+  const origEnds = [];
+
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw[i];
+    if (isArabic) {
+      if (AR_DIACRITIC_RE.test(ch)) {
+        if (origEnds.length > 0) origEnds[origEnds.length - 1] = i + 1;
+        continue;
+      }
+      const mapped = ch
+        .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+        .replace(/\u0649/g, '\u064A')
+        .replace(/\u0629/g, '\u0647');
+      normChars.push(mapped);
+      origStarts.push(i);
+      origEnds.push(i + 1);
+    } else {
+      if (/[ʿʾ’‘'`]/.test(ch)) continue;
+      const folded = ch
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+      for (let k = 0; k < folded.length; k += 1) {
+        normChars.push(folded[k]);
+        origStarts.push(i);
+        origEnds.push(i + 1);
+      }
+    }
+  }
+
+  const normStr = normChars.join('');
+  const ranges = [];
+  let pos = 0;
+  while (pos <= normStr.length - normQ.length) {
+    const idx = normStr.indexOf(normQ, pos);
+    if (idx === -1) break;
+    const start = origStarts[idx];
+    const end = origEnds[idx + normQ.length - 1];
+    if (ranges.length > 0 && start <= ranges[ranges.length - 1][1]) {
+      ranges[ranges.length - 1][1] = Math.max(ranges[ranges.length - 1][1], end);
+    } else {
+      ranges.push([start, end]);
+    }
+    pos = idx + normQ.length;
+  }
+  return ranges;
+}
+
 export function toArabicDigits(num) {
   return String(num)
     .split('')

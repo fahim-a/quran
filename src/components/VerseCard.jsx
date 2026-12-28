@@ -49,6 +49,7 @@ export const VerseCard = React.memo(function VerseCard({
   onToggleShare,
   onPlayAyah,
   onPlayFromHere,
+  onStopAudio,
   onToggleTafsir,
   onSetTafsirSource,
   onCopyAyah,
@@ -68,7 +69,12 @@ export const VerseCard = React.memo(function VerseCard({
   }, [noteText, isNoteOpen]);
 
   const handleCopyVerseAndTafsir = () => {
-    const ar = verse.w.map((w) => w[activeScriptKey] || w.a || '').join(' ');
+    const ar = verse.w
+      .map((w) => {
+        const raw = w[activeScriptKey] || w.a || '';
+        return showTashkeel ? raw : stripTashkeel(raw);
+      })
+      .join(' ');
     const tr = getVerseTranslation(verse, translationSource, altTrText);
     const srcName = tafsirSource === '817' ? 'Tazkirul Quran' : 'Tafsīr Ibn Kathīr';
     const out = `${ar}\n\n"${tr}" — Qur'an ${surahId}:${verse.n}\n\n[${srcName}]\n${tafsirText || ''}\n\nhttps://mushaf.ca/#${surahId}:${verse.n}`;
@@ -150,7 +156,10 @@ export const VerseCard = React.memo(function VerseCard({
                 : 'Play this ayah with word-synced highlighting'
             }
             aria-label={isPlayingThisAyah ? `Stop ayah ${verse.n}` : `Play ayah ${verse.n}`}
-            onClick={() => onPlayAyah(surahId, verse.n)}
+            onClick={() => {
+              if (isPlayingThisAyah && onStopAudio) onStopAudio();
+              else onPlayAyah(surahId, verse.n);
+            }}
           >
             <Icon d={isPlayingThisAyah ? ICONS.stop : ICONS.play} size={13} />
           </button>
@@ -185,7 +194,8 @@ export const VerseCard = React.memo(function VerseCard({
                   type="button"
                   className="share-popover-item"
                   onClick={() => {
-                    onPlayFromHere(surahId, verse.n);
+                    if (isPlayingThisAyah && onStopAudio) onStopAudio();
+                    else onPlayFromHere(surahId, verse.n);
                     onToggleShare(null);
                   }}
                 >
