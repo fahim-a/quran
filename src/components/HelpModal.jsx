@@ -252,6 +252,9 @@ export function HelpModal({ open, onClose, onOpenLearn, activeFontFamily }) {
                   <li>
                     <strong>Surah Context, Notes &amp; Markers:</strong> Click <strong>Context ▾</strong> for historical background and stats, or open the <strong>More / Share</strong> menu on any verse to add local <strong>Study Notes</strong> (saved notes show a clickable <strong>Note</strong> pill in the verse header, and can be browsed, jumped to, or exported as <code>.md</code> from the top-bar <strong>Notes</strong> menu). <code>۩ Sajdah</code>, <code>۞ Hizb · 1/4–4/4</code>, and <code>ع Rukūʿ</code> badges mark prostration verses, quarter-juz, and thematic section breaks (with <strong>Next Section ›</strong> jump).
                   </li>
+                  <li>
+                    <strong>Riyad-us-Saliheen (<code>#riyad</code>):</strong> Full-page reader for Imam An-Nawawī&apos;s <strong>1,896 hadiths</strong> across <strong>20 books</strong> and <strong>366 chapters</strong>—with topic chips, chapter filtering, Arabic + English context search, bookmarks, and deep links (<code>#riyad:1</code>).
+                  </li>
                 </ul>
               </div>
 

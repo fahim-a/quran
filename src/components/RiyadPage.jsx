@@ -20,13 +20,15 @@ const RIYAD_TOPICS = [
   { label: 'Truthfulness', query: 'truthful' },
 ];
 
-function HighlightTokens({ text, tokens }) {
+const PAGE_SIZE = 40;
+
+function HighlightTokens({ text, tokens, mode = 'latin' }) {
   const raw = String(text || '');
   if (!raw || !tokens || tokens.length === 0) return raw;
   const allRanges = [];
   for (const tok of tokens) {
     if (tok.length < 2) continue;
-    allRanges.push(...findHighlightRanges(raw, tok, 'latin'));
+    allRanges.push(...findHighlightRanges(raw, tok, mode));
   }
   if (allRanges.length === 0) return raw;
   allRanges.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
@@ -82,9 +84,12 @@ export function RiyadPage({
   const [savedOnly, setSavedOnly] = useState(false);
   const [bookmarks, setBookmarks] = useState(() => getJsonStorage('quran_riyad_bookmarks', []));
   const [copiedId, setCopiedId] = useState(null);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [jumpTick, setJumpTick] = useState(0);
 
   const bookCacheRef = useRef(new Map());
   const pendingHadithRef = useRef(null);
+  const lastDeepLinkRef = useRef('');
   const deferredQuery = useDeferredValue(query);
 
   useEffect(() => {
@@ -106,13 +111,6 @@ export function RiyadPage({
       setHadiths(cached);
       setLoading(false);
       setError('');
-      if (pendingHadithRef.current) {
-        const target = pendingHadithRef.current;
-        pendingHadithRef.current = null;
-        requestAnimationFrame(() => {
-          document.getElementById(`riyad-h-${target}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-      }
       return;
     }
 
@@ -125,16 +123,11 @@ export function RiyadPage({
         return r.json();
       })
       .then((list) => {
-        bookCacheRef.current.set(bookId, list);
-        setHadiths(list);
+        const safeList = Array.isArray(list) ? list : [];
+        bookCacheRef.current.set(bookId, safeList);
+        setHadiths(safeList);
         setLoading(false);
-        if (pendingHadithRef.current) {
-          const target = pendingHadithRef.current;
-          pendingHadithRef.current = null;
-          requestAnimationFrame(() => {
-            document.getElementById(`riyad-h-${target}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          });
-        } else {
+        if (!pendingHadithRef.current) {
           window.scrollTo({ top: 0, behavior: 'auto' });
         }
       })
@@ -163,7 +156,7 @@ export function RiyadPage({
   const isGlobalSearch = !bookOnlySearch && deferredQuery.trim().length >= 2;
 
   useEffect(() => {
-    if (!open || allRows || allLoading) return;
+    if (!open || books.length === 0 || allRows || allLoading) return;
     if (!isGlobalSearch && !savedOnly) return;
     setAllLoading(true);
     fetch('./data/riyad/search.json')
@@ -171,12 +164,28 @@ export function RiyadPage({
         if (!r.ok) throw new Error('Search index unavailable');
         return r.json();
       })
-      .then((rows) => {
+      .then((data) => {
+        const chapters = Array.isArray(data) ? [] : data.chapters || [];
+        const rows = Array.isArray(data) ? data : data.rows || [];
         setAllRows(
           rows.map((row) => {
-            const h = Array.isArray(row)
-              ? { n: row[0], c: row[1], ch: '', nar: row[2], en: row[3], ar: row[4] }
-              : row;
+            let h;
+            if (Array.isArray(row)) {
+              if (typeof row[2] === 'number') {
+                h = {
+                  n: row[0],
+                  c: row[1],
+                  ch: row[2] >= 0 ? chapters[row[2]] || '' : '',
+                  nar: row[3] || '',
+                  en: row[4] || '',
+                  ar: row[5] || '',
+                };
+              } else {
+                h = { n: row[0], c: row[1], ch: '', nar: row[2] || '', en: row[3] || '', ar: row[4] || '' };
+              }
+            } else {
+              h = row;
+            }
             const b = bookMap.get(h.c);
             return {
               ...h,
@@ -190,7 +199,7 @@ export function RiyadPage({
       .catch(() => {
         setAllLoading(false);
       });
-  }, [open, isGlobalSearch, savedOnly, allRows, allLoading, bookMap]);
+  }, [open, books.length, isGlobalSearch, savedOnly, allRows, allLoading, bookMap]);
 
   const bookmarkSet = useMemo(() => new Set(bookmarks), [bookmarks]);
 
@@ -258,7 +267,7 @@ export function RiyadPage({
 
     const matched = hadiths.filter((h) => {
       if (savedOnly && !bookmarkSet.has(h.n)) return false;
-      if (activeChapter && !q && h.ch !== activeChapter) return false;
+      if (activeChapter && h.ch !== activeChapter) return false;
       const b = bookMap.get(h.c);
       return matchesRow(
         normalizeLatin(`${b?.en || ''} ${h.ch || ''} ${h.nar} ${h.en}`),
@@ -283,7 +292,62 @@ export function RiyadPage({
     bookMap,
   ]);
 
+  useEffect(() => {
+    if (!pendingHadithRef.current) {
+      setVisibleCount(PAGE_SIZE);
+    }
+  }, [bookId, activeChapter, deferredQuery, savedOnly]);
+
+  useEffect(() => {
+    if (!open || books.length === 0) return;
+    const applyHashTarget = () => {
+      const m = window.location.hash.match(/^#riyad:(\d+)$/i);
+      if (!m) {
+        lastDeepLinkRef.current = '';
+        return;
+      }
+      const key = m[0].toLowerCase();
+      if (lastDeepLinkRef.current === key) return;
+      lastDeepLinkRef.current = key;
+      const num = Number(m[1]);
+      if (!num || num < 1 || num > (indexData?.total || 1896)) return;
+      const matchBook = books.find((b) => num >= b.from && num <= b.to);
+      setQuery('');
+      setActiveChapter('');
+      setSavedOnly(false);
+      pendingHadithRef.current = num;
+      if (matchBook && matchBook.id !== bookId) {
+        setBookId(matchBook.id);
+      } else {
+        setJumpTick((t) => t + 1);
+      }
+    };
+    applyHashTarget();
+    window.addEventListener('hashchange', applyHashTarget);
+    return () => window.removeEventListener('hashchange', applyHashTarget);
+  }, [open, books, indexData, bookId]);
+
+  useEffect(() => {
+    if (!open || loading || !pendingHadithRef.current) return;
+    const target = pendingHadithRef.current;
+    const idx = searchResults.items.findIndex((h) => h.n === target);
+    if (idx >= 0 && visibleCount <= idx) {
+      setVisibleCount(idx + 20);
+      return;
+    }
+    pendingHadithRef.current = null;
+    requestAnimationFrame(() => {
+      document.getElementById(`riyad-h-${target}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }, [open, loading, searchResults.items, visibleCount, jumpTick]);
+
   if (!open) return null;
+
+  const chaptersList = activeBook?.chapters || [];
+  const activeChapterIdx = activeChapter
+    ? chaptersList.findIndex((c) => c.title === activeChapter)
+    : -1;
+  const visibleItems = searchResults.items.slice(0, visibleCount);
 
   const toggleBookmark = (num) => {
     setBookmarks((prev) =>
@@ -295,7 +359,7 @@ export function RiyadPage({
     const lines = [
       showArabic && h.ar ? h.ar : '',
       h.nar ? `${h.nar}\n${h.en}` : h.en,
-      `— Riyad-us-Saliheen #${h.n} (Book ${h.c}) · https://mushaf.ca/#riyad`,
+      `— Riyad-us-Saliheen #${h.n} (Book ${h.c}) · https://mushaf.ca/#riyad:${h.n}`,
     ].filter(Boolean);
     navigator.clipboard?.writeText(lines.join('\n\n')).then(() => {
       setCopiedId(h.n);
@@ -312,11 +376,16 @@ export function RiyadPage({
     setActiveChapter('');
     setSavedOnly(false);
     setJumpInput('');
+    pendingHadithRef.current = num;
+    const nextHash = `#riyad:${num}`;
+    lastDeepLinkRef.current = nextHash.toLowerCase();
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', `${window.location.pathname}${nextHash}`);
+    }
     if (matchBook && matchBook.id !== bookId) {
-      pendingHadithRef.current = num;
       setBookId(matchBook.id);
     } else {
-      document.getElementById(`riyad-h-${num}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setJumpTick((t) => t + 1);
     }
   };
 
@@ -346,6 +415,18 @@ export function RiyadPage({
             <button type="button" className="pill-btn" onClick={onOpenGuide}>
               Live Guide
             </button>
+          )}
+          {visibleCount < searchResults.items.length && (
+            <div style={{ display: 'flex', justifyContent: 'center', marginTop: '0.75rem' }}>
+              <button
+                type="button"
+                className="pill-btn"
+                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+              >
+                Show {Math.min(PAGE_SIZE, searchResults.items.length - visibleCount)} more (
+                {searchResults.items.length - visibleCount} remaining)
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -512,6 +593,39 @@ export function RiyadPage({
             >
               Saved ({bookmarks.length})
             </button>
+            {activeChapter && !isGlobalSearch && (
+              <>
+                <button
+                  type="button"
+                  className="pill-btn"
+                  disabled={activeChapterIdx <= 0}
+                  onClick={() => {
+                    if (activeChapterIdx > 0) setActiveChapter(chaptersList[activeChapterIdx - 1].title);
+                  }}
+                >
+                  Prev Chapter
+                </button>
+                <button
+                  type="button"
+                  className="pill-btn"
+                  disabled={activeChapterIdx < 0 || activeChapterIdx >= chaptersList.length - 1}
+                  onClick={() => {
+                    if (activeChapterIdx >= 0 && activeChapterIdx < chaptersList.length - 1) {
+                      setActiveChapter(chaptersList[activeChapterIdx + 1].title);
+                    }
+                  }}
+                >
+                  Next Chapter
+                </button>
+                <button
+                  type="button"
+                  className="pill-btn"
+                  onClick={() => setActiveChapter('')}
+                >
+                  Clear Chapter
+                </button>
+              </>
+            )}
             {query && (
               <button
                 type="button"
@@ -526,6 +640,18 @@ export function RiyadPage({
             <span className="riyad-book-ar" dir="rtl" lang="ar" style={{ fontFamily: activeFontFamily }}>
               {activeBook.ar}
             </span>
+          )}
+          {visibleCount < searchResults.items.length && (
+            <div style={{ display: 'flex', justifyContent: 'center', marginTop: '0.75rem' }}>
+              <button
+                type="button"
+                className="pill-btn"
+                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+              >
+                Show {Math.min(PAGE_SIZE, searchResults.items.length - visibleCount)} more (
+                {searchResults.items.length - visibleCount} remaining)
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -597,7 +723,7 @@ export function RiyadPage({
                 : 'No matching hadiths found.'}
             </div>
           ) : (
-            searchResults.items.map((h) => {
+            visibleItems.map((h) => {
               const bookMeta = bookMap.get(h.c);
               const isSaved = bookmarkSet.has(h.n);
               return (
@@ -663,7 +789,11 @@ export function RiyadPage({
                       lang="ar"
                       style={{ fontFamily: activeFontFamily }}
                     >
-                      {h.ar}
+                      <HighlightTokens
+                        text={h.ar}
+                        tokens={queryTokens.arabic ? [queryTokens.arabic] : []}
+                        mode="arabic"
+                      />
                     </p>
                   )}
 
@@ -685,6 +815,18 @@ export function RiyadPage({
                 </article>
               );
             })
+          )}
+          {visibleCount < searchResults.items.length && (
+            <div style={{ display: 'flex', justifyContent: 'center', marginTop: '0.75rem' }}>
+              <button
+                type="button"
+                className="pill-btn"
+                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+              >
+                Show {Math.min(PAGE_SIZE, searchResults.items.length - visibleCount)} more (
+                {searchResults.items.length - visibleCount} remaining)
+              </button>
+            </div>
           )}
         </div>
       )}

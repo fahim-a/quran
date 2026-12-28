@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { HelpModal } from '../components/HelpModal';
@@ -667,16 +667,20 @@ describe('RiyadPage', () => {
           ok: true,
           json: async () => [
             { n: 1, c: 0, ch: 'Sincerity and Intentions', ar: 'إنما الأعمال بالنيات', nar: "'Umar:", en: 'The deeds are considered by the intentions.' },
+            { n: 2, c: 0, ch: 'Repentance', ar: 'إني لأستغفر الله', nar: 'Abu Hurairah:', en: 'I seek the forgiveness of Allah.' },
           ],
         };
       }
       if (String(url).includes('riyad/search.json')) {
         return {
           ok: true,
-          json: async () => [
-            { n: 1, c: 0, ch: 'Sincerity and Intentions', nar: "'Umar:", en: 'The deeds are considered by the intentions.', ar: 'إنما الأعمال بالنيات' },
-            { n: 1050, c: 8, ch: 'Excellence of Good Deeds', nar: 'Abu Dharr:', en: 'Your smiling at your brother is an act of charity.', ar: 'تبسمك في وجه أخيك صدقة' },
-          ],
+          json: async () => ({
+            chapters: ['Sincerity and Intentions', 'Excellence of Good Deeds'],
+            rows: [
+              [1, 0, 0, "'Umar:", 'The deeds are considered by the intentions.', 'إنما الأعمال بالنيات'],
+              [1050, 8, 1, 'Abu Dharr:', 'Your smiling at your brother is an act of charity.', 'تبسمك في وجه أخيك صدقة'],
+            ],
+          }),
         };
       }
       return { ok: true, json: async () => [] };
@@ -685,11 +689,16 @@ describe('RiyadPage', () => {
     const { container } = render(<RiyadPage open onClose={vi.fn()} activeFontFamily="serif" />);
     expect(await screen.findByText(/The deeds are considered by the intentions/i)).toBeInTheDocument();
 
-    // Multi-word context search across all 1,896 hadiths automatically
+    // Multi-word context search across all 1,896 hadiths automatically (compact { chapters, rows })
     const searchBox = screen.getByRole('searchbox', { name: 'Search Riyad-us-Saliheen hadiths' });
     fireEvent.change(searchBox, { target: { value: 'smiling charity' } });
     expect(await screen.findByText(/1 matching hadith across all 20 books/i)).toBeInTheDocument();
     expect(container.querySelectorAll('mark.search-hit').length).toBe(2);
+
+    // Arabic search highlights matched Arabic span
+    fireEvent.change(searchBox, { target: { value: 'تبسمك' } });
+    expect(await screen.findByText(/1 matching hadith across all 20 books/i)).toBeInTheDocument();
+    expect(container.querySelector('.riyad-arabic mark.search-hit')?.textContent).toBe('تبسمك');
 
     // Book title and chapter title matching
     fireEvent.change(searchBox, { target: { value: 'virtues' } });
@@ -702,6 +711,58 @@ describe('RiyadPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Charity & Giving' }));
     expect(searchBox).toHaveValue('charity');
 
+    // Respect activeChapter when searching in "This Book Only" mode
+    fireEvent.change(searchBox, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'All 1,896 Hadiths' }));
+    expect(screen.getByRole('button', { name: 'This Book Only' })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Filter by chapter' }), {
+      target: { value: 'Sincerity and Intentions' },
+    });
+    fireEvent.change(searchBox, { target: { value: 'forgiveness' } });
+    expect(screen.getByText(/No matching hadiths found/i)).toBeInTheDocument();
+
+    globalThis.fetch = origFetch;
+    localStorage.clear();
+  });
+
+  it('deep-links #riyad:2 to Book 0 and scrolls hadith #2 into view', async () => {
+    localStorage.clear();
+    window.location.hash = '#riyad:2';
+    const scrollSpy = vi.fn();
+    Element.prototype.scrollIntoView = scrollSpy;
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (url) => {
+      if (String(url).includes('riyad/index.json')) {
+        return {
+          ok: true,
+          json: async () => ({
+            title: 'Riyad as-Salihin',
+            total: 1896,
+            books: [
+              { id: 0, ar: 'كتاب المقدمات', en: 'The Book of Miscellany', count: 2, from: 1, to: 679, chapters: [] },
+            ],
+          }),
+        };
+      }
+      if (String(url).includes('riyad/0.json')) {
+        return {
+          ok: true,
+          json: async () => [
+            { n: 1, c: 0, ch: 'Sincerity', ar: 'إنما الأعمال بالنيات', nar: "'Umar:", en: 'Intentions.' },
+            { n: 2, c: 0, ch: 'Repentance', ar: 'إني لأستغفر الله', nar: 'Abu Hurairah:', en: 'Repentance.' },
+          ],
+        };
+      }
+      return { ok: true, json: async () => [] };
+    });
+
+    render(<RiyadPage open onClose={vi.fn()} activeFontFamily="serif" />);
+    expect(await screen.findByText('Hadith #2')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(scrollSpy).toHaveBeenCalled();
+    });
+
+    window.location.hash = '';
     globalThis.fetch = origFetch;
     localStorage.clear();
   });
