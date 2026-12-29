@@ -35,7 +35,7 @@ export function RichSelect({ value, onChange, options, ariaLabel, title }) {
         items[(idx + 1) % items.length].focus();
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        items[(idx - 1 + items.length) % items.length].focus();
+        items[idx <= 0 ? items.length - 1 : idx - 1].focus();
       } else if (e.key === 'Home') {
         e.preventDefault();
         items[0].focus();

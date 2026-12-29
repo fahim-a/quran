@@ -373,7 +373,11 @@ export function RiyadPage({
   const isGlobalSearch = !bookOnlySearch && deferredQuery.trim().length >= 2;
 
   useEffect(() => {
-    if (!open || books.length === 0 || allRows || allLoading || searchFailedRef.current) return;
+    if (!open) {
+      searchFailedRef.current = false;
+      return;
+    }
+    if (books.length === 0 || allRows || allLoading || searchFailedRef.current) return;
     if (!isGlobalSearch && !savedOnly) return;
     setAllLoading(true);
     fetch('./data/riyad/search.json')
@@ -427,7 +431,7 @@ export function RiyadPage({
     const latin = normalizeLatin(q)
       .split(/\s+/)
       .filter((t) => t.length >= 2);
-    const arabic = normalizeArabic(q).trim();
+    const arabic = /[\u0600-\u06FF]/.test(q) ? normalizeArabic(q).trim() : '';
     return { latin, arabic };
   }, [deferredQuery]);
 
@@ -758,7 +762,8 @@ export function RiyadPage({
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    const raw = query.trim().replace(/^#/, '');
+    if (books.length === 0) return;
+    const raw = query.trim().replace(/^#\s*/, '');
     if (!/^\d{1,4}$/.test(raw)) return;
     const num = Number(raw);
     if (!num || num < 1 || num > (indexData?.total || 1896)) return;
@@ -968,7 +973,7 @@ export function RiyadPage({
             >
               Saved ({bookmarks.length})
             </button>
-            {activeChapter && !isGlobalSearch && (
+            {activeChapter && !isGlobalSearch && !savedOnly && (
               <>
                 <button
                   type="button"

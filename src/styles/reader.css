@@ -344,7 +344,12 @@
 }
 
 .status-box.error {
-  color: #dc2626;
+  color: #f87171;
+}
+
+.theme-light .status-box.error,
+.theme-sepia .status-box.error {
+  color: #b91c1c;
 }
 
 .verses-list {

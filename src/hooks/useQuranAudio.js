@@ -754,6 +754,14 @@ export function useQuranAudio({
   const rewind10 = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
+    if (recitePauseTimerRef.current) {
+      clearTimeout(recitePauseTimerRef.current);
+      recitePauseTimerRef.current = null;
+      if (audio.paused && playingKeyRef.current) {
+        setAudioPaused(false);
+        audio.play().catch(() => {});
+      }
+    }
     pendingSeekSecRef.current = null;
     manualSeekRef.current = true;
     const bounds = ayahBoundsRef.current;
@@ -774,6 +782,14 @@ export function useQuranAudio({
   const seekAudio = useCallback((val) => {
     const audio = audioRef.current;
     if (!audio) return;
+    if (recitePauseTimerRef.current) {
+      clearTimeout(recitePauseTimerRef.current);
+      recitePauseTimerRef.current = null;
+      if (audio.paused && playingKeyRef.current) {
+        setAudioPaused(false);
+        audio.play().catch(() => {});
+      }
+    }
     pendingSeekSecRef.current = null;
     manualSeekRef.current = true;
     const bounds = ayahBoundsRef.current;

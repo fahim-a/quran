@@ -52,8 +52,8 @@ function getInitialRoute() {
     const params = new URLSearchParams(window.location.search);
     const qs = Number(params.get('s'));
     const qa = Number(params.get('a'));
-    if (qs >= 1 && qs <= 114) {
-      return { s: qs, n: qa >= 1 ? qa : null };
+    if (Number.isInteger(qs) && qs >= 1 && qs <= 114) {
+      return { s: qs, n: Number.isInteger(qa) && qa >= 1 ? qa : null };
     }
   } catch {
     // ignore
@@ -198,6 +198,7 @@ export default function App() {
   const tafsirCacheRef = useRef(new Map());
   const tafsir817CacheRef = useRef(new Map());
   const currentVisibleAyahRef = useRef(initialRoute.n || 1);
+  const visiblePageRef = useRef(1);
   const modeMountedRef = useRef(false);
   const peekTimerRef = useRef(null);
   const swipeStartRef = useRef(null);
@@ -394,6 +395,18 @@ export default function App() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  const handleSelectViewModeSync = useCallback(
+    (mode) => {
+      if (mode === 'single') {
+        setSingleVerseNum(currentVisibleAyahRef.current || 1);
+      } else if (mode === 'page' && visiblePageRef.current) {
+        setActivePage(visiblePageRef.current);
+      }
+      handleSelectViewMode(mode);
+    },
+    [handleSelectViewMode]
+  );
+
   useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -422,8 +435,8 @@ export default function App() {
           }
         } else if (pageMode) {
           if (activePage > 1) handleGoToPageRef.current?.(activePage - 1);
-        } else {
-          setSurahId((id) => (id > 1 ? id - 1 : id));
+        } else if (surahId > 1) {
+          handleSelectSurah(surahId - 1);
         }
       } else if (e.key === 'ArrowRight' && activeView === 'mushaf') {
         if (singleVerseMode) {
@@ -434,8 +447,8 @@ export default function App() {
           }
         } else if (pageMode) {
           if (activePage < 604) handleGoToPageRef.current?.(activePage + 1);
-        } else {
-          setSurahId((id) => (id < 114 ? id + 1 : id));
+        } else if (surahId < 114) {
+          handleSelectSurah(surahId + 1);
         }
       } else if (e.key === ' ' && playingKey) {
         if (tag !== 'BUTTON' && tag !== 'A') {
@@ -447,13 +460,13 @@ export default function App() {
         setSidebarOpen(true);
         requestAnimationFrame(() => searchInputRef.current?.focus());
       } else if (e.key.toLowerCase() === 'w' && activeView === 'mushaf') {
-        handleSelectViewMode(wordByWord ? 'continuous' : 'wbw');
+        handleSelectViewModeSync(wordByWord ? 'continuous' : 'wbw');
       } else if (e.key.toLowerCase() === 'o' && activeView === 'mushaf') {
         setOptionsOpen((o) => !o);
       } else if (e.key.toLowerCase() === 'f' && activeView === 'mushaf') {
         setFocusMode((f) => !f);
       } else if (e.key.toLowerCase() === 'z' && activeView === 'mushaf') {
-        handleSelectViewMode(singleVerseMode ? 'continuous' : 'single');
+        handleSelectViewModeSync(singleVerseMode ? 'continuous' : 'single');
       } else if (e.key === '?') {
         if (activeView === 'guide') closePageView();
         else openPageView('guide');
@@ -498,7 +511,7 @@ export default function App() {
     chapterMap,
     wordByWord,
     verses.length,
-    handleSelectViewMode,
+    handleSelectViewModeSync,
     activeView,
     searchOpen,
     bookmarksOpen,
@@ -772,6 +785,7 @@ export default function App() {
       })
     )
       .then((entries) => {
+        if (controller.signal.aborted) return;
         const next = {};
         entries.forEach(([sId, bundle]) => {
           next[sId] = bundle;
@@ -826,8 +840,9 @@ export default function App() {
           const n = Number(el.dataset.ayah);
           const j = Number(el.dataset.juz);
           const p = Number(el.dataset.page);
-          if (n) {
+          if (n && (!el.id || el.id.startsWith(`ayah-${surahId}-`))) {
             currentVisibleAyahRef.current = n;
+            visiblePageRef.current = p || 1;
             setStorage('quran_last_ayah', String(n));
             setVisibleMeta({ n, j: j || 1, p: p || 1 });
           }
@@ -1393,7 +1408,9 @@ export default function App() {
         if (targetSurah === surahIdRef.current) setTafsir817Map(data);
         else setTafsirVersion((v) => v + 1);
       } catch {
-        setTafsirError('Could not load Tafsīr (you may be offline — download offline data in Options → More).');
+        if (targetSurah === surahIdRef.current) {
+          setTafsirError('Could not load Tafsīr (you may be offline — download offline data in Options → More).');
+        }
       }
       return;
     }
@@ -1406,7 +1423,9 @@ export default function App() {
       if (targetSurah === surahIdRef.current) setTafsirMap(data);
       else setTafsirVersion((v) => v + 1);
     } catch {
-      setTafsirError('Could not load Tafsīr (you may be offline — download offline data in Options → More).');
+      if (targetSurah === surahIdRef.current) {
+        setTafsirError('Could not load Tafsīr (you may be offline — download offline data in Options → More).');
+      }
     }
   }
 
@@ -1451,14 +1470,13 @@ export default function App() {
         if (nextPage) setActivePage(nextPage);
       }
       setOpenTafsirAyah(next);
-      loadTafsirForSource(surahId, tafsirSource);
       requestAnimationFrame(() => {
         document
           .getElementById(`ayah-${surahId}-${next}`)
           ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
     },
-    [verses, pageMode, singleVerseMode, surahId, tafsirSource]
+    [verses, pageMode, singleVerseMode, surahId]
   );
 
   const handleStartAbLoop = useCallback(
@@ -1818,6 +1836,7 @@ export default function App() {
                             title="Rename bookmark"
                             aria-label="Rename bookmark"
                             onClick={() => {
+                              cancelRenameRef.current = false;
                               setEditingBookmarkId(b.id);
                               setBookmarkDraft(b.label);
                             }}
@@ -2014,7 +2033,7 @@ export default function App() {
             focusMode={focusMode}
             onToggleFocusMode={() => setFocusMode((f) => !f)}
             singleVerseMode={singleVerseMode}
-            onSelectViewMode={handleSelectViewMode}
+            onSelectViewMode={handleSelectViewModeSync}
             autoScrollSpeed={autoScrollSpeed}
             onChangeAutoScrollSpeed={setAutoScrollSpeed}
             showWordTrans={showWordTrans}

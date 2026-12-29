@@ -271,6 +271,7 @@
   }
 
   .app-shell.has-mini-player .word-lookup-bar,
+  .app-shell.has-mini-player .word-lookup-bar:not(.anchored),
   .app-shell.has-mini-player .back-to-top {
     bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
   }
@@ -341,7 +342,8 @@
     justify-content: center;
   }
 
-  .sidebar {
+  .sidebar,
+  .sidebar.open {
     width: min(300px, 86vw);
   }
 

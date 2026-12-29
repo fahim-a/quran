@@ -676,10 +676,17 @@ export function LearnModal({ open, onClose, onOpenGuide, activeFontFamily }) {
                             .map(({ item, idx }) => (
                               <tr
                                 key={item.ch}
+                                tabIndex={0}
                                 className={`${idx === selectedIdx ? 'active' : ''} ${
                                   item.noJoin ? 'nonjoin' : ''
                                 }`}
                                 onClick={() => setSelectedIdx(idx)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    setSelectedIdx(idx);
+                                  }
+                                }}
                                 title={`Select ${item.name} in spotlight`}
                               >
                                 <td>

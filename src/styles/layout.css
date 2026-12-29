@@ -658,3 +658,8 @@
 .skip-link:focus {
   top: 0.75rem;
 }
+
+.theme-light .skip-link,
+.theme-sepia .skip-link {
+  color: #ffffff;
+}
