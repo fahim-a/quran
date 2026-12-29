@@ -124,6 +124,7 @@ export function useQuranAudio({
       recitePauseTimerRef.current = null;
     }
     pendingSeekSecRef.current = null;
+    manualSeekRef.current = false;
     tickFnRef.current = null;
     if (audioRef.current) {
       audioRef.current.pause();
@@ -564,10 +565,10 @@ export function useQuranAudio({
           }
           if (activeEntry) {
             const [ayahNum, [, , segments]] = activeEntry;
+            const wasManual = manualSeekRef.current;
+            manualSeekRef.current = false;
             if (ayahNum !== lastAyah) {
               const prevAyah = lastAyah;
-              const wasManual = manualSeekRef.current;
-              manualSeekRef.current = false;
               lastAyah = ayahNum;
               lastPos = 0;
               setActiveAudioWord({ s: targetSurah, n: ayahNum, pos: 0 });
@@ -852,10 +853,12 @@ export function useQuranAudio({
         album: 'mushaf.ca',
       });
       navigator.mediaSession.setActionHandler('play', () => {
-        if (audioRef.current?.paused) togglePauseAudio();
+        if (audioRef.current?.paused && !recitePauseTimerRef.current) togglePauseAudio();
       });
       navigator.mediaSession.setActionHandler('pause', () => {
-        if (audioRef.current && !audioRef.current.paused) togglePauseAudio();
+        if (recitePauseTimerRef.current || (audioRef.current && !audioRef.current.paused)) {
+          togglePauseAudio();
+        }
       });
       navigator.mediaSession.setActionHandler('stop', () => stopAudio());
       navigator.mediaSession.setActionHandler('previoustrack', () => stepAyahAudio(-1));

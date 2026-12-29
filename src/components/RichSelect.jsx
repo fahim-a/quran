@@ -92,6 +92,9 @@ export function RichSelect({ value, onChange, options, ariaLabel, title }) {
           className={`rich-select-menu ${openUpward ? 'open-upward' : ''}`}
           role="listbox"
           aria-label={ariaLabel}
+          onKeyDown={(e) => {
+            if (!e.ctrlKey && !e.metaKey && !e.altKey) e.stopPropagation();
+          }}
         >
           {options.map((opt) => {
             const selected = opt.id === value;

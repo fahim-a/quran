@@ -455,7 +455,7 @@ export default function App() {
           handleSelectSurah(surahId + 1);
         }
       } else if (e.key === ' ' && playingKey) {
-        if (tag !== 'BUTTON' && tag !== 'A') {
+        if (!e.target?.closest?.('button, a, summary, [role="button"]')) {
           e.preventDefault();
           togglePauseAudio();
         }
@@ -2115,20 +2115,35 @@ export default function App() {
                 <div className="hero-actions">
                   <button
                     type="button"
-                    className={`toggle-btn ${playingKey === `surah:${heroId}` ? 'active' : ''}`}
+                    className={`toggle-btn ${
+                      playingKey === `surah:${heroId}` || playingKey?.startsWith(`surah:${heroId}:`)
+                        ? 'active'
+                        : ''
+                    }`}
                     title={
-                      playingKey === `surah:${heroId}`
+                      playingKey === `surah:${heroId}` || playingKey?.startsWith(`surah:${heroId}:`)
                         ? 'Stop full-surah recitation'
                         : 'Play full surah with word-synced highlighting'
                     }
-                    onClick={() => playFullSurah(heroId)}
+                    onClick={() =>
+                      playingKey === `surah:${heroId}` || playingKey?.startsWith(`surah:${heroId}:`)
+                        ? stopAudio()
+                        : playFullSurah(heroId)
+                    }
                   >
                     <Icon
-                      d={playingKey === `surah:${heroId}` ? ICONS.stop : ICONS.play}
+                      d={
+                        playingKey === `surah:${heroId}` ||
+                        playingKey?.startsWith(`surah:${heroId}:`)
+                          ? ICONS.stop
+                          : ICONS.play
+                      }
                       size={14}
                     />
                     <span>
-                      {playingKey === `surah:${heroId}` ? 'Stop Surah' : 'Play Full Surah'}
+                      {playingKey === `surah:${heroId}` || playingKey?.startsWith(`surah:${heroId}:`)
+                        ? 'Stop Surah'
+                        : 'Play Full Surah'}
                     </span>
                   </button>
                   <button

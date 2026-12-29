@@ -62,7 +62,12 @@ self.addEventListener('fetch', (event) => {
   const targetCache = isGoogleFont || isDataJson ? DATA_CACHE : STATIC_CACHE;
 
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.match(request).then((rawCached) => {
+      // An opaque (no-cors) cached entry cannot satisfy a CORS fetch(); refetch in that case.
+      const cached =
+        rawCached && (rawCached.type !== 'opaque' || request.mode === 'no-cors')
+          ? rawCached
+          : null;
       if (cached && !isDataJson) {
         return cached;
       }

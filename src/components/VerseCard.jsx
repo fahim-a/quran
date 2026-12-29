@@ -62,7 +62,7 @@ export const VerseCard = React.memo(function VerseCard({
 }) {
   const [copiedTafsir, setCopiedTafsir] = useState(false);
   const [noteDraft, setNoteDraft] = useState(noteText || '');
-  const isPlayingVerse = activeWordPos !== null;
+  const isPlayingVerse = Boolean(isPlayingThisAyah) || activeWordPos !== null;
 
   useEffect(() => {
     setNoteDraft(noteText || '');
@@ -181,15 +181,12 @@ export const VerseCard = React.memo(function VerseCard({
               title="More actions: Play from here, Study note, Copy, Share PNG"
               aria-label={`More actions for ayah ${verse.n}`}
               aria-expanded={isShareOpen}
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleShare(verse.n, surahId);
-              }}
+              onClick={() => onToggleShare(verse.n, surahId)}
             >
               <Icon d={copiedMode ? ICONS.check : ICONS.share} size={14} />
             </button>
             {isShareOpen && (
-              <div className="share-popover" onClick={(e) => e.stopPropagation()}>
+              <div className="share-popover">
                 <button
                   type="button"
                   className="share-popover-item"
@@ -447,7 +444,9 @@ export const VerseCard = React.memo(function VerseCard({
             </p>
           )}
 
-          {showVerseTrans && (verse.tr || altTrText) && (
+          {showVerseTrans &&
+            (((translationSource === 'saheeh' || translationSource === 'both') && verse.tr) ||
+              (translationSource !== 'saheeh' && altTrText)) && (
             <div className="verse-full-translation">
               {(translationSource === 'saheeh' || translationSource === 'both') && verse.tr && (
                 <p className="tr-line">
