@@ -89,11 +89,12 @@ export function useBookmarksAndNotes() {
     if (!entries.length) return;
     const md = entries.map(([ref, txt]) => `### Qur'an ${ref}\n${txt}\n`).join('\n');
     const blob = new Blob([`# mushaf.ca Study Notes\n\n${md}`], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    a.href = url;
     a.download = `mushaf-notes-${new Date().toISOString().slice(0, 10)}.md`;
     a.click();
-    URL.revokeObjectURL(a.href);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }, [notesMap]);
 
   return {

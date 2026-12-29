@@ -320,6 +320,9 @@ export function RiyadPage({
       setLoadedBookId(bookId);
       setLoading(false);
       setError('');
+      if (!pendingHadithRef.current) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
       return;
     }
 
@@ -519,7 +522,11 @@ export function RiyadPage({
   }, [bookId, activeChapter, deferredQuery, savedOnly]);
 
   useEffect(() => {
-    if (!open || books.length === 0) return;
+    if (!open) {
+      lastDeepLinkRef.current = '';
+      return;
+    }
+    if (books.length === 0) return;
     const applyHashTarget = () => {
       const m = window.location.hash.match(/^#riyad:(\d+)$/i);
       if (!m) {
@@ -547,8 +554,19 @@ export function RiyadPage({
     return () => window.removeEventListener('hashchange', applyHashTarget);
   }, [open, books, indexData, bookId]);
 
+  const scrollCancelRef = useRef(null);
+
+  useEffect(() => () => {
+    scrollCancelRef.current?.();
+  }, []);
+
   useEffect(() => {
-    if (!open || loading || loadedBookId !== bookId || deferredQuery !== query || !pendingHadithRef.current) return;
+    if (!open) {
+      scrollCancelRef.current?.();
+      scrollCancelRef.current = null;
+      return;
+    }
+    if (loading || loadedBookId !== bookId || deferredQuery !== query || !pendingHadithRef.current) return;
     const target = pendingHadithRef.current;
     const idx = searchResults.items.findIndex((h) => h.n === target);
     if (idx >= 0 && visibleCount <= idx) {
@@ -556,15 +574,31 @@ export function RiyadPage({
       return;
     }
     pendingHadithRef.current = null;
+    scrollCancelRef.current?.();
+    let cancelled = false;
+    let raf1 = 0;
+    let raf2 = 0;
+    let retryTimer = 0;
+    let highlightTimer = 0;
+    scrollCancelRef.current = () => {
+      cancelled = true;
+      if (raf1) cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+      if (retryTimer) clearTimeout(retryTimer);
+      if (highlightTimer) clearTimeout(highlightTimer);
+    };
     const attempt = (tries = 0) => {
+      if (cancelled) return;
       const el = document.getElementById(`riyad-h-${target}`);
       if (!el) {
-        if (tries < 6) setTimeout(() => attempt(tries + 1), 80);
+        if (tries < 6) retryTimer = setTimeout(() => attempt(tries + 1), 80);
         return;
       }
       el.scrollIntoView({ behavior: 'auto', block: 'start' });
-      requestAnimationFrame(() => {
-        setTimeout(() => {
+      raf2 = requestAnimationFrame(() => {
+        if (cancelled) return;
+        highlightTimer = setTimeout(() => {
+          if (cancelled) return;
           el.scrollIntoView({ behavior: 'auto', block: 'start' });
           el.classList.remove('jump-highlight');
           void el.offsetWidth;
@@ -572,7 +606,7 @@ export function RiyadPage({
         }, 80);
       });
     };
-    requestAnimationFrame(() => attempt(0));
+    raf1 = requestAnimationFrame(() => attempt(0));
   }, [open, loading, loadedBookId, bookId, deferredQuery, query, searchResults.items, visibleCount, jumpTick]);
 
   useEffect(() => {
@@ -635,6 +669,12 @@ export function RiyadPage({
     setOpenExplainId((prev) => (prev === num ? null : num));
   }, []);
 
+  const copyTimerRef = useRef(null);
+
+  useEffect(() => () => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+  }, []);
+
   const handleCopy = useCallback(
     (h) => {
       const lines = [
@@ -644,8 +684,9 @@ export function RiyadPage({
       ].filter(Boolean);
       navigator.clipboard?.writeText(lines.join('\n\n')).then(() => {
         setCopiedId(h.n);
-        setTimeout(() => setCopiedId(null), 1500);
-      });
+        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = setTimeout(() => setCopiedId(null), 1500);
+      }).catch(() => {});
     },
     [showArabic]
   );

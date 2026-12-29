@@ -237,10 +237,13 @@ export function LearnModal({ open, onClose, onOpenGuide, activeFontFamily }) {
   const audioErrTimerRef = useRef(null);
 
   useEffect(() => {
-    if (!open && audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current = null;
-      setPlayingWbw(null);
+    if (!open) {
+      setAudioError('');
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+        setPlayingWbw(null);
+      }
     }
     return () => {
       if (audioRef.current) {

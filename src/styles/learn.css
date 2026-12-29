@@ -199,6 +199,11 @@
   border-color: var(--accent);
 }
 
+.learn-word-card.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
 .learn-word-ar {
   font-size: 1.9rem;
   line-height: 1.4;

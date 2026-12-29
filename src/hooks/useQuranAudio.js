@@ -159,10 +159,18 @@ export function useQuranAudio({
   }, [sleepMode, stopAudio]);
 
   const attachAudioStatus = useCallback((audio) => {
-    audio.onloadstart = () => setAudioBuffering(true);
-    audio.onwaiting = () => setAudioBuffering(true);
-    audio.oncanplay = () => setAudioBuffering(false);
-    audio.onplaying = () => setAudioBuffering(false);
+    audio.onloadstart = () => {
+      if (audioRef.current === audio) setAudioBuffering(true);
+    };
+    audio.onwaiting = () => {
+      if (audioRef.current === audio) setAudioBuffering(true);
+    };
+    audio.oncanplay = () => {
+      if (audioRef.current === audio) setAudioBuffering(false);
+    };
+    audio.onplaying = () => {
+      if (audioRef.current === audio) setAudioBuffering(false);
+    };
   }, []);
 
   const togglePauseAudio = useCallback(() => {
@@ -179,17 +187,21 @@ export function useQuranAudio({
         audio.currentTime = pendingSeekSecRef.current;
         pendingSeekSecRef.current = null;
       }
+      const sessionId = playSessionRef.current;
       audio.playbackRate = playbackRateRef.current;
       audio
         .play()
         .then(() => {
+          if (playSessionRef.current !== sessionId) return;
           setAudioPaused(false);
           if (tickFnRef.current) {
             if (rafRef.current) cancelAnimationFrame(rafRef.current);
             rafRef.current = requestAnimationFrame(tickFnRef.current);
           }
         })
-        .catch(() => stopAudio());
+        .catch(() => {
+          if (playSessionRef.current === sessionId) stopAudio();
+        });
     } else {
       audio.pause();
       if (rafRef.current) {
@@ -357,7 +369,9 @@ export function useQuranAudio({
                         rafRef.current = requestAnimationFrame(tick);
                       }
                     })
-                    .catch(() => stopAudio());
+                    .catch(() => {
+                      if (playSessionRef.current === sessionId) stopAudio();
+                    });
                 }, gapMs);
                 return;
               }
@@ -403,7 +417,9 @@ export function useQuranAudio({
                   rafRef.current = requestAnimationFrame(tickFnRef.current);
                 }
               })
-              .catch(() => stopAudio());
+              .catch(() => {
+                if (playSessionRef.current === sessionId) stopAudio();
+              });
           };
           const gapMs = recitePauseRef.current * 1000;
           if (gapMs > 0) {
@@ -520,7 +536,9 @@ export function useQuranAudio({
                         rafRef.current = requestAnimationFrame(tick);
                       }
                     })
-                    .catch(() => stopAudio());
+                    .catch(() => {
+                      if (playSessionRef.current === sessionId) stopAudio();
+                    });
                 }
               }, gapMs);
               return;
@@ -569,7 +587,9 @@ export function useQuranAudio({
                           rafRef.current = requestAnimationFrame(tick);
                         }
                       })
-                      .catch(() => stopAudio());
+                      .catch(() => {
+                      if (playSessionRef.current === sessionId) stopAudio();
+                    });
                   }
                 }, recitePauseRef.current * 1000);
                 return;

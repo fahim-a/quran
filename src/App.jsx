@@ -488,6 +488,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     searchIndex,
+    searchLoading,
     playingKey,
     singleVerseMode,
     singleVerseNum,
@@ -1003,7 +1004,7 @@ export default function App() {
         setCopiedAyah(asMarkdown ? `md:${copyKey}` : copyKey);
         if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
         copiedTimerRef.current = setTimeout(() => setCopiedAyah(null), 1500);
-      });
+      }).catch(() => {});
     },
     [activeScript.key, showTashkeel, chapterMap, surahId, translationSource, altTrMap, pageExtraMap]
   );
@@ -1044,7 +1045,7 @@ export default function App() {
         setCopiedAyah(`md:${copyKey}`);
         if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
         copiedTimerRef.current = setTimeout(() => setCopiedAyah(null), 1500);
-      });
+      }).catch(() => {});
     },
     [verses, chapterMap, surahId, activeScript.key, showTashkeel, translationSource, altTrMap, pageExtraMap]
   );
@@ -1067,7 +1068,7 @@ export default function App() {
         setCopiedAyah(copyKey);
         if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
         copiedTimerRef.current = setTimeout(() => setCopiedAyah(null), 1500);
-      });
+      }).catch(() => {});
     },
     [chapterMap, surahId, translationSource, altTrMap, pageExtraMap]
   );
@@ -1998,12 +1999,10 @@ export default function App() {
             onToggleTashkeel={() => setShowTashkeel((t) => !t)}
             showTajweed={showTajweed}
             onToggleTajweed={() => {
-              setShowTajweed((t) => {
-                const next = !t;
-                if (next && scriptType !== 'uthmani') setScriptType('uthmani');
-                if (next && !showTashkeel) setShowTashkeel(true);
-                return next;
-              });
+              const next = !showTajweed;
+              setShowTajweed(next);
+              if (next && scriptType !== 'uthmani') setScriptType('uthmani');
+              if (next && !showTashkeel) setShowTashkeel(true);
             }}
             showTranslit={showTranslit}
             onToggleTranslit={() => setShowTranslit((v) => !v)}

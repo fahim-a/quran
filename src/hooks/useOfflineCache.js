@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RECITERS, TRANSLATIONS } from '../constants';
 import { getStorage, setStorage } from '../utils/storage';
 import { ON_DEMAND_FONT_URLS } from './useReaderSettings';
@@ -11,6 +11,10 @@ export function useOfflineCache(reciter, translationSource) {
   const [cachedSig, setCachedSig] = useState(() => getStorage('quran_offline_sig', ''));
   const [offlineProgress, setOfflineProgress] = useState({ done: 0, total: 0 });
   const abortRef = useRef(null);
+
+  useEffect(() => () => {
+    abortRef.current?.abort();
+  }, []);
 
   const offlineStatus =
     rawStatus === 'ready' && cachedSig && cachedSig !== cacheSig ? 'stale' : rawStatus;

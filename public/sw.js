@@ -67,7 +67,7 @@ self.addEventListener('fetch', (event) => {
         return cached;
       }
       const networkFetch = fetch(request).then((res) => {
-        if (res.status === 200) {
+        if (res.status === 200 || (isGoogleFont && res.type === 'opaque')) {
           const copy = res.clone();
           caches.open(targetCache).then((c) => c.put(request, copy));
         }
