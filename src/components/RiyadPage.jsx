@@ -21,6 +21,11 @@ const RIYAD_TOPICS = [
 ];
 
 const PAGE_SIZE = 40;
+const RIYAD_SIZES = {
+  sm: { label: 'S', ar: 1.35, tr: '0.88rem' },
+  md: { label: 'M', ar: 1.65, tr: '0.98rem' },
+  lg: { label: 'L', ar: 2.05, tr: '1.12rem' },
+};
 
 function HighlightTokens({ text, tokens, mode = 'latin' }) {
   const raw = String(text || '');
@@ -96,6 +101,7 @@ const RiyadHadithCard = React.memo(function RiyadHadithCard({
   showArabic,
   activeFontFamily,
   arabicRem = 2.8,
+  textSize = 'md',
   latinTokens,
   arabicTokens,
   onSelectBook,
@@ -173,7 +179,7 @@ const RiyadHadithCard = React.memo(function RiyadHadithCard({
           lang="ar"
           style={{
             fontFamily: activeFontFamily,
-            fontSize: `${Math.max(1.25, Math.min(2.4, arabicRem * 0.56)).toFixed(2)}rem`,
+            fontSize: `${(RIYAD_SIZES[textSize]?.ar || 1.65) * Math.max(0.85, Math.min(1.25, arabicRem / 2.8))}rem`,
           }}
         >
           <HighlightTokens text={h.ar} tokens={arabicTokens} mode="arabic" />
@@ -187,7 +193,12 @@ const RiyadHadithCard = React.memo(function RiyadHadithCard({
       )}
       <div
         className="verse-full-translation"
-        style={{ marginTop: '0.45rem', paddingTop: 0, borderTop: 'none' }}
+        style={{
+          marginTop: '0.45rem',
+          paddingTop: 0,
+          borderTop: 'none',
+          fontSize: RIYAD_SIZES[textSize]?.tr || '0.98rem',
+        }}
       >
         {splitReadableParagraphs(h.en).map((para, i) => (
           <p key={i} className="tr-line">
@@ -265,6 +276,10 @@ export function RiyadPage({
   const [allLoading, setAllLoading] = useState(false);
   const [topicsOpen, setTopicsOpen] = useState(false);
   const [showArabic, setShowArabic] = useState(() => getStorage('quran_riyad_ar') !== '0');
+  const [textSize, setTextSize] = useState(() => {
+    const saved = getStorage('quran_riyad_size');
+    return saved === 'sm' || saved === 'lg' ? saved : 'md';
+  });
   const [savedOnly, setSavedOnly] = useState(false);
   const [bookmarks, setBookmarks] = useState(() => getJsonStorage('quran_riyad_bookmarks', []));
   const [copiedId, setCopiedId] = useState(null);
@@ -334,6 +349,10 @@ export function RiyadPage({
   useEffect(() => {
     setStorage('quran_riyad_ar', showArabic ? '1' : '0');
   }, [showArabic]);
+
+  useEffect(() => {
+    setStorage('quran_riyad_size', textSize);
+  }, [textSize]);
 
   useEffect(() => {
     setJsonStorage('quran_riyad_bookmarks', bookmarks);
@@ -882,6 +901,17 @@ export function RiyadPage({
             </button>
             <button
               type="button"
+              className="pill-btn"
+              title="Change text size (S / M / L)"
+              aria-label="Change Riyad text size"
+              onClick={() =>
+                setTextSize((s) => (s === 'sm' ? 'md' : s === 'md' ? 'lg' : 'sm'))
+              }
+            >
+              Size: {RIYAD_SIZES[textSize]?.label || 'M'}
+            </button>
+            <button
+              type="button"
               className={`pill-btn ${savedOnly ? 'active' : ''}`}
               onClick={() => setSavedOnly((s) => !s)}
             >
@@ -1022,6 +1052,7 @@ export function RiyadPage({
                 showArabic={showArabic}
                 activeFontFamily={activeFontFamily}
                 arabicRem={arabicRem}
+                textSize={textSize}
                 latinTokens={queryTokens.latin}
                 arabicTokens={arabicTokens}
                 onSelectBook={handleSelectBook}

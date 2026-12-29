@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'quran-static-v49';
-const DATA_CACHE = 'quran-data-v5';
+const STATIC_CACHE = 'quran-static-v50';
+const DATA_CACHE = 'quran-data-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
