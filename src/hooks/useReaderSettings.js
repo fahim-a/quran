@@ -151,6 +151,7 @@ export function useReaderSettings() {
     } else if (mode === 'page') {
       setPageMode(true);
       setSingleVerseMode(false);
+      setWordByWord(false);
     }
   }, []);
 
@@ -177,6 +178,7 @@ export function useReaderSettings() {
     setArabicLineHeight(2.1);
     setTranslationSource('saheeh');
     setTafsirSource('169');
+    setTafsirSize('md');
     setReciter('alafasy');
     setPlaybackRate(1);
     setRepeatMode(1);

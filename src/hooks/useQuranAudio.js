@@ -450,10 +450,10 @@ export function useQuranAudio({
     }
   }, [reciter, stopAudio, clearAudioError, reportAudioError, loadAudioTimings, playAudio, attachAudioStatus]);
 
-  const playFullSurah = useCallback(async (targetSurah, startAyah = null, overrideReciter = null) => {
+  const playFullSurah = useCallback(async (targetSurah, startAyah = null, overrideReciter = null, force = false) => {
     const activeRec = overrideReciter || reciter;
     const key = startAyah > 1 ? `surah:${targetSurah}:${startAyah}` : `surah:${targetSurah}`;
-    if (!overrideReciter && playingKeyRef.current === key) {
+    if (!force && !overrideReciter && playingKeyRef.current === key) {
       stopAudio();
       return;
     }
@@ -827,7 +827,21 @@ export function useQuranAudio({
   }, []);
 
   useEffect(() => {
-    if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || !playingKey) return;
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    const clearMediaSession = () => {
+      try {
+        navigator.mediaSession.metadata = null;
+        ['play', 'pause', 'stop', 'previoustrack', 'nexttrack'].forEach((action) => {
+          navigator.mediaSession.setActionHandler(action, null);
+        });
+      } catch {
+        // ignore unsupported MediaSession handlers
+      }
+    };
+    if (!playingKey) {
+      clearMediaSession();
+      return;
+    }
     const chName = currentChapter?.name || `Surah ${surahId}`;
     const recLabel = RECITERS[previewReciter || reciter]?.label || 'Alafasy';
     const ayahLabel = activeAudioWord ? `${activeAudioWord.s}:${activeAudioWord.n}` : `Surah ${surahId}`;
@@ -849,6 +863,7 @@ export function useQuranAudio({
     } catch {
       // ignore unsupported MediaSession handlers
     }
+    return clearMediaSession;
   }, [playingKey, surahId, currentChapter, reciter, previewReciter, activeAudioWord, togglePauseAudio, stopAudio, stepAyahAudio]);
 
   return {

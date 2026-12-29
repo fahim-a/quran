@@ -81,8 +81,8 @@ export function OptionsPanel({
 
   return (
     <section className="toolbar options-panel" aria-label="Display controls">
-      <div className="options-tabs-bar" role="tablist" aria-label="Options categories">
-        <div className="toolbar-group">
+      <div className="options-tabs-bar">
+        <div className="toolbar-group" role="tablist" aria-label="Options categories">
           {[
             ['reading', 'Reading'],
             ['appearance', 'Appearance'],

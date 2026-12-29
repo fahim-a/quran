@@ -462,6 +462,7 @@ export default function App() {
       } else if (e.key === '/' && activeView === 'mushaf') {
         e.preventDefault();
         setSidebarOpen(true);
+        setSidebarMinimized(false);
         requestAnimationFrame(() => searchInputRef.current?.focus());
       } else if (e.key.toLowerCase() === 'w' && activeView === 'mushaf') {
         handleSelectViewModeSync(wordByWord ? 'continuous' : 'wbw');
@@ -690,6 +691,10 @@ export default function App() {
       })
       .catch((err) => {
         if (err?.name === 'AbortError') return;
+        if (pendingAutoPlayRef.current === surahId) {
+          pendingAutoPlayRef.current = null;
+          stopAudio();
+        }
         setError(err.message);
         setLoading(false);
       });
@@ -1494,7 +1499,7 @@ export default function App() {
   const handleStartAbLoop = useCallback(
     (from, to) => {
       setAbLoop({ from, to, active: true });
-      playFullSurah(surahId, from);
+      playFullSurah(surahId, from, null, true);
     },
     [playFullSurah, surahId]
   );

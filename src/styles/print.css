@@ -94,6 +94,25 @@
     padding: 0.65rem 0.75rem;
   }
 
+  .app-shell.print-arabic-only .verse-card.split-view .verse-content-grid,
+  .app-shell.print-compact-2col .verse-card.split-view .verse-content-grid {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+
+  .app-shell.print-arabic-only .verse-card.split-view .verse-translation-col {
+    display: none !important;
+  }
+
+  .app-shell.print-compact-2col .verse-card.split-view .verse-arabic-col,
+  .app-shell.print-compact-2col .verse-card.split-view .verse-translation-col {
+    order: 0;
+  }
+
+  .app-shell.print-compact-2col .page-surah-divider {
+    grid-column: 1 / -1;
+  }
+
   .footer {
     margin-top: 1.5rem;
     padding-top: 0.75rem;
