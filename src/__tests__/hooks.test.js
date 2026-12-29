@@ -716,4 +716,165 @@ describe('Wave 3: useQuranAudio ticks, repeat, abLoop, sleep, focus & mediaSessi
     window.requestAnimationFrame = origRaf;
     vi.useRealTimers();
   });
+
+  it('covers playFullSurah missing url/fetch error, stepAyahAudio abLoop wrap, and cross-surah focusActiveAudio', async () => {
+    vi.useFakeTimers();
+    const created = [];
+    class SimpleAudio {
+      constructor(src) {
+        this.src = src;
+        this.currentTime = 0;
+        this.duration = 20;
+        this.paused = true;
+        this.playbackRate = 1;
+        this.readyState = 1;
+        this.dataset = {};
+        created.push(this);
+      }
+      play() {
+        this.paused = false;
+        return Promise.resolve();
+      }
+      pause() {
+        this.paused = true;
+      }
+      load() {}
+      addEventListener() {}
+    }
+    vi.stubGlobal('Audio', SimpleAudio);
+
+    const setSurahId = vi.fn();
+    const chapterMap = new Map([
+      [1, { id: 1, name: 'Al-Fatihah', versesCount: 7 }],
+      [2, { id: 2, name: 'Al-Baqarah', versesCount: 286 }],
+    ]);
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ url: '', t: {} }),
+    });
+    const { result } = renderHook(() =>
+      useQuranAudio({
+        surahId: 2,
+        setSurahId,
+        currentChapter: chapterMap.get(2),
+        chapterMap,
+        versesLength: 286,
+        reciter: 'alafasy',
+        playbackRate: 1,
+        repeatMode: 2,
+        recitePauseSec: 2,
+        autoAdvance: false,
+        abLoop: { active: true, from: 1, to: 2 },
+      })
+    );
+
+    // playFullSurah with empty url -> audioError
+    await act(async () => {
+      await result.current.playFullSurah(2, 1);
+    });
+    expect(result.current.audioError).toMatch(/Audio unavailable/i);
+
+    // Valid fetch for surah 1
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        url: 'https://example.com/1.mp3',
+        t: { 1: [1000, 3000, []], 2: [3000, 6000, []] },
+      }),
+    });
+
+    await act(async () => {
+      await result.current.playFullSurah(1, 1);
+    });
+    // abLoop wrap: -1 from 1 -> 2, +1 from 2 -> 1
+    act(() => result.current.stepAyahAudio(-1));
+    expect(result.current.activeAudioWord?.n).toBe(2);
+    act(() => result.current.stepAyahAudio(1));
+    expect(result.current.activeAudioWord?.n).toBe(1);
+
+    // focusActiveAudio when targetS (1) !== surahId (2)
+    const activeEl = document.createElement('span');
+    activeEl.className = 'audio-active';
+    activeEl.scrollIntoView = vi.fn();
+    document.body.appendChild(activeEl);
+    act(() => result.current.focusActiveAudio());
+    expect(setSurahId).toHaveBeenCalledWith(1);
+    document.body.removeChild(activeEl);
+
+    // playSyncedAyah onended repeat + onerror
+    await act(async () => {
+      await result.current.playSyncedAyah(1, 1);
+    });
+    const sa = created[created.length - 1];
+    await act(async () => {
+      sa.onended?.();
+      vi.advanceTimersByTime(2100);
+    });
+    act(() => sa.onerror?.());
+    expect(result.current.audioError).toMatch(/Audio unavailable/i);
+
+    // togglePauseAudio during active recitePauseTimerRef & focusActiveAudio with #ayah- element
+    await act(async () => {
+      await result.current.playSyncedAyah(1, 1);
+    });
+    const sa2 = created[created.length - 1];
+    await act(async () => {
+      sa2.onended?.();
+    });
+    act(() => result.current.togglePauseAudio());
+    expect(result.current.audioPaused).toBe(true);
+
+    const ayahEl = document.createElement('div');
+    ayahEl.id = 'ayah-1-1';
+    ayahEl.scrollIntoView = vi.fn();
+    document.body.appendChild(ayahEl);
+    act(() => result.current.focusActiveAudio());
+    act(() => vi.advanceTimersByTime(50));
+    expect(ayahEl.scrollIntoView).toHaveBeenCalled();
+    document.body.removeChild(ayahEl);
+
+    // stepAyahAudio on ayah: mode & playFullSurah rewind10/seekAudio without bounds
+    await act(async () => {
+      await result.current.playSyncedAyah(1, 2);
+    });
+    await act(async () => {
+      await result.current.stepAyahAudio(-1);
+    });
+    expect(result.current.playingKey).toBe('ayah:1:1');
+
+    await act(async () => {
+      await result.current.playFullSurah(1, 1);
+    });
+    const fa = created[created.length - 1];
+    fa.currentTime = 15;
+    act(() => result.current.rewind10());
+    expect(fa.currentTime).toBe(5);
+    act(() => result.current.seekAudio(12));
+    expect(fa.currentTime).toBe(12);
+
+    // handlePreviewReciter when activeAudioWord is null (parses playingKey) & playAudio rewind10/seekAudio
+    act(() => result.current.playAudio('ayah:1:2', 'https://example.com/a.mp3'));
+    const pa = created[created.length - 1];
+    pa.currentTime = 18;
+    act(() => result.current.rewind10());
+    expect(pa.currentTime).toBe(8);
+    act(() => result.current.seekAudio(14));
+    expect(pa.currentTime).toBe(14);
+    await act(async () => {
+      await result.current.handlePreviewReciter('husary');
+    });
+    expect(result.current.previewReciter).toBe('husary');
+
+    // handlePreviewReciter on surah:1 with activeAudioWord === null & seekAudio with NaN duration
+    act(() => result.current.playAudio('surah:1', 'https://example.com/s1.mp3'));
+    const ps = created[created.length - 1];
+    ps.duration = Number.NaN;
+    act(() => result.current.seekAudio(5));
+    await act(async () => {
+      await result.current.handlePreviewReciter('husary');
+    });
+
+    vi.useRealTimers();
+  });
 });
