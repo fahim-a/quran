@@ -424,6 +424,10 @@ export default function App() {
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (searchOpen) {
+        if (e.key === 'Escape') setSearchOpen(false);
+        return;
+      }
 
       if (e.key === 'ArrowLeft' && activeView === 'mushaf') {
         if (singleVerseMode) {
@@ -1191,7 +1195,7 @@ export default function App() {
         }
       }
     },
-    [playAudio]
+    [playAudio, showTashkeel]
   );
 
 
@@ -1396,6 +1400,14 @@ export default function App() {
     });
   }
 
+  const openTafsirSurahRef = useRef(null);
+  openTafsirSurahRef.current =
+    openTafsirAyah === null
+      ? null
+      : typeof openTafsirAyah === 'string' && openTafsirAyah.includes(':')
+        ? Number(openTafsirAyah.split(':')[0]) || surahId
+        : surahId;
+
   async function loadTafsirForSource(targetSurah, source) {
     setTafsirError('');
     if (source === '817') {
@@ -1408,7 +1420,7 @@ export default function App() {
         if (targetSurah === surahIdRef.current) setTafsir817Map(data);
         else setTafsirVersion((v) => v + 1);
       } catch {
-        if (targetSurah === surahIdRef.current) {
+        if (targetSurah === surahIdRef.current || openTafsirSurahRef.current === targetSurah) {
           setTafsirError('Could not load Tafsīr (you may be offline — download offline data in Options → More).');
         }
       }
@@ -1423,7 +1435,7 @@ export default function App() {
       if (targetSurah === surahIdRef.current) setTafsirMap(data);
       else setTafsirVersion((v) => v + 1);
     } catch {
-      if (targetSurah === surahIdRef.current) {
+      if (targetSurah === surahIdRef.current || openTafsirSurahRef.current === targetSurah) {
         setTafsirError('Could not load Tafsīr (you may be offline — download offline data in Options → More).');
       }
     }

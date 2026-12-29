@@ -13,6 +13,8 @@ export function WordLookupBar({
 }) {
   const [livePos, setLivePos] = useState(inspectedWord?.pos || null);
   const barRef = React.useRef(null);
+  const onCloseRef = React.useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!inspectedWord?.pos) {
@@ -40,7 +42,7 @@ export function WordLookupBar({
         if (!el) return;
         const rect = el.getBoundingClientRect();
         if (rect.bottom < 48 || rect.top > window.innerHeight - 36) {
-          onClose();
+          onCloseRef.current();
           return;
         }
         const barHalf = Math.min(220, Math.max(170, (barRef.current?.offsetWidth || 360) / 2 + 16));
@@ -59,7 +61,7 @@ export function WordLookupBar({
       window.removeEventListener('scroll', syncPosition);
       window.removeEventListener('resize', syncPosition);
     };
-  }, [inspectedWord, onClose]);
+  }, [inspectedWord]);
 
   if (!inspectedWord) return null;
 

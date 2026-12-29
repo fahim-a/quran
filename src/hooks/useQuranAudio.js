@@ -758,8 +758,17 @@ export function useQuranAudio({
       clearTimeout(recitePauseTimerRef.current);
       recitePauseTimerRef.current = null;
       if (audio.paused && playingKeyRef.current) {
+        const sessionId = playSessionRef.current;
         setAudioPaused(false);
-        audio.play().catch(() => {});
+        audio
+          .play()
+          .then(() => {
+            if (playSessionRef.current === sessionId && tickFnRef.current) {
+              if (rafRef.current) cancelAnimationFrame(rafRef.current);
+              rafRef.current = requestAnimationFrame(tickFnRef.current);
+            }
+          })
+          .catch(() => {});
       }
     }
     pendingSeekSecRef.current = null;
@@ -786,8 +795,17 @@ export function useQuranAudio({
       clearTimeout(recitePauseTimerRef.current);
       recitePauseTimerRef.current = null;
       if (audio.paused && playingKeyRef.current) {
+        const sessionId = playSessionRef.current;
         setAudioPaused(false);
-        audio.play().catch(() => {});
+        audio
+          .play()
+          .then(() => {
+            if (playSessionRef.current === sessionId && tickFnRef.current) {
+              if (rafRef.current) cancelAnimationFrame(rafRef.current);
+              rafRef.current = requestAnimationFrame(tickFnRef.current);
+            }
+          })
+          .catch(() => {});
       }
     }
     pendingSeekSecRef.current = null;

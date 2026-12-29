@@ -56,6 +56,10 @@ export function findHighlightRanges(text, query, mode = 'latin') {
       origStarts.push(i);
       origEnds.push(i + 1);
     } else {
+      if (/[\u0300-\u036f]/.test(ch)) {
+        if (origEnds.length > 0) origEnds[origEnds.length - 1] = i + 1;
+        continue;
+      }
       if (/[ʿʾ’‘'`]/.test(ch)) continue;
       const folded = ch
         .normalize('NFD')
