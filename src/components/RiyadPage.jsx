@@ -281,7 +281,10 @@ export function RiyadPage({
     return saved === 'sm' || saved === 'lg' ? saved : 'md';
   });
   const [savedOnly, setSavedOnly] = useState(false);
-  const [bookmarks, setBookmarks] = useState(() => getJsonStorage('quran_riyad_bookmarks', []));
+  const [bookmarks, setBookmarks] = useState(() => {
+    const raw = getJsonStorage('quran_riyad_bookmarks', []);
+    return Array.isArray(raw) ? raw.filter((n) => Number.isInteger(n) && n > 0) : [];
+  });
   const [copiedId, setCopiedId] = useState(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [jumpTick, setJumpTick] = useState(0);
@@ -456,9 +459,10 @@ export function RiyadPage({
 
   const searchResults = useMemo(() => {
     const q = deferredQuery.trim();
+    const numQuery = q.replace(/^#/, '');
     const matchesRow = (enNorm, arNorm, num) => {
       if (!q) return true;
-      if (String(num) === q) return true;
+      if (numQuery && String(num) === numQuery) return true;
       const latinOk =
         queryTokens.latin.length > 0 && queryTokens.latin.every((t) => enNorm.includes(t));
       const arOk = Boolean(queryTokens.arabic) && arNorm.includes(queryTokens.arabic);
@@ -503,6 +507,10 @@ export function RiyadPage({
     bookmarkSet,
     bookMap,
   ]);
+
+  useEffect(() => {
+    setOpenExplainId(null);
+  }, [bookId, activeChapter]);
 
   useEffect(() => {
     if (!pendingHadithRef.current) {
@@ -709,7 +717,7 @@ export function RiyadPage({
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    const raw = query.trim();
+    const raw = query.trim().replace(/^#/, '');
     if (!/^\d{1,4}$/.test(raw)) return;
     const num = Number(raw);
     if (!num || num < 1 || num > (indexData?.total || 1896)) return;

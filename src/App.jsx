@@ -663,6 +663,7 @@ export default function App() {
       return;
     }
 
+    setVerses([]);
     setLoading(true);
     setError('');
     fetch(`./data/surahs/${surahId}.json`, { signal: controller.signal })
@@ -2057,7 +2058,9 @@ export default function App() {
           </div>
 
           <header className="hero">
-            {heroChapter && (
+            {heroChapter && (() => {
+              const heroId = heroChapter.id;
+              return (
               <>
                 <div className="hero-badge">
                   Surah {heroChapter.id} · {heroChapter.place} · {heroChapter.versesCount}{' '}
@@ -2073,34 +2076,34 @@ export default function App() {
                 <div className="hero-actions">
                   <button
                     type="button"
-                    className={`toggle-btn ${playingKey === `surah:${surahId}` ? 'active' : ''}`}
+                    className={`toggle-btn ${playingKey === `surah:${heroId}` ? 'active' : ''}`}
                     title={
-                      playingKey === `surah:${surahId}`
+                      playingKey === `surah:${heroId}`
                         ? 'Stop full-surah recitation'
                         : 'Play full surah with word-synced highlighting'
                     }
-                    onClick={() => playFullSurah(surahId)}
+                    onClick={() => playFullSurah(heroId)}
                   >
                     <Icon
-                      d={playingKey === `surah:${surahId}` ? ICONS.stop : ICONS.play}
+                      d={playingKey === `surah:${heroId}` ? ICONS.stop : ICONS.play}
                       size={14}
                     />
                     <span>
-                      {playingKey === `surah:${surahId}` ? 'Stop Surah' : 'Play Full Surah'}
+                      {playingKey === `surah:${heroId}` ? 'Stop Surah' : 'Play Full Surah'}
                     </span>
                   </button>
                   <button
                     type="button"
-                    className={`toggle-btn ${readSurahs.has(surahId) ? 'active' : ''}`}
+                    className={`toggle-btn ${readSurahs.has(heroId) ? 'active' : ''}`}
                     title={
-                      readSurahs.has(surahId)
+                      readSurahs.has(heroId)
                         ? 'Unmark this surah as read'
                         : 'Mark this surah as read in your progress tracker'
                     }
-                    onClick={() => toggleSurahRead(surahId)}
+                    onClick={() => toggleSurahRead(heroId)}
                   >
                     <Icon d={ICONS.check} size={14} />
-                    <span>{readSurahs.has(surahId) ? 'Read' : 'Mark Read'}</span>
+                    <span>{readSurahs.has(heroId) ? 'Read' : 'Mark Read'}</span>
                   </button>
                   <button
                     type="button"
@@ -2122,14 +2125,14 @@ export default function App() {
                       <span>Next Section ›</span>
                     </button>
                   )}
-                  {currentChapter.versesCount > 10 && (
+                  {heroChapter.versesCount > 10 && (
                     <form
                       className="quick-ayah-form"
                       onSubmit={(e) => {
                         e.preventDefault();
                         const num = Number(quickAyahInput);
-                        if (num >= 1 && num <= currentChapter.versesCount) {
-                          handleSelectSurah(surahId, num);
+                        if (num >= 1 && num <= heroChapter.versesCount) {
+                          handleSelectSurah(heroId, num);
                           setQuickAyahInput('');
                         }
                       }}
@@ -2137,11 +2140,11 @@ export default function App() {
                       <input
                         type="number"
                         min={1}
-                        max={currentChapter.versesCount}
+                        max={heroChapter.versesCount}
                         className="quick-ayah-input"
-                        placeholder={`Ayah 1–${currentChapter.versesCount}`}
+                        placeholder={`Ayah 1–${heroChapter.versesCount}`}
                         aria-label="Jump to ayah number"
-                        title={`Jump directly to any ayah (1–${currentChapter.versesCount})`}
+                        title={`Jump directly to any ayah (1–${heroChapter.versesCount})`}
                         value={quickAyahInput}
                         onChange={(e) => setQuickAyahInput(e.target.value)}
                       />
@@ -2162,7 +2165,8 @@ export default function App() {
                   )}
                 </div>
               </>
-            )}
+              );
+            })()}
           </header>
 
           {infoOpen && (

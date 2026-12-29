@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'quran-static-v50';
+const STATIC_CACHE = 'quran-static-v51';
 const DATA_CACHE = 'quran-data-v6';
 const CORE_ASSETS = [
   './',
@@ -49,7 +49,11 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() =>
+          caches
+            .match('./index.html')
+            .then((r) => r || new Response('', { status: 503, statusText: 'Offline' }))
+        )
     );
     return;
   }
@@ -63,7 +67,7 @@ self.addEventListener('fetch', (event) => {
         return cached;
       }
       const networkFetch = fetch(request).then((res) => {
-        if (res.status === 200 || res.type === 'opaque') {
+        if (res.status === 200) {
           const copy = res.clone();
           caches.open(targetCache).then((c) => c.put(request, copy));
         }

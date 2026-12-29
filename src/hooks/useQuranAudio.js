@@ -329,7 +329,7 @@ export function useQuranAudio({
         const tick = () => {
           if (playSessionRef.current !== sessionId || audio.paused || audio.ended) return;
           const ms = audio.currentTime * 1000;
-          if (ms - lastProgUpdate > 350 || lastProgUpdate === 0) {
+          if (Math.abs(ms - lastProgUpdate) > 350 || lastProgUpdate === 0) {
             lastProgUpdate = ms;
             setAudioProgress({
               current: Math.min(ayahDuration, Math.max(0, (ms - fromMs) / 1000)),
@@ -391,7 +391,9 @@ export function useQuranAudio({
         if (targetRepeats === 0 || repeatDoneRef.current + 1 < targetRepeats) {
           repeatDoneRef.current += 1;
           const restart = () => {
+            recitePauseTimerRef.current = null;
             if (playSessionRef.current !== sessionId || audioRef.current !== audio) return;
+            pendingSeekSecRef.current = null;
             audio.currentTime = startSec;
             audio
               .play()
@@ -405,6 +407,7 @@ export function useQuranAudio({
           };
           const gapMs = recitePauseRef.current * 1000;
           if (gapMs > 0) {
+            pendingSeekSecRef.current = startSec;
             recitePauseTimerRef.current = setTimeout(restart, gapMs);
           } else {
             restart();
@@ -526,7 +529,7 @@ export function useQuranAudio({
             rafRef.current = requestAnimationFrame(tick);
             return;
           }
-          if (ms - lastProgUpdate > 400 || lastProgUpdate === 0) {
+          if (Math.abs(ms - lastProgUpdate) > 400 || lastProgUpdate === 0) {
             lastProgUpdate = ms;
             setAudioProgress({
               current: audio.currentTime || 0,
@@ -557,6 +560,7 @@ export function useQuranAudio({
               if (prevAyah !== -1 && !wasManual && recitePauseRef.current > 0) {
                 audio.pause();
                 recitePauseTimerRef.current = setTimeout(() => {
+                  recitePauseTimerRef.current = null;
                   if (playSessionRef.current === sessionId && audioRef.current === audio) {
                     audio
                       .play()
@@ -689,6 +693,11 @@ export function useQuranAudio({
       const cached = audioCacheRef.current.get(`${activeRec}:${targetS}`);
       const entry = resolveAyahTiming(cached, nextN);
       if (audioRef.current && entry && audioRef.current.dataset?.srcKey === `${activeRec}:${targetS}`) {
+        if (recitePauseTimerRef.current) {
+          clearTimeout(recitePauseTimerRef.current);
+          recitePauseTimerRef.current = null;
+        }
+        pendingSeekSecRef.current = null;
         manualSeekRef.current = true;
         audioRef.current.currentTime = entry[0] / 1000;
         setActiveAudioWord({ s: targetS, n: nextN, pos: 1 });
@@ -725,6 +734,7 @@ export function useQuranAudio({
   const rewind10 = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
+    pendingSeekSecRef.current = null;
     manualSeekRef.current = true;
     const bounds = ayahBoundsRef.current;
     if (bounds) {
@@ -732,13 +742,19 @@ export function useQuranAudio({
       audio.currentTime = next;
       setAudioProgress((p) => ({ ...p, current: Math.max(0, next - bounds.fromSec) }));
     } else {
-      audio.currentTime = Math.max(0, audio.currentTime - 10);
+      const next = Math.max(0, audio.currentTime - 10);
+      audio.currentTime = next;
+      setAudioProgress({
+        current: next,
+        duration: Number.isFinite(audio.duration) ? audio.duration : 0,
+      });
     }
   }, []);
 
   const seekAudio = useCallback((val) => {
     const audio = audioRef.current;
     if (!audio) return;
+    pendingSeekSecRef.current = null;
     manualSeekRef.current = true;
     const bounds = ayahBoundsRef.current;
     if (bounds) {
@@ -746,7 +762,13 @@ export function useQuranAudio({
       audio.currentTime = clamped;
       setAudioProgress((p) => ({ ...p, current: Math.max(0, clamped - bounds.fromSec) }));
     } else {
-      audio.currentTime = val;
+      const maxDur = Number.isFinite(audio.duration) ? audio.duration : val;
+      const clamped = Math.min(maxDur, Math.max(0, val));
+      audio.currentTime = clamped;
+      setAudioProgress({
+        current: clamped,
+        duration: Number.isFinite(audio.duration) ? audio.duration : 0,
+      });
     }
   }, []);
 
