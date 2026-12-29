@@ -229,7 +229,8 @@ export function useQuranAudio({
     }
     if (!targetS) return;
     if (targetS !== surahId) {
-      setSurahId(targetS);
+      const alreadyMounted = targetN && document.getElementById(`ayah-${targetS}-${targetN}`);
+      if (!alreadyMounted) setSurahId(targetS);
     }
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
@@ -454,7 +455,11 @@ export function useQuranAudio({
   const playFullSurah = useCallback(async (targetSurah, startAyah = null, overrideReciter = null, force = false) => {
     const activeRec = overrideReciter || reciter;
     const key = startAyah > 1 ? `surah:${targetSurah}:${startAyah}` : `surah:${targetSurah}`;
-    if (!force && !overrideReciter && playingKeyRef.current === key) {
+    const isSameActiveAyah =
+      startAyah == null ||
+      !activeAudioWordRef.current ||
+      (activeAudioWordRef.current.s === targetSurah && activeAudioWordRef.current.n === startAyah);
+    if (!force && !overrideReciter && playingKeyRef.current === key && isSameActiveAyah) {
       stopAudio();
       return;
     }
@@ -511,8 +516,10 @@ export function useQuranAudio({
           if (playSessionRef.current !== sessionId || audio.paused || audio.ended) return;
           const ms = audio.currentTime * 1000;
           const ab = abLoopRef.current;
-          const abFrom = Number(ab?.from);
-          const abTo = Number(ab?.to);
+          const rawAbFrom = Number(ab?.from);
+          const rawAbTo = Number(ab?.to);
+          const abFrom = Math.min(rawAbFrom, rawAbTo);
+          const abTo = Math.max(rawAbFrom, rawAbTo);
           const liveAbEndMs =
             ab?.active && abTo >= 1 ? resolveAyahTiming(timingData, abTo)?.[1] : null;
           const liveStartEntry =
@@ -618,7 +625,8 @@ export function useQuranAudio({
       audio.onended = () => {
         if (playSessionRef.current !== sessionId) return;
         if (abLoopRef.current?.active) {
-          const abFrom = Number(abLoopRef.current.from) || 1;
+          const abFrom =
+            Math.min(Number(abLoopRef.current.from) || 1, Number(abLoopRef.current.to) || 1) || 1;
           const abEntry = resolveAyahTiming(timingData, abFrom);
           audio.currentTime = abEntry ? abEntry[0] / 1000 : 0;
           audio

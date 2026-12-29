@@ -328,7 +328,9 @@ export default function App() {
     } else if (lastFocusedRef.current) {
       const target = lastFocusedRef.current;
       lastFocusedRef.current = null;
-      requestAnimationFrame(() => target.focus?.());
+      requestAnimationFrame(() => {
+        if (target.isConnected) target.focus?.({ preventScroll: true });
+      });
     }
   }, [searchOpen]);
 
@@ -435,7 +437,7 @@ export default function App() {
             setSingleVerseNum((n) => n - 1);
           } else if (surahId > 1) {
             const prevCount = chapterMap.get(surahId - 1)?.versesCount || 1;
-            handleSelectSurah(surahId - 1, prevCount);
+            handleSelectSurahRef.current?.(surahId - 1, prevCount);
           }
         } else if (pageMode) {
           if (activePage > 1) handleGoToPageRef.current?.(activePage - 1);
@@ -444,10 +446,12 @@ export default function App() {
         }
       } else if (e.key === 'ArrowRight' && activeView === 'mushaf') {
         if (singleVerseMode) {
-          if (singleVerseNum < (verses.length || 1)) {
+          const maxVerses = verses.length || chapterMap.get(surahId)?.versesCount || 0;
+          if (!maxVerses) return;
+          if (singleVerseNum < maxVerses) {
             setSingleVerseNum((n) => n + 1);
           } else if (surahId < 114) {
-            handleSelectSurah(surahId + 1, 1);
+            handleSelectSurahRef.current?.(surahId + 1, 1);
           }
         } else if (pageMode) {
           if (activePage < 604) handleGoToPageRef.current?.(activePage + 1);
@@ -622,7 +626,9 @@ export default function App() {
     const controller = new AbortController();
     const targetAyah = pendingAyahRef.current;
     pendingAyahRef.current = null;
+    currentVisibleAyahRef.current = targetAyah || 1;
     setStorage('quran_last_surah', String(surahId));
+    setStorage('quran_last_ayah', String(targetAyah || 1));
     const curHash = window.location.hash.replace(/^#/, '').toLowerCase();
     if (curHash !== 'learn' && curHash !== 'guide' && curHash !== 'riyad' && !curHash.startsWith('riyad:')) {
       const nextHash = targetAyah && targetAyah > 1 ? `#${surahId}:${targetAyah}` : `#${surahId}`;
@@ -644,6 +650,8 @@ export default function App() {
       setVerses(cached);
       setLoading(false);
       setError('');
+      visiblePageRef.current =
+        cached.find((v) => v.n === (targetAyah || 1))?.p || cached[0]?.p || 1;
       if (pendingAutoPlayRef.current === surahId) {
         pendingAutoPlayRef.current = null;
         playFullSurah(surahId, 1);
@@ -674,6 +682,8 @@ export default function App() {
         surahCacheRef.current.set(surahId, list);
         setVerses(list);
         setLoading(false);
+        visiblePageRef.current =
+          list.find((v) => v.n === (targetAyah || 1))?.p || list[0]?.p || 1;
         if (pendingAutoPlayRef.current === surahId) {
           pendingAutoPlayRef.current = null;
           playFullSurah(surahId, 1);
@@ -817,13 +827,17 @@ export default function App() {
         const out = [];
         for (let idx = 0; idx < pageObj.ranges.length; idx += 1) {
           const r = pageObj.ranges[idx];
-          const srcList = r.s === surahId ? verses : pageExtraMap[r.s]?.verses || [];
+          const srcList =
+            r.s === surahId
+              ? verses
+              : pageExtraMap[r.s]?.verses || surahCacheRef.current.get(r.s) || [];
           const slice = srcList.filter((v) => v.n >= r.from && v.n <= r.to);
+          const hasPriorVerses = out.length > 0;
           slice.forEach((v, vIdx) => {
             out.push({
               ...v,
               _s: r.s,
-              _showHeader: idx > 0 && vIdx === 0 && r.from === 1,
+              _showHeader: hasPriorVerses && vIdx === 0 && r.from === 1,
             });
           });
         }
@@ -897,6 +911,11 @@ export default function App() {
         );
         if (matchPage) setActivePage(matchPage.id);
       }
+    } else if (pageMode && !ayahNum && id !== surahId && mushafPages.length > 0) {
+      const matchPage = mushafPages.find((p) =>
+        p.ranges.some((r) => r.s === id && r.from <= 1 && 1 <= r.to)
+      );
+      if (matchPage) setActivePage(matchPage.id);
     }
     setSingleVerseNum(ayahNum || 1);
     const nextHash = ayahNum && ayahNum > 1 ? `#${id}:${ayahNum}` : `#${id}`;
@@ -904,6 +923,10 @@ export default function App() {
       window.history.replaceState(null, '', `${window.location.pathname}${nextHash}`);
     }
     if (id === surahId) {
+      currentVisibleAyahRef.current = ayahNum || 1;
+      setStorage('quran_last_ayah', String(ayahNum || 1));
+      const syncedPage = verses.find((v) => v.n === (ayahNum || 1))?.p;
+      if (syncedPage) visiblePageRef.current = syncedPage;
       if (ayahNum) {
         scrollToAyah(id, ayahNum);
       } else {
@@ -1112,6 +1135,9 @@ export default function App() {
   }, [surahId]);
 
   function openFullSearch() {
+    if (!lastFocusedRef.current && document.activeElement instanceof HTMLElement) {
+      lastFocusedRef.current = document.activeElement;
+    }
     setSearchOpen(true);
     setSearchError('');
     requestAnimationFrame(() => fullSearchInputRef.current?.focus());
@@ -1271,7 +1297,9 @@ export default function App() {
       .then((data) => {
         if (data) setRootsIndex(data);
       })
-      .catch(() => {});
+      .catch(() => {
+        setSearchError('Could not load root index (you may be offline — download offline data in Options → More).');
+      });
   }, [searchOpen, fullQuery, rootsIndex]);
 
   const fullSearchData = useMemo(() => {
@@ -1280,7 +1308,7 @@ export default function App() {
     if (q.length < 2) return { items: [], total: 0 };
     if (q.startsWith('root:')) {
       if (!rootsIndex) return { items: [], total: 0 };
-      const rt = q.slice(5).trim();
+      const rt = q.slice(5).replace(/\s+/g, '');
       const refs = rootsIndex[rt] || [];
       if (!refs.length) return { items: [], total: 0 };
       const refSet = new Map(refs.map(([s, n, w]) => [`${s}:${n}`, w]));
@@ -1316,6 +1344,9 @@ export default function App() {
     if (!rawRoot) return;
     setInspectedWord(null);
     setFullQuery(`root:${rawRoot}`);
+    if (!lastFocusedRef.current && document.activeElement instanceof HTMLElement) {
+      lastFocusedRef.current = document.activeElement;
+    }
     setSearchOpen(true);
     setSearchError('');
     if (!searchIndex || !rootsIndex) {
@@ -1350,13 +1381,16 @@ export default function App() {
   }
 
   function handleNextRuku() {
-    const rukuAyahs = verses
-      .filter((v) => rukusMap[`${surahId}:${v.n}`])
+    const rukuAyahs = heroVerses
+      .filter((v) => rukusMap[`${heroSurahId}:${v.n}`])
       .map((v) => v.n);
     if (!rukuAyahs.length) return;
-    const cur = currentVisibleAyahRef.current || 1;
+    const cur =
+      (heroSurahId === surahId
+        ? currentVisibleAyahRef.current
+        : displayedVerses.find((v) => (v._s || surahId) === heroSurahId)?.n) || 1;
     const next = rukuAyahs.find((n) => n > cur) || rukuAyahs[0];
-    handleSelectSurah(surahId, next);
+    handleSelectSurah(heroSurahId, next);
   }
 
   function triggerPeekWord(key) {
@@ -1517,6 +1551,14 @@ export default function App() {
   );
 
   const handleFocusActiveAudio = useCallback(() => {
+    const w = activeAudioWord;
+    if (w?.s === surahId && w.n) {
+      if (singleVerseMode) setSingleVerseNum(w.n);
+      if (pageMode) {
+        const p = verses.find((v) => v.n === w.n)?.p;
+        if (p) setActivePage(p);
+      }
+    }
     if (activeViewRef.current !== 'mushaf') {
       setActiveView('mushaf');
       const nextHash = `#${surahId}`;
@@ -1527,7 +1569,7 @@ export default function App() {
       return;
     }
     focusActiveAudio();
-  }, [focusActiveAudio, surahId]);
+  }, [focusActiveAudio, surahId, activeAudioWord, singleVerseMode, pageMode, verses]);
 
   const handleVerseTouchStart = useCallback(
     (e) => {
@@ -1602,14 +1644,14 @@ export default function App() {
   const bookmarkedIds = useMemo(() => new Set(bookmarks.map((b) => b.id)), [bookmarks]);
   const hasMultipleRukus = useMemo(() => {
     let count = 0;
-    for (let i = 0; i < verses.length; i += 1) {
-      if (rukusMap[`${surahId}:${verses[i].n}`]) {
+    for (let i = 0; i < heroVerses.length; i += 1) {
+      if (rukusMap[`${heroSurahId}:${heroVerses[i].n}`]) {
         count += 1;
         if (count > 1) return true;
       }
     }
     return false;
-  }, [verses, rukusMap, surahId]);
+  }, [heroVerses, rukusMap, heroSurahId]);
   const surahWordCount = useMemo(
     () => verses.reduce((acc, v) => acc + v.w.length, 0),
     [verses]
@@ -1852,8 +1894,16 @@ export default function App() {
                             className="icon-action-btn"
                             title="Rename bookmark"
                             aria-label="Rename bookmark"
+                            onMouseDown={(e) => {
+                              if (editingBookmarkId === b.id) e.preventDefault();
+                            }}
                             onClick={() => {
                               cancelRenameRef.current = false;
+                              if (editingBookmarkId === b.id) {
+                                renameBookmark(b.id, bookmarkDraft);
+                                setEditingBookmarkId(null);
+                                return;
+                              }
                               setEditingBookmarkId(b.id);
                               setBookmarkDraft(b.label);
                             }}
@@ -1865,7 +1915,11 @@ export default function App() {
                             className="icon-action-btn"
                             title="Remove bookmark"
                             aria-label="Remove bookmark"
-                            onClick={() => removeBookmark(b.id)}
+                            onClick={() => {
+                              if (editingBookmarkId === b.id) setEditingBookmarkId(null);
+                              if (bookmarks.length <= 1) setBookmarksOpen(false);
+                              removeBookmark(b.id);
+                            }}
                           >
                             <Icon d={ICONS.close} size={12} />
                           </button>
@@ -1923,7 +1977,10 @@ export default function App() {
                               className="icon-action-btn"
                               title="Delete note"
                               aria-label={`Delete note for ${ref}`}
-                              onClick={() => deleteNote(ref)}
+                              onClick={() => {
+                                if (noteEntries.length <= 1) setNotesOpen(false);
+                                deleteNote(ref);
+                              }}
                             >
                               <Icon d={ICONS.close} size={12} />
                             </button>
@@ -2033,11 +2090,14 @@ export default function App() {
             onToggleVerseTrans={() => setShowVerseTrans((v) => !v)}
             showTashkeel={showTashkeel}
             onToggleTashkeel={() => setShowTashkeel((t) => !t)}
-            showTajweed={showTajweed}
+            showTajweed={showTajweed && scriptType === 'uthmani' && showTashkeel}
             onToggleTajweed={() => {
-              const next = !showTajweed;
+              const next = !(showTajweed && scriptType === 'uthmani' && showTashkeel);
               setShowTajweed(next);
-              if (next && scriptType !== 'uthmani') setScriptType('uthmani');
+              if (next && scriptType !== 'uthmani') {
+                setScriptType('uthmani');
+                if (arabicFont === 'nastaliq') setArabicFont('scheherazade');
+              }
               if (next && !showTashkeel) setShowTashkeel(true);
             }}
             showTranslit={showTranslit}

@@ -20,7 +20,7 @@ export function useOfflineCache(reciter, translationSource) {
     rawStatus === 'ready' && cachedSig && cachedSig !== cacheSig ? 'stale' : rawStatus;
 
   const handleDownloadOffline = useCallback(async () => {
-    if (rawStatus === 'downloading') {
+    if (rawStatus === 'downloading' || abortRef.current) {
       if (abortRef.current) {
         abortRef.current.abort();
         abortRef.current = null;
@@ -31,6 +31,7 @@ export function useOfflineCache(reciter, translationSource) {
 
     const controller = new AbortController();
     abortRef.current = controller;
+    setOfflineProgress({ done: 0, total: 0 });
     setRawStatus('downloading');
 
     const urls = [
@@ -127,6 +128,8 @@ export function useOfflineCache(reciter, translationSource) {
       if (!controller.signal.aborted) {
         setRawStatus('error');
       }
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
     }
   }, [rawStatus, reciter, translationSource, cacheSig]);
 

@@ -45,13 +45,6 @@ export async function downloadAyahCard({
   translationText = null,
   activeFontFamily = null,
 }) {
-  if (typeof document !== 'undefined' && document.fonts?.ready) {
-    try {
-      await document.fonts.ready;
-    } catch {
-      // ignore font-ready errors
-    }
-  }
   const palette = CARD_THEMES[theme] || CARD_THEMES.dark;
   const arabicLine = verse.w
     .map((w) => {
@@ -60,6 +53,24 @@ export async function downloadAyahCard({
     })
     .join(' ');
   const trText = translationText ?? verse.tr ?? '';
+
+  if (typeof document !== 'undefined' && document.fonts) {
+    try {
+      if (typeof document.fonts.load === 'function') {
+        await Promise.all([
+          document.fonts.load(
+            `700 44px ${activeFontFamily || '"Scheherazade New", "Amiri", serif'}`,
+            arabicLine || '\u0628\u0650\u0633\u0652\u0645\u0650'
+          ),
+          document.fonts.load('400 26px "Newsreader", Georgia, serif', trText || 'Quran'),
+          document.fonts.load('600 22px "IBM Plex Sans", sans-serif', "QUR'AN"),
+        ]);
+      }
+      if (document.fonts.ready) await document.fonts.ready;
+    } catch {
+      // ignore font-loading errors
+    }
+  }
 
   const canvas = document.createElement('canvas');
   canvas.width = 1200;
