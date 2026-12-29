@@ -330,3 +330,214 @@ describe('useQuranAudio', () => {
     expect(createdAudio.src).toContain('Alafasy/mp3/001002.mp3');
   });
 });
+
+describe('Wave 3: useBookmarksAndNotes & useReaderSettings edge branches', () => {
+  it('migrates legacy quran_bookmark and exports notes to markdown', () => {
+    localStorage.clear();
+    localStorage.setItem('quran_bookmark', JSON.stringify({ s: 2, n: 255 }));
+    const { result } = renderHook(() => useBookmarksAndNotes());
+    expect(result.current.bookmarks).toEqual([
+      { id: '2:255', s: 2, n: 255, label: 'Ayah 2:255' },
+    ]);
+
+    act(() => result.current.renameBookmark('2:255', '   '));
+    expect(result.current.bookmarks[0].label).toBe('Ayah 2:255');
+
+    // Empty notes export is a no-op
+    act(() => result.current.handleExportNotes());
+
+    const clickSpy = vi.fn();
+    const origCreate = document.createElement.bind(document);
+    const createSpy = vi.spyOn(document, 'createElement').mockImplementation((tag) => {
+      if (tag === 'a') return { href: '', download: '', click: clickSpy };
+      return origCreate(tag);
+    });
+    const origCreateObj = URL.createObjectURL;
+    const origRevokeObj = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:notes');
+    URL.revokeObjectURL = vi.fn();
+
+    act(() => result.current.handleSaveNote('2:255', 'Ayat al-Kursi'));
+    act(() => result.current.handleExportNotes());
+    expect(clickSpy).toHaveBeenCalled();
+
+    createSpy.mockRestore();
+    URL.createObjectURL = origCreateObj;
+    URL.revokeObjectURL = origRevokeObj;
+  });
+
+  it('switches all 4 view modes via handleSelectViewMode', () => {
+    const { result } = renderHook(() => useReaderSettings());
+    act(() => result.current.handleSelectViewMode('wbw'));
+    expect(result.current.wordByWord).toBe(true);
+    act(() => result.current.handleSelectViewMode('single'));
+    expect(result.current.singleVerseMode).toBe(true);
+    act(() => result.current.handleSelectViewMode('page'));
+    expect(result.current.pageMode).toBe(true);
+    act(() => result.current.handleSelectViewMode('continuous'));
+    expect(result.current.wordByWord).toBe(false);
+    expect(result.current.singleVerseMode).toBe(false);
+    expect(result.current.pageMode).toBe(false);
+  });
+});
+
+describe('Wave 3: useOfflineCache error & abort branches', () => {
+  it('handles failed fetches and cancellation during offline download', async () => {
+    localStorage.clear();
+    localStorage.setItem('quran_offline_ready', '1');
+    localStorage.setItem('quran_offline_sig', 'old-sig');
+    const { result } = renderHook(() =>
+      useOfflineCache({ reciter: 'alafasy', translationSource: 'saheeh' })
+    );
+    expect(result.current.offlineStatus).toBe('stale');
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false, status: 500 });
+    await act(async () => {
+      await result.current.handleDownloadOffline();
+    });
+    expect(result.current.offlineStatus).toBe('error');
+
+    let resolveFetch;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      () =>
+        new Promise((res) => {
+          resolveFetch = res;
+        })
+    );
+    act(() => {
+      result.current.handleDownloadOffline();
+    });
+    expect(result.current.offlineStatus).toBe('downloading');
+    act(() => {
+      result.current.handleDownloadOffline();
+    });
+    expect(result.current.offlineStatus).toBe('stale');
+    if (resolveFetch) resolveFetch({ ok: true, text: async () => '' });
+  });
+});
+
+describe('Wave 3: useQuranAudio ticks, repeat, abLoop, sleep, focus & mediaSession', () => {
+  it('exercises word-sync ticks, ayah bounds seek/rewind, repeat, abLoop, and mediaSession', async () => {
+    vi.useFakeTimers();
+    let createdAudios = [];
+    class RichAudio {
+      constructor(src) {
+        this.src = src;
+        this.currentTime = 1.5;
+        this.duration = 20;
+        this.paused = true;
+        this.playbackRate = 1;
+        this.readyState = 1;
+        this.dataset = {};
+        createdAudios.push(this);
+      }
+      play() {
+        this.paused = false;
+        this.onplaying?.();
+        return Promise.resolve();
+      }
+      pause() {
+        this.paused = true;
+      }
+      load() {}
+      addEventListener() {}
+    }
+    vi.stubGlobal('Audio', RichAudio);
+    const actionHandlers = {};
+    vi.stubGlobal('MediaMetadata', function MediaMetadata(meta) {
+      return meta;
+    });
+    Object.defineProperty(navigator, 'mediaSession', {
+      configurable: true,
+      value: {
+        metadata: null,
+        setActionHandler: (name, fn) => {
+          actionHandlers[name] = fn;
+        },
+      },
+    });
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        url: 'https://example.com/alafasy-1.mp3',
+        t: {
+          1: [1000, 4000, [[1, 1000, 2000], [2, 2000, 4000]]],
+          2: [4000, 8000, [[1, 4000, 6000]]],
+        },
+      }),
+    });
+
+    const rafCallbacks = [];
+    const origRaf = window.requestAnimationFrame;
+    window.requestAnimationFrame = (cb) => {
+      rafCallbacks.push(cb);
+      return rafCallbacks.length;
+    };
+
+    const setSurahId = vi.fn();
+    const chapterMap = new Map([[1, { id: 1, name: 'Al-Fatihah', versesCount: 7 }]]);
+    const { result } = renderHook(() =>
+      useQuranAudio({
+        surahId: 1,
+        setSurahId,
+        currentChapter: chapterMap.get(1),
+        chapterMap,
+        versesLength: 7,
+        reciter: 'alafasy',
+        playbackRate: 1,
+        repeatMode: 2,
+        recitePauseSec: 2,
+        autoAdvance: false,
+        abLoop: { active: true, from: 1, to: 2 },
+      })
+    );
+
+    await act(async () => {
+      await result.current.playSyncedAyah(1, 1);
+    });
+    const a1 = createdAudios[createdAudios.length - 1];
+    expect(result.current.playingKey).toBe('ayah:1:1');
+
+    // Trigger raf tick -> highlights word 1, then advance past end -> recitePauseSec pause
+    act(() => {
+      const cb = rafCallbacks.shift();
+      if (cb) cb();
+    });
+    expect(result.current.activeAudioWord).toEqual({ s: 1, n: 1, pos: 1 });
+
+    // Seek & rewind within ayah bounds
+    act(() => result.current.seekAudio(1.2));
+    expect(a1.currentTime).toBeCloseTo(2.2, 1);
+    act(() => result.current.rewind10());
+    expect(a1.currentTime).toBe(1);
+
+    // Focus active audio & mediaSession handlers
+    act(() => result.current.focusActiveAudio());
+    act(() => actionHandlers.pause?.());
+    act(() => actionHandlers.play?.());
+    act(() => actionHandlers.previoustrack?.());
+    act(() => actionHandlers.nexttrack?.());
+    act(() => actionHandlers.stop?.());
+    expect(result.current.playingKey).toBeNull();
+
+    // Full surah with abLoop + sleepMode='surah'
+    await act(async () => {
+      await result.current.playFullSurah(1, 1);
+    });
+    const a2 = createdAudios[createdAudios.length - 1];
+    act(() => {
+      a2.currentTime = 1.5;
+      const cb = rafCallbacks.shift();
+      if (cb) cb();
+    });
+    await act(async () => {
+      a2.onended?.();
+    });
+    expect(a2.currentTime).toBe(1);
+
+    act(() => result.current.stopAudio());
+    window.requestAnimationFrame = origRaf;
+    vi.useRealTimers();
+  });
+});

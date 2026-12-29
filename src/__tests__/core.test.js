@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   findHighlightRanges,
   formatSec,
@@ -12,6 +12,7 @@ import {
   toArabicDigits,
 } from '../utils/arabic';
 import { getRecitationTranslit, renderTajweedHtml, TAJWEED_LEGEND } from '../tajweed';
+import { downloadAyahCard } from '../utils/shareCard';
 import {
   clearAppStorage,
   getJsonStorage,
@@ -155,5 +156,158 @@ describe('constants integrity', () => {
     expect(TRANSLATIONS.length).toBeGreaterThanOrEqual(8);
     expect(Object.keys(SCRIPTS)).toEqual(['uthmani', 'indopak', 'imlaei']);
     expect(Object.keys(ARABIC_FONTS)).toEqual(['amiri', 'scheherazade', 'noto', 'nastaliq']);
+  });
+});
+
+describe('tajweed & arabic edge branches', () => {
+  it('handles all idgham letters, waqf endings, and non-matching sun letters', () => {
+    expect(getRecitationTranslit([{ a: 'x', r: '' }], 0)).toEqual({
+      text: '',
+      adjusted: false,
+      note: '',
+    });
+    expect(
+      getRecitationTranslit(
+        [{ a: 'الْقَمَرُ', r: 'bad-prefix', tj: '<rule class=laam_shamsiyah>ل</rule>' }],
+        0
+      ).adjusted
+    ).toBe(false);
+    expect(
+      getRecitationTranslit(
+        [
+          { a: 'الْبَابُ', r: 'al-babu', tj: '<rule class=laam_shamsiyah>ل</rule>' },
+          { a: 'بَابٌ', r: 'babun' },
+        ],
+        0
+      ).adjusted
+    ).toBe(false);
+
+    expect(getRecitationTranslit([{ a: 'مِنْ', r: 'min' }, { a: 'لَدُنْهُ', r: 'ladunhu' }], 0).text).toBe('mil');
+    expect(getRecitationTranslit([{ a: 'مِنْ', r: 'min' }, { a: 'رَبِّهِمْ', r: 'rabbihim' }], 0).text).toBe('mir');
+    expect(getRecitationTranslit([{ a: 'مِنْ', r: 'min' }, { a: 'مَاءٍ', r: "mā'in" }], 0).text).toBe('mim');
+    expect(getRecitationTranslit([{ a: 'مِنْ', r: 'min' }, { a: 'وَلِيٍّ', r: 'waliyyin' }], 0).text).toBe('miw');
+    expect(getRecitationTranslit([{ a: 'مِنْ', r: 'min' }, { a: 'يَوْمٍ', r: 'yawmin' }], 0).text).toBe('miy');
+
+    expect(getRecitationTranslit([{ a: 'رَحْمَةٌ', r: 'raḥmatun' }], 0).text).toBe('raḥmah');
+    expect(getRecitationTranslit([{ a: 'عَلِيمًا', r: 'ʿalīman' }], 0).text).toBe('ʿalīmā');
+
+    expect(findHighlightRanges('abc', '', 'latin')).toEqual([]);
+    expect(findHighlightRanges('', 'abc', 'latin')).toEqual([]);
+    expect(findHighlightRanges('aaa', 'aa', 'latin')).toEqual([[0, 2]]);
+  });
+});
+
+describe('storage error & clearAll branches', () => {
+  it('catches storage exceptions and clears user keys when preserveUserData is false', () => {
+    localStorage.setItem('quran_bookmarks', '[{"id":"1:1"}]');
+    localStorage.setItem('quran_tmp', '1');
+    expect(clearAppStorage(false)).toBe(true);
+    expect(localStorage.getItem('quran_bookmarks')).toBeNull();
+    expect(localStorage.getItem('quran_tmp')).toBeNull();
+
+    localStorage.setItem('quran_tmp', '1');
+    const getSpy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const setSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    const remSpy = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const keySpy = vi.spyOn(Storage.prototype, 'key').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+
+    expect(getStorage('k', 'fb')).toBe('fb');
+    expect(setStorage('k', 'v')).toBe(false);
+    expect(removeStorage('k')).toBe(false);
+    expect(getJsonStorage('k', { a: 1 })).toEqual({ a: 1 });
+    expect(setJsonStorage('k', { a: 1 })).toBe(false);
+    expect(clearAppStorage(true)).toBe(false);
+
+    getSpy.mockRestore();
+    setSpy.mockRestore();
+    remSpy.mockRestore();
+    keySpy.mockRestore();
+  });
+});
+
+describe('shareCard canvas export', () => {
+  it('renders and triggers download across themes, line wrapping, and missing context', async () => {
+    const origFonts = document.fonts;
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: { ready: Promise.reject(new Error('font err')) },
+    });
+
+    const ctxMock = {
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 0,
+      font: '',
+      textAlign: '',
+      direction: 'ltr',
+      fillRect: vi.fn(),
+      strokeRect: vi.fn(),
+      fillText: vi.fn(),
+      measureText: vi.fn((txt) => ({ width: txt.length * 120 })),
+    };
+    const clickSpy = vi.fn();
+    const origCreate = document.createElement.bind(document);
+    const createSpy = vi.spyOn(document, 'createElement').mockImplementation((tag) => {
+      if (tag === 'canvas') {
+        return {
+          width: 0,
+          height: 0,
+          getContext: () => ctxMock,
+          toDataURL: () => 'data:image/png;base64,abc',
+        };
+      }
+      if (tag === 'a') {
+        return { download: '', href: '', click: clickSpy };
+      }
+      return origCreate(tag);
+    });
+
+    await downloadAyahCard({
+      verse: {
+        n: 2,
+        tr: 'word1 word2 word3 word4 word5 word6 word7 word8 word9 word10',
+        w: [
+          { u: 'بِسْمِ' },
+          { u: 'اللَّهِ' },
+          { u: 'الرَّحْمَٰنِ' },
+          { u: 'الرَّحِيمِ' },
+          { u: 'الْحَمْدُ' },
+          { u: 'لِلَّهِ' },
+        ],
+      },
+      surahId: 1,
+      chName: 'Al-Fatihah',
+      activeScript: { key: 'u' },
+      showTashkeel: false,
+      theme: 'sepia',
+    });
+
+    expect(ctxMock.fillRect).toHaveBeenCalled();
+    expect(clickSpy).toHaveBeenCalled();
+
+    createSpy.mockImplementationOnce(() => ({
+      width: 0,
+      height: 0,
+      getContext: () => null,
+    }));
+    await downloadAyahCard({
+      verse: { n: 1, tr: 'hi', w: [{ a: 'ا' }] },
+      surahId: 1,
+      chName: 'Al-Fatihah',
+      activeScript: { key: 'u' },
+      showTashkeel: true,
+      theme: 'unknown',
+    });
+
+    createSpy.mockRestore();
+    Object.defineProperty(document, 'fonts', { configurable: true, value: origFonts });
   });
 });
