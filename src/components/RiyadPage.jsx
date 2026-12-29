@@ -148,7 +148,7 @@ const RiyadHadithCard = React.memo(function RiyadHadithCard({
               aria-expanded={explainOpen}
               onClick={() => onToggleExplain(h.n)}
             >
-              <Icon d={ICONS.tafsir} size={14} />
+              <Icon d={ICONS.info} size={14} />
             </button>
           )}
           <button

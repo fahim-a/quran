@@ -628,10 +628,24 @@ describe('RiyadPage', () => {
     expect(await screen.findByText(/The deeds are considered by the intentions/i)).toBeInTheDocument();
 
     const explainBtn = await screen.findByRole('button', { name: /Toggle explanation for hadith 1/i });
+    expect(explainBtn.querySelector('path')).not.toBeNull();
     fireEvent.click(explainBtn);
     expect(screen.getByText(/Scholarly explanation about sincerity of intention/i)).toBeInTheDocument();
     expect(screen.getByText(/Intention determines the reward of every deed/i)).toBeInTheDocument();
     expect(screen.getByText('HadeethEnc.com')).toBeInTheDocument();
+
+    // Pressing Escape closes the open Explain drawer without closing RiyadPage
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByText(/Scholarly explanation about sincerity of intention/i)).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    // Size toggle cycles S / M / L
+    const sizeBtn = screen.getByRole('button', { name: 'Change Riyad text size' });
+    expect(sizeBtn).toHaveTextContent('Size: M');
+    fireEvent.click(sizeBtn);
+    expect(sizeBtn).toHaveTextContent('Size: L');
+    fireEvent.click(sizeBtn);
+    expect(sizeBtn).toHaveTextContent('Size: S');
 
     const chapterSelect = screen.getByRole('combobox', { name: 'Filter by chapter' });
     fireEvent.change(chapterSelect, { target: { value: 'Repentance' } });
@@ -640,6 +654,13 @@ describe('RiyadPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Save hadith 2/i }));
     expect(screen.getByRole('button', { name: /Saved \(1\)/i })).toBeInTheDocument();
+
+    // Typing #2 + Enter jumps to #riyad:2
+    const searchInput = screen.getByRole('searchbox', { name: 'Search Riyad-us-Saliheen hadiths' });
+    fireEvent.change(searchInput, { target: { value: '#2' } });
+    fireEvent.submit(searchInput.closest('form'));
+    expect(window.location.hash).toBe('#riyad:2');
+    window.location.hash = '';
 
     fireEvent.click(screen.getByRole('button', { name: /Back to Mushaf/i }));
     expect(onClose).toHaveBeenCalledTimes(1);

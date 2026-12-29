@@ -296,5 +296,14 @@ describe('useQuranAudio', () => {
     expect(createdAudio.src).toBe('https://example.com/minshawi-32.mp3');
     expect(createdAudio.currentTime).toBe(18);
     expect(result.current.activeAudioWord).toEqual({ s: 32, n: 24, pos: 0 });
+
+    // Full-surah seekAudio & rewind10 immediately update audioProgress.current
+    await act(async () => {
+      await result.current.playFullSurah(32, 23);
+    });
+    act(() => result.current.seekAudio(25));
+    expect(result.current.audioProgress.current).toBe(25);
+    act(() => result.current.rewind10());
+    expect(result.current.audioProgress.current).toBe(15);
   });
 });

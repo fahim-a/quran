@@ -131,9 +131,18 @@ describe('safe storage wrapper', () => {
     expect(getJsonStorage('quran_bad_json', { ok: true })).toEqual({ ok: true });
 
     localStorage.setItem('other_key', 'keep');
+    localStorage.setItem('quran_bookmarks', '[{"id":"1:1"}]');
+    localStorage.setItem('quran_notes', '{"1:1":"note"}');
+    localStorage.setItem('quran_read_surahs', '[1]');
+    localStorage.setItem('quran_riyad_bookmarks', '[1]');
     expect(clearAppStorage()).toBe(true);
     expect(getStorage('quran_test_key')).toBeNull();
     expect(getStorage('other_key')).toBe('keep');
+    expect(getStorage('quran_bookmarks')).toBe('[{"id":"1:1"}]');
+    expect(getStorage('quran_notes')).toBe('{"1:1":"note"}');
+    expect(getStorage('quran_read_surahs')).toBe('[1]');
+    expect(getStorage('quran_riyad_bookmarks')).toBe('[1]');
+    localStorage.clear();
 
     expect(removeStorage('other_key')).toBe(true);
     expect(getStorage('other_key')).toBeNull();
