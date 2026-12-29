@@ -484,6 +484,7 @@ export function OptionsPanel({
       {optTab === 'more' && (
         <div className="options-section">
           <div className="toolbar-group">
+            <span className="toolbar-label">Reading</span>
             <button
               type="button"
               className={`toggle-btn ${splitView && !wordByWord && !singleVerseMode ? 'active' : ''}`}
@@ -529,6 +530,7 @@ export function OptionsPanel({
           </div>
 
           <div className="toolbar-group">
+            <span className="toolbar-label">Offline &amp; Print</span>
             <button
               type="button"
               className={`toggle-btn ${offlineStatus === 'ready' || offlineStatus === 'downloading' ? 'active' : ''}`}
@@ -562,7 +564,6 @@ export function OptionsPanel({
               </span>
             </button>
             <label className="select-wrap" title="Choose what to include when printing (Ctrl+P)">
-              <Icon d={ICONS.printer} size={14} />
               <span className="toolbar-label">Print</span>
               <select
                 className="mushaf-select"
@@ -584,6 +585,10 @@ export function OptionsPanel({
               <Icon d={ICONS.printer} size={14} />
               <span>Print</span>
             </button>
+          </div>
+
+          <div className="toolbar-group">
+            <span className="toolbar-label">Data</span>
             <button
               type="button"
               className="toggle-btn"
