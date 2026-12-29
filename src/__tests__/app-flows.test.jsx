@@ -89,7 +89,7 @@ describe('App.jsx comprehensive flows (Wave 4)', () => {
       if (url.includes('juzs.json')) {
         return {
           ok: true,
-          json: async () => [{ id: 1, s: 1, e: 2, map: { 1: '1-2', 2: '1-2' } }],
+          json: async () => [{ id: 1, s: 1, e: 2, ranges: [{ s: 1, from: 1, to: 2 }] }],
         };
       }
       if (url.includes('pages.json')) {
@@ -303,5 +303,102 @@ describe('App.jsx comprehensive flows (Wave 4)', () => {
     const topBtn = await screen.findByRole('button', { name: /Scroll back to top/i });
     fireEvent.click(topBtn);
     expect(window.scrollTo).toHaveBeenCalled();
+  });
+
+  it('exercises Sidebar Juz/Pages/Bookmarks/Notes tabs, sort toggle, and mobile close', async () => {
+    render(<App />);
+    await waitFor(() => expect(screen.getByText(/In the name of Allāh/i)).toBeInTheDocument());
+
+    // Bookmark ayah 1 & add note
+    fireEvent.click(screen.getByRole('button', { name: /Bookmark ayah 1/i }));
+    fireEvent.click(screen.getByRole('button', { name: /More actions for ayah 1/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Add Study Note/i }));
+    fireEvent.change(screen.getByPlaceholderText(/Write a personal reflection/i), {
+      target: { value: 'Study note 1' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    // Switch Sidebar tabs: Juz -> Pages -> Bookmarks -> Notes -> Surahs
+    fireEvent.click(screen.getByRole('tab', { name: 'Juz' }));
+    const juzBtn = screen.queryByRole('button', { name: /Juz 1/i });
+    if (juzBtn) fireEvent.click(juzBtn);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Pages' }));
+    const pageBtn = screen.queryByRole('button', { name: /Page 2/i });
+    if (pageBtn) fireEvent.click(pageBtn);
+
+    fireEvent.click(screen.getByRole('tab', { name: /Passages/i }));
+    expect(screen.getByText(/Well-known chapters/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Surahs' }));
+    const revBtn = screen.queryByRole('button', { name: /Revelation/i });
+    if (revBtn) fireEvent.click(revBtn);
+    fireEvent.click(screen.getByRole('button', { name: 'Minimize sidebar' }));
+  });
+
+  it('exercises Play Surah + MiniPlayer, Share Range/Quote/PNG, and remaining keyboard shortcuts', async () => {
+    class MockAppAudio {
+      constructor(src) {
+        this.src = src;
+        this.currentTime = 1;
+        this.duration = 20;
+        this.paused = true;
+        this.playbackRate = 1;
+        this.readyState = 1;
+        this.dataset = {};
+      }
+      play() {
+        this.paused = false;
+        return Promise.resolve();
+      }
+      pause() {
+        this.paused = true;
+      }
+      load() {}
+      addEventListener() {}
+    }
+    vi.stubGlobal('Audio', MockAppAudio);
+
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (input, init) => {
+      const url = String(input);
+      if (url.includes('audio')) {
+        return {
+          ok: true,
+          json: async () => ({
+            url: 'https://example.com/1.mp3',
+            t: { 1: [1000, 4000, [[1, 1000, 3000]]], 2: [4000, 8000, []] },
+          }),
+        };
+      }
+      return origFetch(input, init);
+    });
+
+    render(<App />);
+    await waitFor(() => expect(screen.getByText(/In the name of Allāh/i)).toBeInTheDocument());
+
+    // Play Surah -> MiniPlayer controls
+    fireEvent.click(screen.getByTitle(/Play full surah with word-synced highlighting/i));
+    await waitFor(() =>
+      expect(screen.getByRole('region', { name: 'Audio recitation player' })).toBeInTheDocument()
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Playback speed/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Next ayah/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Stop audio playback/i }));
+
+    // Share popover: Copy Quote + Link, Copy Range
+    fireEvent.click(screen.getByRole('button', { name: /More actions for ayah 1/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Copy Quote \+ Link/i }));
+    expect(navigator.clipboard.writeText).toHaveBeenCalled();
+
+    // Keyboard shortcuts: o (options), z (single verse), r (mark read), ? (guide)
+    fireEvent.keyDown(window, { key: 'o' });
+    expect(screen.getByRole('region', { name: 'Display controls' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'z' });
+    expect(screen.getByText(/Ayah 1 of 2/i)).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'z' });
+    fireEvent.keyDown(window, { key: 'r' });
+    fireEvent.keyDown(window, { key: '?' });
+    await waitFor(() => expect(screen.getByRole('tab', { name: /Shortcuts/i })).toBeInTheDocument());
   });
 });

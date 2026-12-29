@@ -540,4 +540,180 @@ describe('Wave 3: useQuranAudio ticks, repeat, abLoop, sleep, focus & mediaSessi
     window.requestAnimationFrame = origRaf;
     vi.useRealTimers();
   });
+
+  it('covers playAudio errors/toggle, loadedmetadata, recitePause timers, sleepMode, autoAdvance, and reciter change', async () => {
+    vi.useFakeTimers();
+    const createdAudios = [];
+    class EventAudio {
+      constructor(src) {
+        this.src = src;
+        this.currentTime = 0;
+        this.duration = 25;
+        this.paused = true;
+        this.playbackRate = 1;
+        this.readyState = 0;
+        this.dataset = {};
+        this._listeners = {};
+        createdAudios.push(this);
+      }
+      play() {
+        this.paused = false;
+        this.oncanplay?.();
+        return Promise.resolve();
+      }
+      pause() {
+        this.paused = true;
+      }
+      load() {
+        this.onloadstart?.();
+      }
+      addEventListener(evt, fn) {
+        this._listeners[evt] = fn;
+      }
+      emit(evt) {
+        this._listeners[evt]?.();
+      }
+    }
+    vi.stubGlobal('Audio', EventAudio);
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        url: 'https://example.com/alafasy-1.mp3',
+        t: {
+          1: [1000, 3000, [[1, 1000, 2000]]],
+          2: [3000, 6000, [[1, 3000, 5000]]],
+        },
+      }),
+    });
+
+    const rafCallbacks = [];
+    const origRaf = window.requestAnimationFrame;
+    window.requestAnimationFrame = (cb) => {
+      rafCallbacks.push(cb);
+      return rafCallbacks.length;
+    };
+
+    const setSurahId = vi.fn();
+    const chapterMap = new Map([[1, { id: 1, name: 'Al-Fatihah', versesCount: 7 }]]);
+    const { result, rerender } = renderHook(
+      (props) =>
+        useQuranAudio({
+          surahId: 1,
+          setSurahId,
+          currentChapter: chapterMap.get(1),
+          chapterMap,
+          versesLength: 7,
+          reciter: props.reciter,
+          playbackRate: 1,
+          repeatMode: props.repeatMode,
+          recitePauseSec: props.recitePauseSec,
+          autoAdvance: props.autoAdvance,
+          abLoop: props.abLoop,
+        }),
+      {
+        initialProps: {
+          reciter: 'alafasy',
+          repeatMode: 2,
+          recitePauseSec: 2,
+          autoAdvance: true,
+          abLoop: { active: true, from: 1, to: 2 },
+        },
+      }
+    );
+
+    // 1. playAudio toggle-stop, onended, onerror + clearAudioError
+    act(() => result.current.playAudio('word:1-1-1', 'https://example.com/w.mp3'));
+    const wAudio = createdAudios[createdAudios.length - 1];
+    act(() => wAudio.onerror?.());
+    expect(result.current.audioError).toMatch(/Audio unavailable/i);
+    act(() => result.current.clearAudioError());
+    expect(result.current.audioError).toBe('');
+
+    act(() => result.current.playAudio('word:1-1-2', 'https://example.com/w2.mp3'));
+    act(() => result.current.playAudio('word:1-1-2', 'https://example.com/w2.mp3'));
+    expect(result.current.playingKey).toBeNull();
+
+    // 2. playSyncedAyah with readyState=0 -> loadedmetadata -> tick past toMs -> recitePause timer -> final stop
+    await act(async () => {
+      await result.current.playSyncedAyah(1, 1);
+    });
+    const sAudio = createdAudios[createdAudios.length - 1];
+    await act(async () => {
+      sAudio.emit('loadedmetadata');
+    });
+    expect(sAudio.currentTime).toBe(1);
+
+    // Tick past toMs (3000ms) -> repeat 1 with 2s pause
+    await act(async () => {
+      sAudio.currentTime = 3.5;
+      const cb = rafCallbacks.shift();
+      if (cb) cb();
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(2100);
+    });
+    // Tick past toMs again -> repeat 2 reaches repeatMode(2), stops
+    await act(async () => {
+      sAudio.currentTime = 3.5;
+      const cb = rafCallbacks.shift();
+      if (cb) cb();
+    });
+    expect(result.current.playingKey).toBeNull();
+
+    // 3. playFullSurah with loadedmetadata, abLoop wrap + sleepMode='surah', autoAdvance
+    await act(async () => {
+      await result.current.playFullSurah(1, 1);
+    });
+    const fAudio = createdAudios[createdAudios.length - 1];
+    await act(async () => {
+      fAudio.emit('loadedmetadata');
+    });
+    // Tick at 3.5s (ayah 2) -> triggers ayah-change recitePauseSec pause, then advance timer
+    await act(async () => {
+      fAudio.currentTime = 3.5;
+      const cb = rafCallbacks.shift();
+      if (cb) cb();
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(2100);
+    });
+    // Tick at 6.5s (past abLoop end 6000ms) -> triggers abLoop pause & reset
+    await act(async () => {
+      fAudio.currentTime = 6.5;
+      const cb = rafCallbacks.shift();
+      if (cb) cb();
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(2100);
+    });
+
+    // sleepMode='15' timer expiry
+    act(() => result.current.setSleepMode('15'));
+    act(() => {
+      vi.advanceTimersByTime(15 * 60 * 1000 + 6000);
+    });
+    expect(result.current.sleepMode).toBe('off');
+
+    // Reciter change while playing + autoAdvance onended
+    rerender({
+      reciter: 'husary',
+      repeatMode: 1,
+      recitePauseSec: 0,
+      autoAdvance: true,
+      abLoop: null,
+    });
+    await act(async () => {
+      await result.current.playFullSurah(1, 1);
+    });
+    const fAudio2 = createdAudios[createdAudios.length - 1];
+    await act(async () => {
+      fAudio2.emit('loadedmetadata');
+      fAudio2.onended?.();
+    });
+    expect(setSurahId).toHaveBeenCalledWith(2);
+
+    window.requestAnimationFrame = origRaf;
+    vi.useRealTimers();
+  });
 });

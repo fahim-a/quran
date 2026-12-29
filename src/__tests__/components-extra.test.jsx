@@ -727,3 +727,155 @@ describe('Wave 2: LearnModal Audio Quiz & Sun/Moon Sorter', () => {
     pauseSpy.mockRestore();
   });
 });
+
+describe('Wave 5: LearnModal alphabet/vowels/words, SearchModal keyboard/states, and VerseCard hifz', () => {
+  it('clicks alphabet letters, vowel cards, and word cards in LearnModal', () => {
+    const playSpy = vi
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockImplementation(() => Promise.resolve());
+    const pauseSpy = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+
+    render(<LearnModal open onClose={vi.fn()} activeFontFamily="serif" />);
+    // Tab 1: Alphabet letter button
+    const letterBtns = document.querySelectorAll('.learn-letter-card');
+    if (letterBtns.length > 0) fireEvent.click(letterBtns[0]);
+
+    // Tab 2: Vowels
+    fireEvent.click(screen.getByRole('tab', { name: /2\. Vowels & Tashkeel/i }));
+    const vowelBtns = document.querySelectorAll('.learn-vowel-card');
+    if (vowelBtns.length > 0) fireEvent.click(vowelBtns[0]);
+
+    // Tab 3: Short words (non-quiz)
+    fireEvent.click(screen.getByRole('tab', { name: /3\. Read Real Words/i }));
+    const wordBtns = document.querySelectorAll('.learn-word-card');
+    if (wordBtns.length > 0) fireEvent.click(wordBtns[0]);
+
+    // Tab 4: Tajweed spotter tokens
+    fireEvent.click(screen.getByRole('tab', { name: /4\. Tajweed & Rules/i }));
+    const ruleBtns = document.querySelectorAll('.tajweed-spotter-verse button, .tajweed-rule-chip');
+    if (ruleBtns.length > 0) fireEvent.click(ruleBtns[0]);
+
+    playSpy.mockRestore();
+    pauseSpy.mockRestore();
+  });
+
+  it('handles SearchModal loading, error, directJumpMatch, and Arrow/Enter keyboard navigation', () => {
+    const onClose = vi.fn();
+    const onSelectSurah = vi.fn();
+    const onRandomAyah = vi.fn();
+    const chapterMap = new Map([[2, { id: 2, name: 'Al-Baqarah' }]]);
+
+    const { rerender } = render(
+      <SearchModal
+        open
+        onClose={onClose}
+        fullQuery="2:255"
+        onChangeQuery={vi.fn()}
+        directJumpMatch={{ s: 2, n: 255, ch: { id: 2, name: 'Al-Baqarah', meaning: 'The Cow' } }}
+        searchLoading
+        searchError={null}
+        fullSearchResults={[]}
+        fullSearchTotal={0}
+        chapterMap={chapterMap}
+        onSelectSurah={onSelectSurah}
+        onRandomAyah={onRandomAyah}
+      />
+    );
+    expect(screen.getByText(/Loading/i)).toBeInTheDocument();
+
+    rerender(
+      <SearchModal
+        open
+        onClose={onClose}
+        fullQuery="mercy"
+        onChangeQuery={vi.fn()}
+        directJumpMatch={null}
+        searchLoading={false}
+        searchError="Search failed"
+        fullSearchResults={[
+          { s: 2, n: 255, ar: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ', tr: 'Allah - there is no deity except Him' },
+        ]}
+        fullSearchTotal={1}
+        chapterMap={chapterMap}
+        onSelectSurah={onSelectSurah}
+        onRandomAyah={onRandomAyah}
+      />
+    );
+    expect(screen.getByText('Search failed')).toBeInTheDocument();
+    const input = screen.getByPlaceholderText(/Search English, Arabic/i);
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onSelectSurah).toHaveBeenCalledWith(2, 255);
+  });
+
+  it('renders VerseCard in hifzMode and continuous mode with tashkeel peek & range copy', () => {
+    const onCopyRange = vi.fn();
+    const onToggleShare = vi.fn();
+    const verse = {
+      n: 1,
+      j: 1,
+      p: 1,
+      tr: 'In the name of Allah',
+      w: [{ u: 'بِسْمِ', r: 'bismi', t: 'In the name' }],
+    };
+    render(
+      <VerseCard
+        verse={verse}
+        surahId={1}
+        chName="Al-Fatihah"
+        totalVerses={7}
+        activeScript={{ key: 'u' }}
+        activeFontFamily="serif"
+        scale={{ arabic: '28px', translit: '0.85rem', meaning: '0.8rem' }}
+        arabicFontSize="28px"
+        arabicLineHeight={2}
+        showTashkeel={false}
+        showTajweed={false}
+        scriptType="uthmani"
+        wordByWord={false}
+        showWordTrans={false}
+        showVerseTrans
+        translationSource="saheeh"
+        altTrText={null}
+        connectedTranslit={false}
+        hifzMode
+        focusMode={false}
+        isFocusedAyah={false}
+        isBookmarked={false}
+        noteText=""
+        tafsirText={null}
+        tafsirSource="169"
+        tafsirSize="md"
+        isTafsirOpen={false}
+        isNoteOpen={false}
+        isShareOpen
+        isPlayingThisAyah={false}
+        isCopied={false}
+        copiedMode={null}
+        activeAudioWord={null}
+        inspectedWord={null}
+        peekWordKey="1-1-0"
+        onInspectWord={vi.fn()}
+        onPlayAyah={vi.fn()}
+        onPlayFromHere={vi.fn()}
+        onStopAudio={vi.fn()}
+        onToggleTafsir={vi.fn()}
+        onStepTafsir={vi.fn()}
+        onSetTafsirSource={vi.fn()}
+        onCycleTafsirSize={vi.fn()}
+        onToggleBookmark={vi.fn()}
+        onToggleNote={vi.fn()}
+        onSaveNote={vi.fn()}
+        onExportNotes={vi.fn()}
+        onToggleShare={onToggleShare}
+        onCopyAyah={vi.fn()}
+        onCopyRange={onCopyRange}
+        onDownloadCard={vi.fn()}
+      />
+    );
+    const rangeForm = document.querySelector('.share-range-row');
+    if (rangeForm) fireEvent.submit(rangeForm);
+    expect(onCopyRange).toHaveBeenCalled();
+  });
+});
