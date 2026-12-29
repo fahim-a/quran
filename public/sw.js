@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'quran-static-v47';
-const DATA_CACHE = 'quran-data-v3';
+const STATIC_CACHE = 'quran-static-v48';
+const DATA_CACHE = 'quran-data-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -59,6 +59,9 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     caches.match(request).then((cached) => {
+      if (cached && !isDataJson) {
+        return cached;
+      }
       const networkFetch = fetch(request).then((res) => {
         if (res.status === 200 || res.type === 'opaque') {
           const copy = res.clone();
@@ -69,9 +72,7 @@ self.addEventListener('fetch', (event) => {
 
       if (cached) {
         // Stale-while-revalidate for /data/*.json so updates propagate smoothly
-        if (isDataJson) {
-          event.waitUntil(networkFetch.catch(() => {}));
-        }
+        event.waitUntil(networkFetch.catch(() => {}));
         return cached;
       }
       return networkFetch.catch(

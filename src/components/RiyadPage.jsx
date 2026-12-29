@@ -139,6 +139,7 @@ const RiyadHadithCard = React.memo(function RiyadHadithCard({
               className={`icon-action-btn ${explainOpen ? 'active' : ''}`}
               title="Explanation & lessons (HadeethEnc)"
               aria-label={`Toggle explanation for hadith ${h.n}`}
+              aria-expanded={explainOpen}
               onClick={() => onToggleExplain(h.n)}
             >
               <Icon d={ICONS.tafsir} size={14} />
@@ -255,6 +256,7 @@ export function RiyadPage({
   });
   const [activeChapter, setActiveChapter] = useState('');
   const [hadiths, setHadiths] = useState([]);
+  const [loadedBookId, setLoadedBookId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
@@ -296,6 +298,7 @@ export function RiyadPage({
     const cached = bookCacheRef.current.get(bookId);
     if (cached) {
       setHadiths(cached);
+      setLoadedBookId(bookId);
       setLoading(false);
       setError('');
       return;
@@ -313,6 +316,7 @@ export function RiyadPage({
         const safeList = Array.isArray(list) ? list : [];
         bookCacheRef.current.set(bookId, safeList);
         setHadiths(safeList);
+        setLoadedBookId(bookId);
         setLoading(false);
         if (!pendingHadithRef.current) {
           window.scrollTo({ top: 0, behavior: 'auto' });
@@ -446,7 +450,7 @@ export function RiyadPage({
         return matchesRow(h.enNorm, h.arNorm, h.n);
       });
       return {
-        items: matched.slice(0, 60),
+        items: savedOnly ? matched : matched.slice(0, 60),
         total: matched.length,
         scope: 'all',
       };
@@ -515,7 +519,7 @@ export function RiyadPage({
   }, [open, books, indexData, bookId]);
 
   useEffect(() => {
-    if (!open || loading || !pendingHadithRef.current) return;
+    if (!open || loading || loadedBookId !== bookId || !pendingHadithRef.current) return;
     const target = pendingHadithRef.current;
     const idx = searchResults.items.findIndex((h) => h.n === target);
     if (idx >= 0 && visibleCount <= idx) {
@@ -540,7 +544,7 @@ export function RiyadPage({
       });
     };
     requestAnimationFrame(() => attempt(0));
-  }, [open, loading, searchResults.items, visibleCount, jumpTick]);
+  }, [open, loading, loadedBookId, bookId, searchResults.items, visibleCount, jumpTick]);
 
   useEffect(() => {
     if (!open || loading || allLoading || visibleCount >= searchResults.items.length) return;
@@ -656,6 +660,7 @@ export function RiyadPage({
   const handleSelectBook = useCallback(
     (nextBookId) => {
       clearHadithHash();
+      setSavedOnly(false);
       setQuery('');
       setActiveChapter('');
       setBookId(nextBookId);
@@ -666,6 +671,7 @@ export function RiyadPage({
   const handleSelectChapter = useCallback(
     (nextBookId, chapterTitle) => {
       clearHadithHash();
+      setSavedOnly(false);
       setQuery('');
       setBookId(nextBookId);
       setActiveChapter(chapterTitle);
@@ -754,6 +760,7 @@ export function RiyadPage({
               value={bookId}
               onChange={(e) => {
                 clearHadithHash();
+                setSavedOnly(false);
                 setQuery('');
                 setActiveChapter('');
                 setBookId(Number(e.target.value));
@@ -777,6 +784,7 @@ export function RiyadPage({
                 value={activeChapter}
                 onChange={(e) => {
                   clearHadithHash();
+                  setSavedOnly(false);
                   setQuery('');
                   setActiveChapter(e.target.value);
                 }}
@@ -801,6 +809,7 @@ export function RiyadPage({
               onClick={() => {
                 if (activeBookIdx > 0) {
                   clearHadithHash();
+                  setSavedOnly(false);
                   setQuery('');
                   setActiveChapter('');
                   setBookId(books[activeBookIdx - 1].id);
@@ -818,6 +827,7 @@ export function RiyadPage({
               onClick={() => {
                 if (activeBookIdx >= 0 && activeBookIdx < books.length - 1) {
                   clearHadithHash();
+                  setSavedOnly(false);
                   setQuery('');
                   setActiveChapter('');
                   setBookId(books[activeBookIdx + 1].id);

@@ -4,7 +4,7 @@ import { getStorage, setStorage } from '../utils/storage';
 import { ON_DEMAND_FONT_URLS } from './useReaderSettings';
 
 export function useOfflineCache(reciter, translationSource) {
-  const cacheSig = `${reciter}:${translationSource}:v3`;
+  const cacheSig = `${reciter}:${translationSource}:v4`;
   const [rawStatus, setRawStatus] = useState(() =>
     getStorage('quran_offline_ready') === '1' ? 'ready' : 'idle'
   );

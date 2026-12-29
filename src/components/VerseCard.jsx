@@ -482,6 +482,7 @@ export const VerseCard = React.memo(function VerseCard({
                         type="button"
                         className="icon-action-btn"
                         title="Previous ayah Tafsīr"
+                        aria-label="Previous ayah Tafsīr"
                         disabled={verse.n <= 1}
                         onClick={() => onStepTafsir(verse.n, -1)}
                       >
@@ -491,6 +492,7 @@ export const VerseCard = React.memo(function VerseCard({
                         type="button"
                         className="icon-action-btn"
                         title="Next ayah Tafsīr"
+                        aria-label="Next ayah Tafsīr"
                         disabled={verse.n >= totalVerses}
                         onClick={() => onStepTafsir(verse.n, 1)}
                       >
@@ -535,6 +537,7 @@ export const VerseCard = React.memo(function VerseCard({
                     type="button"
                     className="icon-action-btn"
                     title="Close tafsīr"
+                    aria-label="Close tafsīr"
                     onClick={() => onToggleTafsir(null)}
                   >
                     <Icon d={ICONS.close} size={14} />
@@ -587,6 +590,7 @@ export const VerseCard = React.memo(function VerseCard({
                     type="button"
                     className="icon-action-btn"
                     title="Close note"
+                    aria-label="Close note"
                     onClick={() => onToggleNote(null)}
                   >
                     <Icon d={ICONS.close} size={14} />

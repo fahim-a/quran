@@ -13,8 +13,14 @@ function loadInitialBookmarks() {
 
 export function useBookmarksAndNotes() {
   const [bookmarks, setBookmarks] = useState(loadInitialBookmarks);
-  const [readSurahs, setReadSurahs] = useState(() => new Set(getJsonStorage('quran_read_surahs', [])));
-  const [notesMap, setNotesMap] = useState(() => getJsonStorage('quran_notes', {}));
+  const [readSurahs, setReadSurahs] = useState(() => {
+    const raw = getJsonStorage('quran_read_surahs', []);
+    return new Set(Array.isArray(raw) ? raw : []);
+  });
+  const [notesMap, setNotesMap] = useState(() => {
+    const raw = getJsonStorage('quran_notes', {});
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  });
   const [openNoteAyah, setOpenNoteAyah] = useState(null);
 
   useEffect(() => {

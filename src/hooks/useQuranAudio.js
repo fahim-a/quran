@@ -166,6 +166,12 @@ export function useQuranAudio({
   const togglePauseAudio = useCallback(() => {
     const audio = audioRef.current;
     if (!audio || !playingKeyRef.current) return;
+    if (recitePauseTimerRef.current) {
+      clearTimeout(recitePauseTimerRef.current);
+      recitePauseTimerRef.current = null;
+      setAudioPaused(true);
+      return;
+    }
     if (audio.paused) {
       audio.playbackRate = playbackRateRef.current;
       audio
@@ -173,10 +179,6 @@ export function useQuranAudio({
         .then(() => {
           setAudioPaused(false);
           if (tickFnRef.current) {
-            if (recitePauseTimerRef.current) {
-              clearTimeout(recitePauseTimerRef.current);
-              recitePauseTimerRef.current = null;
-            }
             if (rafRef.current) cancelAnimationFrame(rafRef.current);
             rafRef.current = requestAnimationFrame(tickFnRef.current);
           }
@@ -225,25 +227,32 @@ export function useQuranAudio({
     });
   }, [surahId, setSurahId]);
 
-  const playAudio = useCallback((key, url) => {
-    if (playingKeyRef.current === key) {
+  const playAudio = useCallback((key, url, force = false) => {
+    if (!force && playingKeyRef.current === key) {
       stopAudio();
       return;
     }
     stopAudio();
+    const sessionId = playSessionRef.current;
     clearAudioError();
     const audio = new Audio(url);
     attachAudioStatus(audio);
     audioRef.current = audio;
     setPlayingKey(key);
-    audio.onended = () => stopAudio();
+    audio.onended = () => {
+      if (playSessionRef.current === sessionId) stopAudio();
+    };
     audio.onerror = () => {
-      stopAudio();
-      reportAudioError();
+      if (playSessionRef.current === sessionId) {
+        stopAudio();
+        reportAudioError();
+      }
     };
     audio.play().catch(() => {
-      stopAudio();
-      reportAudioError();
+      if (playSessionRef.current === sessionId) {
+        stopAudio();
+        reportAudioError();
+      }
     });
   }, [stopAudio, attachAudioStatus, clearAudioError, reportAudioError]);
 
@@ -279,7 +288,7 @@ export function useQuranAudio({
       if (playSessionRef.current !== sessionId) return;
       const entry = resolveAyahTiming(timingData, ayahNum);
       if (!timingData?.url || !entry) {
-        playAudio(key, `https://verses.quran.com/Alafasy/mp3/${pad3(targetSurah)}${pad3(ayahNum)}.mp3`);
+        playAudio(key, `https://verses.quran.com/Alafasy/mp3/${pad3(targetSurah)}${pad3(ayahNum)}.mp3`, true);
         return;
       }
 
@@ -413,7 +422,7 @@ export function useQuranAudio({
     }
   }, [reciter, stopAudio, clearAudioError, reportAudioError, loadAudioTimings, playAudio, attachAudioStatus]);
 
-  const playFullSurah = useCallback(async (targetSurah, startAyah = 1, overrideReciter = null) => {
+  const playFullSurah = useCallback(async (targetSurah, startAyah = null, overrideReciter = null) => {
     const activeRec = overrideReciter || reciter;
     const key = startAyah > 1 ? `surah:${targetSurah}:${startAyah}` : `surah:${targetSurah}`;
     if (!overrideReciter && playingKeyRef.current === key) {
@@ -441,7 +450,8 @@ export function useQuranAudio({
         .sort((a, b) => a[0] - b[0]);
 
       const activeAb = abLoopRef.current?.active ? abLoopRef.current : null;
-      const effectiveStartAyah = activeAb ? Number(activeAb.from) || startAyah : startAyah;
+      const effectiveStartAyah =
+        startAyah != null ? startAyah : activeAb ? Number(activeAb.from) || 1 : 1;
       const startEntry = resolveAyahTiming(timingData, effectiveStartAyah);
       const startSec = effectiveStartAyah > 1 && startEntry ? startEntry[0] / 1000 : 0;
 
@@ -567,6 +577,24 @@ export function useQuranAudio({
       };
 
       audio.onended = () => {
+        if (playSessionRef.current !== sessionId) return;
+        if (abLoopRef.current?.active) {
+          const abFrom = Number(abLoopRef.current.from) || 1;
+          const abEntry = resolveAyahTiming(timingData, abFrom);
+          audio.currentTime = abEntry ? abEntry[0] / 1000 : 0;
+          audio
+            .play()
+            .then(() => {
+              if (playSessionRef.current === sessionId && tickFnRef.current) {
+                if (rafRef.current) cancelAnimationFrame(rafRef.current);
+                rafRef.current = requestAnimationFrame(tickFnRef.current);
+              }
+            })
+            .catch(() => {
+              if (playSessionRef.current === sessionId) stopAudio();
+            });
+          return;
+        }
         if (sleepModeRef.current === 'surah') {
           setSleepMode('off');
           stopAudio();
@@ -578,8 +606,10 @@ export function useQuranAudio({
         }
       };
       audio.onerror = () => {
-        stopAudio();
-        reportAudioError();
+        if (playSessionRef.current === sessionId) {
+          stopAudio();
+          reportAudioError();
+        }
       };
 
       if (audio.readyState >= 1) beginPlayback();
@@ -588,8 +618,10 @@ export function useQuranAudio({
         audio.load();
       }
     } catch {
-      stopAudio();
-      reportAudioError();
+      if (playSessionRef.current === sessionId) {
+        stopAudio();
+        reportAudioError();
+      }
     }
   }, [reciter, stopAudio, loadAudioTimings, attachAudioStatus, setSurahId, reportAudioError]);
 

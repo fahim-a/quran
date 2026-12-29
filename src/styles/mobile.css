@@ -74,6 +74,8 @@
   .mobile-topbar {
     padding: 0.55rem 0.7rem;
     gap: 0.45rem;
+    background: var(--surface);
+    backdrop-filter: none;
   }
 
   .topbar-left,

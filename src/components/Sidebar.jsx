@@ -205,6 +205,7 @@ export function Sidebar({
                     type="button"
                     className={`juz-header ${isOpen ? 'open' : ''}`}
                     title={`Expand/collapse Juz ${j.id}`}
+                    aria-expanded={isOpen}
                     onClick={() => onToggleJuzExpand(j.id)}
                   >
                     <span className="juz-chevron">{isOpen ? '▾' : '▸'}</span>

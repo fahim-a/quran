@@ -22,6 +22,10 @@ export function RichSelect({ value, onChange, options, ariaLabel, title }) {
         requestAnimationFrame(() => triggerRef.current?.focus());
         return;
       }
+      if (e.key === 'Tab') {
+        setOpen(false);
+        return;
+      }
       if (!listRef.current) return;
       const items = [...listRef.current.querySelectorAll('[role="option"]')];
       if (!items.length) return;

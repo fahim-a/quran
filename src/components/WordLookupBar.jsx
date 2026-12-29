@@ -84,6 +84,7 @@ export function WordLookupBar({
         type="button"
         className={`icon-action-btn ${isPlayingWord ? 'active' : ''}`}
         title="Play word pronunciation"
+        aria-label="Play word pronunciation"
         onClick={() =>
           onPlayAudio(
             `word:${inspectedWord.key}`,

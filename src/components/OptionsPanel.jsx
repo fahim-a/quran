@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ARABIC_FONTS, ICONS, RECITERS, SCRIPTS, TAFSIRS, TRANSLATIONS } from '../constants';
 import { TAJWEED_LEGEND } from '../tajweed';
 import { getStorage, setStorage } from '../utils/storage';
@@ -67,6 +67,7 @@ export function OptionsPanel({
 }) {
   const [optTab, setOptTab] = useState('reading');
   const [backupMsg, setBackupMsg] = useState(null);
+  const fileInputRef = useRef(null);
 
   if (!open) return null;
 
@@ -382,7 +383,7 @@ export function OptionsPanel({
                   onChangeAbLoop({
                     from: val,
                     to: abLoop?.to ?? '',
-                    active: Boolean(abLoop?.active),
+                    active: raw === '' ? false : Boolean(abLoop?.active),
                   });
                 }}
                 onBlur={() => {
@@ -414,7 +415,7 @@ export function OptionsPanel({
                   onChangeAbLoop({
                     from: abLoop?.from ?? '',
                     to: val,
-                    active: Boolean(abLoop?.active),
+                    active: raw === '' ? false : Boolean(abLoop?.active),
                   });
                 }}
                 onBlur={() => {
@@ -598,11 +599,12 @@ export function OptionsPanel({
                     }
                   }
                   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                  const url = URL.createObjectURL(blob);
                   const a = document.createElement('a');
-                  a.href = URL.createObjectURL(blob);
+                  a.href = url;
                   a.download = `mushaf-ca-backup-${new Date().toISOString().slice(0, 10)}.json`;
                   a.click();
-                  URL.revokeObjectURL(a.href);
+                  setTimeout(() => URL.revokeObjectURL(url), 1000);
                   setBackupMsg({ type: 'ok', text: `Exported ${Object.keys(data).length} settings & notes.` });
                 } catch {
                   setBackupMsg({ type: 'err', text: 'Could not export backup.' });
@@ -612,17 +614,21 @@ export function OptionsPanel({
               <Icon d={ICONS.download} size={14} />
               <span>Export Backup</span>
             </button>
-            <label
+            <button
+              type="button"
               className="toggle-btn"
-              style={{ cursor: 'pointer' }}
               title="Restore bookmarks, notes, and settings from a JSON backup"
+              onClick={() => fileInputRef.current?.click()}
             >
               <span>Import Backup</span>
-              <input
-                type="file"
-                accept=".json,application/json"
-                style={{ display: 'none' }}
-                onChange={(e) => {
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              aria-label="Import backup JSON file"
+              style={{ display: 'none' }}
+              onChange={(e) => {
                   const file = e.target.files?.[0];
                   e.target.value = '';
                   if (!file) return;
@@ -655,7 +661,6 @@ export function OptionsPanel({
                   reader.readAsText(file);
                 }}
               />
-            </label>
             <button
               type="button"
               className="toggle-btn"

@@ -207,6 +207,9 @@ export default function App() {
   const fullSearchInputRef = useRef(null);
   const lastFocusedRef = useRef(null);
   const activeViewRef = useRef(activeView);
+  const surahIdRef = useRef(surahId);
+  surahIdRef.current = surahId;
+  const copiedTimerRef = useRef(null);
   const savedScrollYRef = useRef(0);
   const handleSelectSurahRef = useRef(null);
   const handleGoToPageRef = useRef(null);
@@ -215,6 +218,7 @@ export default function App() {
   useEffect(
     () => () => {
       if (peekTimerRef.current) clearTimeout(peekTimerRef.current);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
     },
     []
   );
@@ -641,7 +645,10 @@ export default function App() {
       setVerses(cached);
       setLoading(false);
       setError('');
-      if (activeViewRef.current === 'mushaf') {
+      if (pendingAutoPlayRef.current === surahId) {
+        pendingAutoPlayRef.current = null;
+        playFullSurah(surahId, 1);
+      } else if (activeViewRef.current === 'mushaf') {
         if (targetAyah) {
           if (pageMode) {
             const foundPage = cached.find((v) => v.n === targetAyah)?.p;
@@ -1013,7 +1020,8 @@ export default function App() {
       navigator.clipboard?.writeText(text).then(() => {
         const copyKey = sId === surahId ? verse.n : `${sId}:${verse.n}`;
         setCopiedAyah(asMarkdown ? `md:${copyKey}` : copyKey);
-        setTimeout(() => setCopiedAyah(null), 1500);
+        if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+        copiedTimerRef.current = setTimeout(() => setCopiedAyah(null), 1500);
       });
     },
     [activeScript.key, showTashkeel, chapterMap, surahId, translationSource, altTrMap, pageExtraMap]
@@ -1053,7 +1061,8 @@ export default function App() {
       navigator.clipboard?.writeText(out).then(() => {
         const copyKey = sId === surahId ? startN : `${sId}:${startN}`;
         setCopiedAyah(`md:${copyKey}`);
-        setTimeout(() => setCopiedAyah(null), 1500);
+        if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+        copiedTimerRef.current = setTimeout(() => setCopiedAyah(null), 1500);
       });
     },
     [verses, chapterMap, surahId, activeScript.key, showTashkeel, translationSource, altTrMap, pageExtraMap]
@@ -1398,7 +1407,7 @@ export default function App() {
         if (!res.ok) throw new Error('Tafsir unavailable');
         const data = await res.json();
         tafsir817CacheRef.current.set(targetSurah, data);
-        if (targetSurah === surahId) setTafsir817Map(data);
+        if (targetSurah === surahIdRef.current) setTafsir817Map(data);
         else setTafsirVersion((v) => v + 1);
       } catch {
         setTafsirError('Could not load Tafsīr (you may be offline — download offline data in Options → More).');
@@ -1411,7 +1420,7 @@ export default function App() {
       if (!res.ok) throw new Error('Tafsir unavailable');
       const data = await res.json();
       tafsirCacheRef.current.set(targetSurah, data);
-      if (targetSurah === surahId) setTafsirMap(data);
+      if (targetSurah === surahIdRef.current) setTafsirMap(data);
       else setTafsirVersion((v) => v + 1);
     } catch {
       setTafsirError('Could not load Tafsīr (you may be offline — download offline data in Options → More).');
@@ -1445,11 +1454,7 @@ export default function App() {
       }
       const targetS = overrideSurahId || surahId;
       const key = targetS !== surahId ? `${targetS}:${ayahNum}` : ayahNum;
-      setOpenTafsirAyah((cur) => {
-        const next = cur === key ? null : key;
-        if (next !== null) loadTafsirForSource(targetS, tafsirSource);
-        return next;
-      });
+      setOpenTafsirAyah((cur) => (cur === key ? null : key));
     },
     [surahId, tafsirSource]
   );
@@ -1570,6 +1575,8 @@ export default function App() {
       className={`app-shell theme-${theme} ${effectiveFocusMode ? 'focus-mode' : ''} ${
         playingKey ? 'has-mini-player' : ''
       } ${sidebarOpen ? 'sidebar-open' : ''} ${
+        sidebarOpen && sidebarMinimized ? 'sidebar-minimized' : ''
+      } ${
         printMode === 'arabic'
           ? 'print-arabic-only'
           : printMode === 'compact'
