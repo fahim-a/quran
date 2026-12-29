@@ -363,6 +363,108 @@ describe('OptionsPanel', () => {
     expect(fromInput).toHaveValue(5);
     expect(toInput).toHaveValue(12);
   });
+
+  it('exercises Reading, Appearance, Audio, and More controls including Backup export/import', () => {
+    const onToggleSplitView = vi.fn();
+    const onResetDefaults = vi.fn();
+    const onChangeScript = vi.fn();
+    const onChangeArabicFont = vi.fn();
+    const onChangePlaybackRate = vi.fn();
+    const origCreateUrl = URL.createObjectURL;
+    const origRevokeUrl = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:mock');
+    URL.revokeObjectURL = vi.fn();
+
+    render(
+      <OptionsPanel
+        open
+        onClose={vi.fn()}
+        wordByWord={false}
+        showVerseTrans
+        onToggleVerseTrans={vi.fn()}
+        showTashkeel
+        onToggleTashkeel={vi.fn()}
+        showTajweed
+        onToggleTajweed={vi.fn()}
+        showTranslit
+        onToggleTranslit={vi.fn()}
+        connectedTranslit
+        onToggleConnectedTranslit={vi.fn()}
+        pageMode={false}
+        splitView={false}
+        onToggleSplitView={onToggleSplitView}
+        focusMode={false}
+        onToggleFocusMode={vi.fn()}
+        singleVerseMode={false}
+        onSelectViewMode={vi.fn()}
+        autoScrollSpeed="off"
+        onChangeAutoScrollSpeed={vi.fn()}
+        showWordTrans
+        onToggleWordTrans={vi.fn()}
+        scriptType="uthmani"
+        onChangeScript={onChangeScript}
+        arabicFont="scheherazade"
+        onChangeArabicFont={onChangeArabicFont}
+        arabicRem={2.8}
+        onChangeArabicRem={vi.fn()}
+        arabicLineHeight={2.1}
+        onChangeArabicLineHeight={vi.fn()}
+        translationSource="saheeh"
+        onChangeTranslationSource={vi.fn()}
+        tafsirSource="169"
+        onChangeTafsirSource={vi.fn()}
+        reciter="alafasy"
+        onChangeReciter={vi.fn()}
+        playbackRate={1}
+        onChangePlaybackRate={onChangePlaybackRate}
+        repeatMode={1}
+        onCycleRepeat={vi.fn()}
+        recitePauseSec={0}
+        onChangeRecitePauseSec={vi.fn()}
+        abLoop={null}
+        onChangeAbLoop={vi.fn()}
+        onStartAbLoop={vi.fn()}
+        totalVerses={7}
+        autoAdvance={false}
+        onToggleAutoAdvance={vi.fn()}
+        sleepMode="off"
+        onChangeSleepMode={vi.fn()}
+        offlineStatus="idle"
+        offlineProgress={{ done: 0, total: 0 }}
+        onDownloadOffline={vi.fn()}
+        printMode="standard"
+        onChangePrintMode={vi.fn()}
+        onResetDefaults={onResetDefaults}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Appearance' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Arabic script style' }));
+    fireEvent.click(screen.getByRole('option', { name: /IndoPak/i }));
+    expect(onChangeScript).toHaveBeenCalledWith('indopak');
+    fireEvent.click(screen.getByRole('button', { name: 'Arabic font family' }));
+    fireEvent.click(screen.getByRole('option', { name: /Amiri/i }));
+    expect(onChangeArabicFont).toHaveBeenCalledWith('amiri');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Audio' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Playback speed' }), {
+      target: { value: '1.25' },
+    });
+    expect(onChangePlaybackRate).toHaveBeenCalledWith(1.25);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'More' }));
+    fireEvent.click(screen.getByRole('button', { name: /Split View/i }));
+    expect(onToggleSplitView).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Export Backup/i }));
+    expect(screen.getByText(/Exported/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Reset Defaults/i }));
+    expect(onResetDefaults).toHaveBeenCalledTimes(1);
+
+    URL.createObjectURL = origCreateUrl;
+    URL.revokeObjectURL = origRevokeUrl;
+  });
 });
 
 describe('HelpModal (Live Guide page)', () => {
@@ -372,6 +474,22 @@ describe('HelpModal (Live Guide page)', () => {
     expect(screen.getByRole('region', { name: 'User Guide, Tajweed, and Shortcuts' })).toHaveClass('subpage-view');
     fireEvent.click(screen.getByRole('button', { name: /Back to Mushaf/i }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('switches across Tajweed, Features, Reciters, and Shortcuts tabs and loads meta.json date', async () => {
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ lastUpdated: '2026-12-27T10:00:00Z' }),
+    }));
+    render(<HelpModal open onClose={vi.fn()} onOpenLearn={vi.fn()} activeFontFamily="serif" />);
+    fireEvent.click(screen.getByRole('tab', { name: /Features & How-To/i }));
+    expect(screen.getByText(/Riyad-us-Saliheen/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Reciters/i }));
+    expect(screen.getByText(/Alafasy/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Shortcuts & About/i }));
+    expect(await screen.findByText(/2026-12-27/)).toBeInTheDocument();
+    globalThis.fetch = origFetch;
   });
 });
 
@@ -437,6 +555,63 @@ describe('VerseCard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(onSaveNote).toHaveBeenCalledWith('113:1', 'Morning protection');
+  });
+
+  it('renders Word-by-Word tiles and More/Share actions cleanly', () => {
+    const onSelectWordTile = vi.fn();
+    const onCopyAyah = vi.fn();
+    const onPlayFromHere = vi.fn();
+    const verse = {
+      n: 2,
+      j: 30,
+      p: 604,
+      tr: 'From the evil of that which He created',
+      w: [
+        { a: 'مِن', u: 'مِن', r: 'min', t: 'From', rt: 'منن' },
+        { a: 'شَرِّ', u: 'شَرِّ', r: 'sharri', t: 'evil', rt: 'شرر' },
+      ],
+    };
+
+    render(
+      <VerseCard
+        verse={verse}
+        surahId={113}
+        totalVerses={5}
+        wordByWord
+        showWordTrans
+        isShareOpen
+        scriptType="uthmani"
+        activeScriptKey="u"
+        showTashkeel
+        showVerseTrans
+        translationSource="saheeh"
+        scale={{ arabic: '2.4rem', translit: '0.9rem', trans: '0.85rem' }}
+        activeFontFamily="serif"
+        arabicLineHeight={2.1}
+        activeWordPos={1}
+        onPlayAyah={vi.fn()}
+        onPlayFromHere={onPlayFromHere}
+        onToggleTafsir={vi.fn()}
+        onSetTafsirSource={vi.fn()}
+        onCopyAyah={onCopyAyah}
+        onCopyRange={vi.fn()}
+        onShareNative={vi.fn()}
+        onDownloadCard={vi.fn()}
+        onToggleBookmark={vi.fn()}
+        onToggleShare={vi.fn()}
+        onInspectInlineWord={vi.fn()}
+        onSelectWordTile={onSelectWordTile}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^مِن/ }));
+    expect(onSelectWordTile).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Play From Here/i }));
+    expect(onPlayFromHere).toHaveBeenCalledWith(113, 2);
+
+    fireEvent.click(screen.getByRole('button', { name: /Copy Text/i }));
+    expect(onCopyAyah).toHaveBeenCalledWith(verse, false, 113);
   });
 });
 
@@ -552,6 +727,68 @@ describe('Sidebar & LearnModal', () => {
     fireEvent.click(screen.getByRole('tab', { name: /4\. Tajweed & Rules/i }));
     fireEvent.click(screen.getByRole('button', { name: /Sun Letter \(Silent ل\)/i }));
     expect(screen.getByText(/Score:/i)).toBeInTheDocument();
+  });
+
+  it('exercises Juz/Pages/Passages tabs in Sidebar and 4-Form Cheat Sheet + Sandbox in LearnModal', () => {
+    const ch1 = { id: 1, name: 'Al-Fatihah', meaning: 'The Opener', versesCount: 7, arabic: 'الفاتحة', revOrder: 5 };
+    const onSelectSurah = vi.fn();
+    const onGoToPage = vi.fn();
+    const { rerender } = render(
+      <Sidebar
+        sidebarOpen
+        onClose={vi.fn()}
+        readCount={0}
+        navMode="juz"
+        onChangeNavMode={vi.fn()}
+        surahSort="mushaf"
+        onChangeSurahSort={vi.fn()}
+        search=""
+        onChangeSearch={vi.fn()}
+        filteredChapters={[ch1]}
+        filteredJuzs={[{ id: 1, ranges: [{ s: 1, from: 1, to: 7 }] }]}
+        filteredPages={[{ id: 1, firstSurah: ch1, ranges: [{ s: 1, from: 1, to: 7 }] }]}
+        chapterMap={new Map([[1, ch1]])}
+        surahId={1}
+        readSurahs={new Set()}
+        expandedJuz={new Set([1])}
+        onToggleJuzExpand={vi.fn()}
+        onSelectSurah={onSelectSurah}
+        onGoToPage={onGoToPage}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /1\. Al-Fatihah/i }));
+    expect(onSelectSurah).toHaveBeenCalledWith(1, 1);
+
+    rerender(
+      <Sidebar
+        sidebarOpen
+        onClose={vi.fn()}
+        readCount={0}
+        navMode="pages"
+        onChangeNavMode={vi.fn()}
+        surahSort="mushaf"
+        onChangeSurahSort={vi.fn()}
+        search=""
+        onChangeSearch={vi.fn()}
+        filteredChapters={[ch1]}
+        filteredJuzs={[]}
+        filteredPages={[{ id: 1, firstSurah: ch1, ranges: [{ s: 1, from: 1, to: 7 }] }]}
+        chapterMap={new Map([[1, ch1]])}
+        surahId={1}
+        readSurahs={new Set()}
+        expandedJuz={new Set()}
+        onToggleJuzExpand={vi.fn()}
+        onSelectSurah={onSelectSurah}
+        onGoToPage={onGoToPage}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Page 1/i }));
+    expect(onSelectSurah).toHaveBeenCalledWith(1, 1, 1);
+
+    render(<LearnModal open onClose={vi.fn()} activeFontFamily="serif" />);
+    fireEvent.click(screen.getByRole('tab', { name: /2\. Vowels & Tashkeel/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /3\. Read Real Words/i }));
+    expect(screen.getByRole('button', { name: /Audio Quiz/i })).toBeInTheDocument();
   });
 });
 

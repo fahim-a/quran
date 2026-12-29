@@ -305,5 +305,28 @@ describe('useQuranAudio', () => {
     expect(result.current.audioProgress.current).toBe(25);
     act(() => result.current.rewind10());
     expect(result.current.audioProgress.current).toBe(15);
+
+    // Pause / Resume via togglePauseAudio, stepAyahAudio, handlePreviewReciter
+    act(() => result.current.togglePauseAudio());
+    expect(result.current.audioPaused).toBe(true);
+    await act(async () => {
+      await result.current.togglePauseAudio();
+    });
+    expect(result.current.audioPaused).toBe(false);
+
+    act(() => result.current.stepAyahAudio(1));
+    expect(result.current.activeAudioWord).toEqual({ s: 32, n: 24, pos: 1 });
+
+    await act(async () => {
+      await result.current.handlePreviewReciter('husary');
+    });
+    expect(result.current.previewReciter).toBe('husary');
+
+    // Alafasy MP3 fallback when timing fetch rejects
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('Network down'));
+    await act(async () => {
+      await result.current.playSyncedAyah(1, 2, 'husary');
+    });
+    expect(createdAudio.src).toContain('Alafasy/mp3/001002.mp3');
   });
 });
