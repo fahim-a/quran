@@ -11,12 +11,14 @@
     --bg: #ffffff;
     --bg-soft: #f8f8f8;
     --surface: #ffffff;
+    --surface-2: #f5f5f5;
     --surface-hover: #f5f5f5;
     --border: #d4d4d4;
     --text: #111111;
     --muted: #555555;
     --accent: #92400e;
     --accent-soft: #fef3c7;
+    --gold: #7a5c1a;
     background: #ffffff !important;
     color: #111111 !important;
     display: block;
@@ -43,6 +45,8 @@
   .audio-error-toast,
   .single-verse-nav,
   .subpage-header,
+  .riyad-controls-card,
+  .riyad-book-matches,
   .footer-shortcuts {
     display: none !important;
   }

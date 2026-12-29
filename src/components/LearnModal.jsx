@@ -270,16 +270,19 @@ export function LearnModal({ open, onClose, onOpenGuide, activeFontFamily }) {
       audioRef.current.pause();
       audioRef.current = null;
     }
-    const showErr = () => {
+    const audio = new Audio(`https://audio.qurancdn.com/wbw/${wbwCode}.mp3`);
+    audioRef.current = audio;
+    const showErr = (err) => {
+      if (audioRef.current !== audio || err?.name === 'AbortError') return;
       setPlayingWbw((cur) => (cur === wbwCode ? null : cur));
       if (audioErrTimerRef.current) clearTimeout(audioErrTimerRef.current);
       setAudioError('Word audio unavailable offline.');
       audioErrTimerRef.current = setTimeout(() => setAudioError(''), 3500);
     };
-    const audio = new Audio(`https://audio.qurancdn.com/wbw/${wbwCode}.mp3`);
-    audioRef.current = audio;
     setPlayingWbw(wbwCode);
-    audio.onended = () => setPlayingWbw((cur) => (cur === wbwCode ? null : cur));
+    audio.onended = () => {
+      if (audioRef.current === audio) setPlayingWbw((cur) => (cur === wbwCode ? null : cur));
+    };
     audio.onerror = showErr;
     audio.play().catch(showErr);
   };

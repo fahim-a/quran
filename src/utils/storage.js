@@ -44,12 +44,21 @@ export function setJsonStorage(key, value) {
   }
 }
 
-export function clearAppStorage() {
+const PRESERVED_USER_KEYS = new Set([
+  'quran_bookmarks',
+  'quran_notes',
+  'quran_read_surahs',
+  'quran_riyad_bookmarks',
+]);
+
+export function clearAppStorage(preserveUserData = true) {
   try {
     const keys = [];
     for (let i = 0; i < localStorage.length; i += 1) {
       const k = localStorage.key(i);
-      if (k && k.startsWith('quran_')) keys.push(k);
+      if (k && k.startsWith('quran_') && (!preserveUserData || !PRESERVED_USER_KEYS.has(k))) {
+        keys.push(k);
+      }
     }
     keys.forEach((k) => localStorage.removeItem(k));
     return true;

@@ -65,6 +65,7 @@ export function useQuranAudio({
   const repeatDoneRef = useRef(0);
   const recitePauseRef = useRef(recitePauseSec);
   const recitePauseTimerRef = useRef(null);
+  const pendingSeekSecRef = useRef(null);
   const abLoopRef = useRef(abLoop);
   const playingKeyRef = useRef(playingKey);
   const activeAudioWordRef = useRef(activeAudioWord);
@@ -122,6 +123,7 @@ export function useQuranAudio({
       clearTimeout(recitePauseTimerRef.current);
       recitePauseTimerRef.current = null;
     }
+    pendingSeekSecRef.current = null;
     tickFnRef.current = null;
     if (audioRef.current) {
       audioRef.current.pause();
@@ -173,6 +175,10 @@ export function useQuranAudio({
       return;
     }
     if (audio.paused) {
+      if (pendingSeekSecRef.current !== null) {
+        audio.currentTime = pendingSeekSecRef.current;
+        pendingSeekSecRef.current = null;
+      }
       audio.playbackRate = playbackRateRef.current;
       audio
         .play()
@@ -338,8 +344,11 @@ export function useQuranAudio({
               const gapMs = recitePauseRef.current * 1000;
               if (gapMs > 0) {
                 audio.pause();
+                pendingSeekSecRef.current = startSec;
                 recitePauseTimerRef.current = setTimeout(() => {
+                  recitePauseTimerRef.current = null;
                   if (playSessionRef.current !== sessionId || audioRef.current !== audio) return;
+                  pendingSeekSecRef.current = null;
                   audio.currentTime = startSec;
                   audio
                     .play()
@@ -418,7 +427,7 @@ export function useQuranAudio({
       }
     } catch {
       if (playSessionRef.current !== sessionId) return;
-      playAudio(key, `https://verses.quran.com/Alafasy/mp3/${pad3(targetSurah)}${pad3(ayahNum)}.mp3`);
+      playAudio(key, `https://verses.quran.com/Alafasy/mp3/${pad3(targetSurah)}${pad3(ayahNum)}.mp3`, true);
     }
   }, [reciter, stopAudio, clearAudioError, reportAudioError, loadAudioTimings, playAudio, attachAudioStatus]);
 
@@ -495,8 +504,11 @@ export function useQuranAudio({
             lastPos = -1;
             if (gapMs > 0) {
               audio.pause();
+              pendingSeekSecRef.current = liveStartSec;
               recitePauseTimerRef.current = setTimeout(() => {
+                recitePauseTimerRef.current = null;
                 if (playSessionRef.current === sessionId && audioRef.current === audio) {
+                  pendingSeekSecRef.current = null;
                   audio.currentTime = liveStartSec;
                   audio
                     .play()
@@ -511,6 +523,8 @@ export function useQuranAudio({
               return;
             }
             audio.currentTime = liveStartSec;
+            rafRef.current = requestAnimationFrame(tick);
+            return;
           }
           if (ms - lastProgUpdate > 400 || lastProgUpdate === 0) {
             lastProgUpdate = ms;

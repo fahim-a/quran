@@ -535,6 +535,47 @@
   color: #fb923c;
 }
 
+.theme-light .tj-qalaqah,
+.theme-sepia .tj-qalaqah {
+  color: #0369a1;
+}
+
+.theme-light .tj-ikhafa,
+.theme-light .tj-ikhafa_shafawi,
+.theme-sepia .tj-ikhafa,
+.theme-sepia .tj-ikhafa_shafawi {
+  color: #047857;
+}
+
+.theme-light .tj-idgham_wo_ghunnah,
+.theme-light .tj-idgham_ghunnah,
+.theme-light .tj-idgham_shafawi,
+.theme-light .tj-idgham_mutajanisayn,
+.theme-light .tj-idgham_mutaqaribayn,
+.theme-sepia .tj-idgham_wo_ghunnah,
+.theme-sepia .tj-idgham_ghunnah,
+.theme-sepia .tj-idgham_shafawi,
+.theme-sepia .tj-idgham_mutajanisayn,
+.theme-sepia .tj-idgham_mutaqaribayn {
+  color: #15803d;
+}
+
+.theme-light .tj-ghunnah,
+.theme-light .tj-iqlab,
+.theme-sepia .tj-ghunnah,
+.theme-sepia .tj-iqlab {
+  color: #c2410c;
+}
+
+.theme-light .read-check,
+.theme-light .sajdah-badge,
+.theme-light .friday-pill,
+.theme-sepia .read-check,
+.theme-sepia .sajdah-badge,
+.theme-sepia .friday-pill {
+  color: #047857;
+}
+
 .word-translation {
   color: var(--muted);
   line-height: 1.35;
@@ -663,7 +704,8 @@
   padding-bottom: 6.5rem;
 }
 
-.app-shell.has-mini-player .word-lookup-bar:not(.anchored) {
+.app-shell.has-mini-player .word-lookup-bar:not(.anchored),
+.app-shell.has-mini-player .back-to-top {
   bottom: 6.2rem;
 }
 

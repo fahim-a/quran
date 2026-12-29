@@ -294,6 +294,7 @@ export function RiyadPage({
   const lastDeepLinkRef = useRef('');
   const sentinelRef = useRef(null);
   const searchInputRef = useRef(null);
+  const searchFailedRef = useRef(false);
   const deferredQuery = useDeferredValue(query);
 
   useEffect(() => {
@@ -366,7 +367,7 @@ export function RiyadPage({
   const isGlobalSearch = !bookOnlySearch && deferredQuery.trim().length >= 2;
 
   useEffect(() => {
-    if (!open || books.length === 0 || allRows || allLoading) return;
+    if (!open || books.length === 0 || allRows || allLoading || searchFailedRef.current) return;
     if (!isGlobalSearch && !savedOnly) return;
     setAllLoading(true);
     fetch('./data/riyad/search.json')
@@ -407,6 +408,7 @@ export function RiyadPage({
         setAllLoading(false);
       })
       .catch(() => {
+        searchFailedRef.current = true;
         setAllLoading(false);
       });
   }, [open, books.length, isGlobalSearch, savedOnly, allRows, allLoading, bookMap]);
@@ -538,7 +540,7 @@ export function RiyadPage({
   }, [open, books, indexData, bookId]);
 
   useEffect(() => {
-    if (!open || loading || loadedBookId !== bookId || !pendingHadithRef.current) return;
+    if (!open || loading || loadedBookId !== bookId || deferredQuery !== query || !pendingHadithRef.current) return;
     const target = pendingHadithRef.current;
     const idx = searchResults.items.findIndex((h) => h.n === target);
     if (idx >= 0 && visibleCount <= idx) {
@@ -563,7 +565,7 @@ export function RiyadPage({
       });
     };
     requestAnimationFrame(() => attempt(0));
-  }, [open, loading, loadedBookId, bookId, searchResults.items, visibleCount, jumpTick]);
+  }, [open, loading, loadedBookId, bookId, deferredQuery, query, searchResults.items, visibleCount, jumpTick]);
 
   useEffect(() => {
     if (!open || loading || allLoading || visibleCount >= searchResults.items.length) return;

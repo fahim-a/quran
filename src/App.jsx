@@ -379,6 +379,7 @@ export default function App() {
       setSurahInfo(cached);
       return;
     }
+    setSurahInfo(null);
     const controller = new AbortController();
     fetch(`./data/info/${surahId}.json`, { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
@@ -929,7 +930,7 @@ export default function App() {
       const m = raw.match(/^(\d{1,3})(?::(\d{1,3}))?/);
       if (m) {
         const s = Number(m[1]);
-        const n = m[2] ? Number(m[2]) : 1;
+        const n = m[2] ? Number(m[2]) : null;
         if (s >= 1 && s <= 114) {
           handleSelectSurahRef.current?.(s, n);
         }
@@ -1084,7 +1085,8 @@ export default function App() {
       navigator.clipboard?.writeText(`${text}\n${url}`).then(() => {
         const copyKey = sId === surahId ? verse.n : `${sId}:${verse.n}`;
         setCopiedAyah(copyKey);
-        setTimeout(() => setCopiedAyah(null), 1500);
+        if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+        copiedTimerRef.current = setTimeout(() => setCopiedAyah(null), 1500);
       });
     },
     [chapterMap, surahId, translationSource, altTrMap, pageExtraMap]
