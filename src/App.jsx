@@ -372,27 +372,6 @@ export default function App() {
   }, [surahId, translationSource]);
 
   useEffect(() => {
-    setInfoExpanded(false);
-    if (!infoOpen) return;
-    const cached = infoCacheRef.current.get(surahId);
-    if (cached) {
-      setSurahInfo(cached);
-      return;
-    }
-    setSurahInfo(null);
-    const controller = new AbortController();
-    fetch(`./data/info/${surahId}.json`, { signal: controller.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!data) return;
-        infoCacheRef.current.set(surahId, data);
-        setSurahInfo(data);
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [surahId, infoOpen]);
-
-  useEffect(() => {
     let scheduled = false;
     const onScroll = () => {
       if (scheduled) return;
@@ -1552,6 +1531,33 @@ export default function App() {
     (pageMode && displayedVerses[0]?._s
       ? chapterMap.get(displayedVerses[0]._s)
       : currentChapter) || currentChapter;
+  const heroSurahId = heroChapter?.id || surahId;
+  const heroVerses = heroSurahId === surahId ? verses : pageExtraMap[heroSurahId]?.verses || [];
+  const heroWordCount = useMemo(
+    () => heroVerses.reduce((sum, v) => sum + v.w.filter((w) => w.c !== 'end').length, 0),
+    [heroVerses]
+  );
+
+  useEffect(() => {
+    setInfoExpanded(false);
+    if (!infoOpen) return;
+    const cached = infoCacheRef.current.get(heroSurahId);
+    if (cached) {
+      setSurahInfo(cached);
+      return;
+    }
+    setSurahInfo(null);
+    const controller = new AbortController();
+    fetch(`./data/info/${heroSurahId}.json`, { signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data) return;
+        infoCacheRef.current.set(heroSurahId, data);
+        setSurahInfo(data);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [heroSurahId, infoOpen]);
   const showTopBismillah = Boolean(
     heroChapter?.bismillahPre &&
       ((!pageMode && !singleVerseMode) || (displayedVerses[0]?.n || 1) === 1)
@@ -1738,8 +1744,7 @@ export default function App() {
                     type="button"
                     className={`toggle-btn bookmark-resume ${bookmarksOpen ? 'active' : ''}`}
                     title="View saved ayah bookmarks"
-                    onClick={(e) => {
-                      e.stopPropagation();
+                    onClick={() => {
                       setBookmarksOpen((o) => !o);
                     }}
                   >
@@ -1839,8 +1844,7 @@ export default function App() {
                     type="button"
                     className={`toggle-btn ${notesOpen ? 'active' : ''}`}
                     title="View all saved study notes"
-                    onClick={(e) => {
-                      e.stopPropagation();
+                    onClick={() => {
                       setNotesOpen((o) => !o);
                     }}
                   >
@@ -2153,7 +2157,7 @@ export default function App() {
                       </button>
                     </form>
                   )}
-                  {new Date().getDay() === 5 && surahId !== 18 && (
+                  {new Date().getDay() === 5 && heroId !== 18 && (
                     <button
                       type="button"
                       className="toggle-btn friday-pill"
@@ -2172,9 +2176,9 @@ export default function App() {
           {infoOpen && (
             <SurahInfoCard
               surahInfo={surahInfo}
-              verses={verses}
-              surahWordCount={surahWordCount}
-              currentChapter={currentChapter}
+              verses={heroVerses}
+              surahWordCount={heroWordCount}
+              currentChapter={heroChapter}
               infoExpanded={infoExpanded}
               onToggleExpanded={() => setInfoExpanded((e) => !e)}
               onClose={() => setInfoOpen(false)}
