@@ -899,6 +899,7 @@ export default function App() {
 
   function handleSelectSurah(id, ayahNum = null, targetPage = null) {
     setActiveView('mushaf');
+    let startsMidPage = false;
     if (targetPage) {
       setActivePage(targetPage);
     } else if (pageMode && ayahNum) {
@@ -911,11 +912,14 @@ export default function App() {
         );
         if (matchPage) setActivePage(matchPage.id);
       }
-    } else if (pageMode && !ayahNum && id !== surahId && mushafPages.length > 0) {
+    } else if (pageMode && !ayahNum && mushafPages.length > 0) {
       const matchPage = mushafPages.find((p) =>
         p.ranges.some((r) => r.s === id && r.from <= 1 && 1 <= r.to)
       );
-      if (matchPage) setActivePage(matchPage.id);
+      if (matchPage) {
+        if (id !== surahId) setActivePage(matchPage.id);
+        startsMidPage = matchPage.ranges.length > 1 && matchPage.ranges[0].s !== id;
+      }
     }
     setSingleVerseNum(ayahNum || 1);
     const nextHash = ayahNum && ayahNum > 1 ? `#${id}:${ayahNum}` : `#${id}`;
@@ -927,8 +931,11 @@ export default function App() {
       setStorage('quran_last_ayah', String(ayahNum || 1));
       const syncedPage = verses.find((v) => v.n === (ayahNum || 1))?.p;
       if (syncedPage) visiblePageRef.current = syncedPage;
-      if (ayahNum) {
-        scrollToAyah(id, ayahNum);
+      if (ayahNum || startsMidPage) {
+        if (pageMode && !targetPage && verses.length > 0) {
+          setActivePage(verses[0].p);
+        }
+        scrollToAyah(id, ayahNum || 1);
       } else {
         if (pageMode && !targetPage && verses.length > 0) {
           setActivePage(verses[0].p);
@@ -936,7 +943,7 @@ export default function App() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     } else {
-      pendingAyahRef.current = ayahNum;
+      pendingAyahRef.current = ayahNum || (startsMidPage ? 1 : null);
       setSurahId(id);
     }
     if (window.innerWidth <= 900) {
