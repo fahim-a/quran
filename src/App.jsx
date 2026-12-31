@@ -2185,6 +2185,11 @@ export default function App() {
                   {heroChapter.name}{' '}
                   <span className="muted">— {heroChapter.meaning}</span>
                 </p>
+                {SURAH_ALIASES[heroId]?.length > 0 && (
+                  <p className="muted" style={{ fontSize: '0.82rem', margin: '-0.2rem 0 0.75rem' }}>
+                    Also known as: {SURAH_ALIASES[heroId].join(' · ')}
+                  </p>
+                )}
                 <div className="hero-actions">
                   <button
                     type="button"
