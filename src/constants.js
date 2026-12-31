@@ -418,3 +418,14 @@ export const PROPHETS_INDEX = [
   { label: 'ʿĪsā (3:45)', sub: 'Glad tidings & message', s: 3, n: 45 },
   { label: 'Muḥammad ﷺ (48:27)', sub: 'Mercy to the worlds', s: 48, n: 27 },
 ];
+
+export const SURAH_ALIASES = {
+  1: ['Umm al-Kitab', 'Al-Hamd', 'As-Sab al-Mathani', 'The Opening'],
+  17: ['Bani Israel', 'Children of Israel'],
+  35: ['Al-Malaikah', 'The Angels'],
+  40: ['Al-Mumin', 'The Believer'],
+  41: ['Ha Mim as-Sajdah', 'Ha Mim Sajdah'],
+  47: ['Al-Qital'],
+  111: ['Al-Lahab', 'Abi Lahab', 'Tabbat', 'The Flame'],
+  112: ['At-Tawhid', 'Qul Huwa Allahu Ahad', 'Unity'],
+};

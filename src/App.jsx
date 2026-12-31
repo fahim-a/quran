@@ -7,6 +7,7 @@ import {
   MUQATTAAT,
   SAJDAH_AYAHS,
   SCRIPTS,
+  SURAH_ALIASES,
   TRANSLATIONS,
   TRANSLIT_JUMPS,
 } from './constants';
@@ -722,7 +723,12 @@ export default function App() {
       normalizeLatin(ch.name).includes(qLatin) ||
       (qSlug.length >= 2 && normalizeSlug(ch.name).includes(qSlug)) ||
       normalizeLatin(ch.meaning).includes(qLatin) ||
-      (Boolean(qAr) && normalizeArabic(ch.arabic).includes(qAr))
+      (Boolean(qAr) && normalizeArabic(ch.arabic).includes(qAr)) ||
+      (SURAH_ALIASES[ch.id] || []).some(
+        (alias) =>
+          normalizeLatin(alias).includes(qLatin) ||
+          (qSlug.length >= 2 && normalizeSlug(alias).includes(qSlug))
+      )
     );
   }, []);
 
