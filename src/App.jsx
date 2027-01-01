@@ -56,6 +56,12 @@ function getInitialRoute() {
     if (Number.isInteger(qs) && qs >= 1 && qs <= 114) {
       return { s: qs, n: Number.isInteger(qa) && qa >= 1 ? qa : null };
     }
+    const pm = window.location.pathname.match(/^\/(\d{1,3})(?:[:/](\d{1,3}))?\/?$/);
+    if (pm) {
+      const ps = Number(pm[1]);
+      const pn = pm[2] ? Number(pm[2]) : null;
+      if (ps >= 1 && ps <= 114) return { s: ps, n: pn && pn >= 1 ? pn : null };
+    }
   } catch {
     // ignore
   }
