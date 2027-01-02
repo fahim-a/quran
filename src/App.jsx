@@ -2449,6 +2449,9 @@ export default function App() {
                   peekWordKey={peekWordKey}
                   inspectedWord={inspectedWord}
                   activeAudioWord={activeAudioWord}
+                  rubsMap={rubsMap}
+                  rukusMap={rukusMap}
+                  sajdahAyahs={SAJDAH_AYAHS}
                   onInspectInlineWord={handleInspectInlineWord}
                   onTouchStart={handleVerseTouchStart}
                   onTouchEnd={handleVerseTouchEnd}

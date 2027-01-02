@@ -3,7 +3,23 @@ import { getJsonStorage, setJsonStorage } from '../utils/storage';
 
 function loadInitialBookmarks() {
   const list = getJsonStorage('quran_bookmarks', null);
-  if (Array.isArray(list)) return list;
+  if (Array.isArray(list)) {
+    return list
+      .filter(
+        (b) =>
+          b &&
+          typeof b === 'object' &&
+          typeof b.id === 'string' &&
+          Number.isInteger(Number(b.s)) &&
+          Number.isInteger(Number(b.n))
+      )
+      .map((b) => ({
+        id: b.id,
+        s: Number(b.s),
+        n: Number(b.n),
+        label: typeof b.label === 'string' && b.label.trim() ? b.label : `Ayah ${b.s}:${b.n}`,
+      }));
+  }
   const legacy = getJsonStorage('quran_bookmark', null);
   if (legacy?.s && legacy?.n) {
     return [{ id: `${legacy.s}:${legacy.n}`, s: legacy.s, n: legacy.n, label: `Ayah ${legacy.s}:${legacy.n}` }];
@@ -15,11 +31,14 @@ export function useBookmarksAndNotes() {
   const [bookmarks, setBookmarks] = useState(loadInitialBookmarks);
   const [readSurahs, setReadSurahs] = useState(() => {
     const raw = getJsonStorage('quran_read_surahs', []);
-    return new Set(Array.isArray(raw) ? raw : []);
+    return new Set(Array.isArray(raw) ? raw.filter((n) => Number.isInteger(n) && n >= 1 && n <= 114) : []);
   });
   const [notesMap, setNotesMap] = useState(() => {
     const raw = getJsonStorage('quran_notes', {});
-    return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    return Object.fromEntries(
+      Object.entries(raw).filter(([k, v]) => typeof k === 'string' && typeof v === 'string' && v.trim())
+    );
   });
   const [openNoteAyah, setOpenNoteAyah] = useState(null);
 

@@ -2,7 +2,6 @@ const STATIC_CACHE = 'quran-static-v51';
 const DATA_CACHE = 'quran-data-v6';
 const CORE_ASSETS = [
   './',
-  './index.html',
   './manifest.webmanifest',
   './icon.svg',
 ];
@@ -38,22 +37,32 @@ self.addEventListener('fetch', (event) => {
   const isGoogleFont = FONT_ORIGINS.has(url.origin);
   if (!isSameOrigin && !isGoogleFont) return;
 
-  // Network-first for HTML navigation (normalize cache key to ./index.html)
+  // Network-first for HTML navigation (normalize cache key to ./ to avoid Pages /index.html 308 redirects)
   if (isSameOrigin && request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          if (res.status === 200) {
+          if (res.status === 200 && !res.redirected) {
             const copy = res.clone();
-            caches.open(STATIC_CACHE).then((c) => c.put('./index.html', copy));
+            caches.open(STATIC_CACHE).then((c) => c.put('./', copy));
           }
           return res;
         })
-        .catch(() =>
-          caches
-            .match('./index.html')
-            .then((r) => r || new Response('', { status: 503, statusText: 'Offline' }))
-        )
+        .catch(() => {
+          if (url.pathname.slice(1).includes('/')) {
+            const m = url.pathname.match(/^\/(\d{1,3})(?:[:/](\d{1,3}))?\/?$/);
+            const target = m
+              ? `${m[2] && Number(m[2]) >= 1 ? `/${Number(m[1])}:${Number(m[2])}` : `/${Number(m[1])}`}${url.search}`
+              : '/';
+            return Response.redirect(new URL(target, url.origin).toString(), 302);
+          }
+          return caches.match('./').then((r) => {
+            if (!r) return new Response('', { status: 503, statusText: 'Offline' });
+            return r.redirected
+              ? new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers })
+              : r;
+          });
+        })
     );
     return;
   }

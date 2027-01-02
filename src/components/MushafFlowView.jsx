@@ -14,6 +14,9 @@ const MushafFlowAyah = React.memo(function MushafFlowAyah({
   peekWordIdx,
   inspectedWordPos,
   activeWordPos,
+  rubNum,
+  rukuNum,
+  isSajdah,
   onInspectInlineWord,
 }) {
   return (
@@ -39,6 +42,11 @@ const MushafFlowAyah = React.memo(function MushafFlowAyah({
         data-juz={verse.j}
         data-page={verse.p}
       >
+        {rubNum && (
+          <span className="mushaf-ayah-marker" title={`Rub al-Hizb ${rubNum}`}>
+            ۞{' '}
+          </span>
+        )}
         {verse.w.map((word, idx) => {
           const rawArabic = word[activeScriptKey] || word.a || '';
           const isPeeking = !showTashkeel && peekWordIdx === idx;
@@ -76,6 +84,16 @@ const MushafFlowAyah = React.memo(function MushafFlowAyah({
             </React.Fragment>
           );
         })}
+        {isSajdah && (
+          <span className="mushaf-ayah-marker" title="Ayah of Prostration (Sajdah at-Tilawah)">
+            ۩{' '}
+          </span>
+        )}
+        {rukuNum && (
+          <span className="mushaf-ayah-marker" title={`Ruku ${rukuNum}`}>
+            ع{' '}
+          </span>
+        )}
         <span className="mushaf-ayah-marker" title={`Ayah ${surahId}:${verse.n}`}>
           ﴿{toArabicDigits(verse.n)}﴾
         </span>{' '}
@@ -98,6 +116,9 @@ export function MushafFlowView({
   peekWordKey,
   inspectedWord,
   activeAudioWord,
+  rubsMap = {},
+  rukusMap = {},
+  sajdahAyahs = null,
   onInspectInlineWord,
   onTouchStart,
   onTouchEnd,
@@ -141,9 +162,10 @@ export function MushafFlowView({
               ? activeAudioWord.pos
               : null;
 
+          const refKey = `${vSurahId}:${verse.n}`;
           return (
             <MushafFlowAyah
-              key={`${vSurahId}:${verse.n}`}
+              key={refKey}
               verse={verse}
               surahId={vSurahId}
               headerArabic={vCh?.arabic || null}
@@ -155,6 +177,9 @@ export function MushafFlowView({
               peekWordIdx={peekWordIdx}
               inspectedWordPos={inspectedWordPos}
               activeWordPos={activeWordPos}
+              rubNum={rubsMap[refKey] || null}
+              rukuNum={rukusMap[refKey] || null}
+              isSajdah={Boolean(sajdahAyahs?.has(refKey))}
               onInspectInlineWord={onInspectInlineWord}
             />
           );

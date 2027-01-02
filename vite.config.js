@@ -29,7 +29,6 @@ function stampServiceWorkerPlugin() {
       if (builtAssets.length > 0) {
         const coreList = [
           './',
-          './index.html',
           './manifest.webmanifest',
           './icon.svg',
           './icon-192.png',

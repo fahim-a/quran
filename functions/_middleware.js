@@ -34,8 +34,8 @@ export async function onRequest(context) {
     return Response.redirect(new URL(`${canonicalPath}${url.search}`, url.origin).toString(), 301);
   }
 
-  // Serve index.html for /18 or /18:5 path routes
-  const assetUrl = new URL('/index.html', url.origin);
+  // Serve root shell (/) instead of /index.html to avoid Cloudflare Pages 308 Pretty URLs redirect
+  const assetUrl = new URL('/', url.origin);
   const res = await context.env.ASSETS.fetch(new Request(assetUrl, context.request));
   const contentType = res.headers.get('content-type') || '';
   if (!contentType.includes('text/html')) {
@@ -63,6 +63,11 @@ export async function onRequest(context) {
     .on('title', {
       element(el) {
         el.setInnerContent(title);
+      },
+    })
+    .on('meta[property="og:url"]', {
+      element(el) {
+        el.setAttribute('content', new URL(canonicalPath, url.origin).toString());
       },
     })
     .on('meta[property="og:title"]', {

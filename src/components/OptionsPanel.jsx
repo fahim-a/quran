@@ -646,12 +646,33 @@ export function OptionsPanel({
                         return;
                       }
                       const DEVICE_LOCAL_KEYS = new Set(['quran_offline_ready', 'quran_offline_sig']);
-                      const entries = Object.entries(parsed).filter(
-                        ([k, v]) =>
-                          k.startsWith('quran_') &&
-                          !DEVICE_LOCAL_KEYS.has(k) &&
-                          typeof v === 'string'
-                      );
+                      const JSON_ARRAY_KEYS = new Set([
+                        'quran_bookmarks',
+                        'quran_read_surahs',
+                        'quran_riyad_bookmarks',
+                      ]);
+                      const JSON_OBJECT_KEYS = new Set(['quran_notes']);
+                      const entries = Object.entries(parsed).filter(([k, v]) => {
+                        if (!k.startsWith('quran_') || DEVICE_LOCAL_KEYS.has(k) || typeof v !== 'string') {
+                          return false;
+                        }
+                        if (JSON_ARRAY_KEYS.has(k)) {
+                          try {
+                            return Array.isArray(JSON.parse(v));
+                          } catch {
+                            return false;
+                          }
+                        }
+                        if (JSON_OBJECT_KEYS.has(k)) {
+                          try {
+                            const obj = JSON.parse(v);
+                            return Boolean(obj && typeof obj === 'object' && !Array.isArray(obj));
+                          } catch {
+                            return false;
+                          }
+                        }
+                        return true;
+                      });
                       if (entries.length === 0) {
                         setBackupMsg({ type: 'err', text: 'No valid mushaf.ca settings found in file.' });
                         return;
