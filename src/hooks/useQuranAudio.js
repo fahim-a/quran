@@ -48,6 +48,9 @@ export function useQuranAudio({
   const [playingKey, setPlayingKey] = useState(null);
   const chapterMapRef = useRef(chapterMap);
   chapterMapRef.current = chapterMap;
+  const surahIdRef = useRef(surahId);
+  surahIdRef.current = surahId;
+  const playFullSurahRef = useRef(null);
   const [audioPaused, setAudioPaused] = useState(false);
   const [audioBuffering, setAudioBuffering] = useState(false);
   const [previewReciter, setPreviewReciter] = useState(null);
@@ -672,8 +675,13 @@ export function useQuranAudio({
           setSleepMode('off');
           stopAudio();
         } else if (autoAdvanceRef.current && targetSurah < 114) {
-          pendingAutoPlayRef.current = targetSurah + 1;
-          setSurahId(targetSurah + 1);
+          const nextSurah = targetSurah + 1;
+          if (nextSurah === surahIdRef.current) {
+            playFullSurahRef.current?.(nextSurah, 1);
+          } else {
+            pendingAutoPlayRef.current = nextSurah;
+            setSurahId(nextSurah);
+          }
         } else {
           stopAudio();
         }
@@ -697,6 +705,7 @@ export function useQuranAudio({
       }
     }
   }, [reciter, stopAudio, loadAudioTimings, attachAudioStatus, setSurahId, reportAudioError]);
+  playFullSurahRef.current = playFullSurah;
 
   useEffect(() => {
     if (!mountedReciterRef.current) {

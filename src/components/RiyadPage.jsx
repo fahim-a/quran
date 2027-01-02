@@ -371,7 +371,8 @@ export function RiyadPage({
   const activeBook = activeBookIdx >= 0 ? books[activeBookIdx] : null;
   const displayBookNum = activeBookIdx >= 0 ? activeBookIdx + 1 : bookId + 1;
 
-  const isGlobalSearch = !bookOnlySearch && deferredQuery.trim().length >= 2;
+  const trimmedQuery = deferredQuery.trim();
+  const isGlobalSearch = !bookOnlySearch && (trimmedQuery.length >= 2 || /^\d+$/.test(trimmedQuery));
 
   useEffect(() => {
     if (!open) {
