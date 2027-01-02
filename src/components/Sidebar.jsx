@@ -69,6 +69,15 @@ export function Sidebar({
                   «
                 </button>
               )}
+              <button
+                type="button"
+                className="sidebar-close-btn"
+                title="Close sidebar"
+                aria-label="Close sidebar"
+                onClick={onClose}
+              >
+                ×
+              </button>
             </div>
             <span className="sidebar-sub">
               114 Surahs · 30 Juz · 604 Pages · {readCount}/114 read

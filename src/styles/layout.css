@@ -43,7 +43,8 @@
 }
 
 .sidebar-min-btn,
-.sidebar-expand-btn {
+.sidebar-expand-btn,
+.sidebar-close-btn {
   appearance: none;
   border: 1px solid var(--border);
   background: transparent;
@@ -58,13 +59,19 @@
 }
 
 .sidebar-min-btn:hover,
-.sidebar-expand-btn:hover {
+.sidebar-expand-btn:hover,
+.sidebar-close-btn:hover {
   color: var(--text);
   background: var(--surface-hover);
 }
 
-.sidebar-min-btn {
+.sidebar-min-btn,
+.sidebar-close-btn {
   margin-left: auto;
+}
+
+.sidebar-close-btn {
+  display: none;
 }
 
 @media (min-width: 901px) {
@@ -644,6 +651,12 @@
 
   .sidebar-min-btn {
     display: none;
+  }
+
+  .sidebar-close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 }
 

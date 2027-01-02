@@ -653,11 +653,12 @@ describe('Sidebar & LearnModal', () => {
 
   it('minimizes to a rail and expands back in Sidebar', () => {
     const onToggleMinimized = vi.fn();
+    const onClose = vi.fn();
     const ch1 = { id: 1, name: 'Al-Fatihah', meaning: 'The Opener', versesCount: 7, arabic: 'الفاتحة', revOrder: 5 };
     const { rerender } = render(
       <Sidebar
         sidebarOpen
-        onClose={vi.fn()}
+        onClose={onClose}
         minimized={false}
         onToggleMinimized={onToggleMinimized}
         readCount={0}
@@ -684,6 +685,8 @@ describe('Sidebar & LearnModal', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Minimize sidebar' }));
     expect(onToggleMinimized).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Close sidebar' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
 
     rerender(
       <Sidebar

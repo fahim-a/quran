@@ -299,6 +299,7 @@ export default function App() {
     setNotesOpen(false);
     setOpenShareAyah(null);
     setOptionsOpen(false);
+    if (window.innerWidth <= 900) setSidebarOpen(false);
     setActiveView(view);
     const nextHash = `#${view}`;
     const basePath = getBasePath();
