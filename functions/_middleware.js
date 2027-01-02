@@ -55,7 +55,10 @@ export async function onRequest(context) {
 
   if (!ch) return res;
 
-  const ayahSuffix = Number.isInteger(ayahNum) && ayahNum >= 1 ? `:${ayahNum}` : '';
+  const validAyah =
+    Number.isInteger(ayahNum) && ayahNum >= 1 && ayahNum <= ch.versesCount ? ayahNum : 0;
+  const validCanonicalPath = validAyah >= 1 ? `/${ch.id}:${validAyah}` : `/${ch.id}`;
+  const ayahSuffix = validAyah >= 1 ? `:${validAyah}` : '';
   const title = `Surah ${ch.id}${ayahSuffix}: ${ch.name} (${ch.arabic}) — mushaf.ca`;
   const desc = `${ch.name} — ${ch.meaning} · ${ch.place} · ${ch.versesCount} Ayat. Read, listen, and study with word-synced recitation, translations, and Tafsīr on mushaf.ca.`;
 
@@ -67,7 +70,7 @@ export async function onRequest(context) {
     })
     .on('meta[property="og:url"]', {
       element(el) {
-        el.setAttribute('content', new URL(canonicalPath, url.origin).toString());
+        el.setAttribute('content', new URL(validCanonicalPath, url.origin).toString());
       },
     })
     .on('meta[property="og:title"]', {

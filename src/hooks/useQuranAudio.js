@@ -2,14 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { RECITERS } from '../constants';
 import { pad3 } from '../utils/arabic';
 
-function resolveAyahTiming(timingData, ayahNum) {
+function resolveAyahTiming(timingData, ayahNum, maxAyah = null) {
   const direct = timingData?.t?.[ayahNum];
   if (direct) return direct;
   if (!timingData?.url || !timingData?.t) return null;
+  if (maxAyah && ayahNum > maxAyah) return null;
   const keys = Object.keys(timingData.t)
     .map(Number)
     .filter((k) => Number.isFinite(k))
     .sort((a, b) => a - b);
+  if (!keys.length) return null;
+  if (!maxAyah && ayahNum > keys[keys.length - 1] + 1) return null;
   let prevTo = null;
   let nextFrom = null;
   for (let i = 0; i < keys.length; i += 1) {
@@ -521,10 +524,11 @@ export function useQuranAudio({
           const rawAbTo = Number(ab?.to);
           const abFrom = Math.min(rawAbFrom, rawAbTo);
           const abTo = Math.max(rawAbFrom, rawAbTo);
+          const maxAyah = chapterMap.get(targetSurah)?.versesCount || null;
           const liveAbEndMs =
-            ab?.active && abTo >= 1 ? resolveAyahTiming(timingData, abTo)?.[1] : null;
+            ab?.active && abTo >= 1 ? resolveAyahTiming(timingData, abTo, maxAyah)?.[1] : null;
           const liveStartEntry =
-            ab?.active && abFrom >= 1 ? resolveAyahTiming(timingData, abFrom) : null;
+            ab?.active && abFrom >= 1 ? resolveAyahTiming(timingData, abFrom, maxAyah) : null;
           const liveStartSec = liveStartEntry ? liveStartEntry[0] / 1000 : startSec;
           if (ab?.active && liveAbEndMs && ms >= liveAbEndMs) {
             const gapMs = recitePauseRef.current * 1000;

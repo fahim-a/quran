@@ -677,6 +677,20 @@ export function OptionsPanel({
                         setBackupMsg({ type: 'err', text: 'No valid mushaf.ca settings found in file.' });
                         return;
                       }
+                      const existingKeys = [];
+                      for (let i = 0; i < localStorage.length; i++) {
+                        const k = localStorage.key(i);
+                        if (k && k.startsWith('quran_') && !DEVICE_LOCAL_KEYS.has(k)) {
+                          existingKeys.push(k);
+                        }
+                      }
+                      existingKeys.forEach((k) => {
+                        try {
+                          localStorage.removeItem(k);
+                        } catch {
+                          // ignore storage errors
+                        }
+                      });
                       entries.forEach(([k, v]) => setStorage(k, v));
                       setBackupMsg({ type: 'ok', text: `Restored ${entries.length} entries. Reloading...` });
                       setTimeout(() => window.location.reload(), 600);

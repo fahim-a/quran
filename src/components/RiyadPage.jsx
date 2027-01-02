@@ -646,15 +646,20 @@ export function RiyadPage({
       if (explainByBook[c] || explainFetchingRef.current.has(c)) continue;
       explainFetchingRef.current.add(c);
       fetch(`./data/riyad/explain/${c}.json`)
-        .then((r) => (r.ok ? r.json() : {}))
+        .then((r) => {
+          if (!r.ok) throw new Error('Explain unavailable');
+          return r.json();
+        })
         .then((data) => {
-          setExplainByBook((prev) => ({
-            ...prev,
-            [c]: data && typeof data === 'object' ? data : {},
-          }));
+          if (data && typeof data === 'object') {
+            setExplainByBook((prev) => ({
+              ...prev,
+              [c]: data,
+            }));
+          }
         })
         .catch(() => {
-          setExplainByBook((prev) => ({ ...prev, [c]: {} }));
+          // leave uncached so reconnecting or reopening can retry
         })
         .finally(() => {
           explainFetchingRef.current.delete(c);

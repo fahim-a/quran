@@ -781,6 +781,14 @@ export default function App() {
   }, [singleVerseMode, activeAudioWord, surahId]);
 
   useEffect(() => {
+    if (!singleVerseMode || !singleVerseNum) return;
+    currentVisibleAyahRef.current = singleVerseNum;
+    setStorage('quran_last_ayah', String(singleVerseNum));
+    const p = verses.find((v) => v.n === singleVerseNum)?.p;
+    if (p) visiblePageRef.current = p;
+  }, [singleVerseMode, singleVerseNum, verses]);
+
+  useEffect(() => {
     if (!pageMode || !mushafPages.length) {
       setPageExtraMap({});
       return;
@@ -815,8 +823,12 @@ export default function App() {
           sAltTr = altTrCacheRef.current.get(trKey);
           if (!sAltTr) {
             const trRes = await fetch(`./data/${trFolder}/${sId}.json`, { signal: controller.signal });
-            sAltTr = trRes.ok ? await trRes.json() : {};
-            altTrCacheRef.current.set(trKey, sAltTr);
+            if (trRes.ok) {
+              sAltTr = await trRes.json();
+              altTrCacheRef.current.set(trKey, sAltTr);
+            } else {
+              sAltTr = {};
+            }
           }
         }
         return [sId, { verses: sVerses, altTr: sAltTr }];
@@ -1088,7 +1100,7 @@ export default function App() {
       const trMap = sId === surahId ? altTrMap : pageExtraMap[sId]?.altTr || {};
       const tr = getVerseTranslation(verse, translationSource, trMap[verse.n]);
       const text = asMarkdown
-        ? `> ${arabicLine}\n>\n> "${tr}"\n>\n> — [Qur'an ${chName} ${sId}:${verse.n}](https://mushaf.ca/#${sId}:${verse.n})`
+        ? `> ${arabicLine}\n>\n> "${tr}"\n>\n> — [Qur'an ${chName} ${sId}:${verse.n}](https://mushaf.ca/${sId}:${verse.n})`
         : tr
           ? `${arabicLine}\n\n"${tr}"\n— Qur'an ${sId}:${verse.n}`
           : `${arabicLine}\n— Qur'an ${sId}:${verse.n}`;
@@ -1131,7 +1143,7 @@ export default function App() {
         })
         .filter(Boolean)
         .join('\n');
-      const url = `https://mushaf.ca/#${sId}:${s === e ? s : `${s}-${e}`}`;
+      const url = `https://mushaf.ca/${sId}:${s}`;
       const out = `> ${arText}\n>\n> ${trText.replace(/\n/g, '\n> ')}\n>\n> — [Qur'an ${chName} ${sId}:${s}–${e}](${url})`;
       navigator.clipboard?.writeText(out).then(() => {
         const copyKey = sId === surahId ? startN : `${sId}:${startN}`;
@@ -1147,7 +1159,7 @@ export default function App() {
     (verse, overrideSurahId = null) => {
       const sId = overrideSurahId || surahId;
       const chName = chapterMap.get(sId)?.name || `Surah ${sId}`;
-      const url = `https://mushaf.ca/#${sId}:${verse.n}`;
+      const url = `https://mushaf.ca/${sId}:${verse.n}`;
       const title = `Qur'an ${chName} ${sId}:${verse.n}`;
       const trMap = sId === surahId ? altTrMap : pageExtraMap[sId]?.altTr || {};
       const tr = getVerseTranslation(verse, translationSource, trMap[verse.n]);

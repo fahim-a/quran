@@ -77,7 +77,7 @@ export const VerseCard = React.memo(function VerseCard({
       .join(' ');
     const tr = getVerseTranslation(verse, translationSource, altTrText);
     const srcName = tafsirSource === '817' ? 'Tazkirul Quran' : 'Tafsīr Ibn Kathīr';
-    const out = `${ar}\n\n"${tr}" — Qur'an ${surahId}:${verse.n}\n\n[${srcName}]\n${tafsirText || ''}\n\nhttps://mushaf.ca/#${surahId}:${verse.n}`;
+    const out = `${ar}\n\n"${tr}" — Qur'an ${surahId}:${verse.n}\n\n[${srcName}]\n${tafsirText || ''}\n\nhttps://mushaf.ca/${surahId}:${verse.n}`;
     navigator.clipboard?.writeText(out).then(() => {
       setCopiedTafsir(true);
       setTimeout(() => setCopiedTafsir(false), 1800);
