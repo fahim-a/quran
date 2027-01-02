@@ -359,7 +359,7 @@ export default function App() {
       const el = document.getElementById(`ayah-${surahId}-${targetAyah}`);
       if (el) el.scrollIntoView({ behavior: 'auto', block: 'start' });
     });
-  }, [wordByWord, splitView, showTashkeel, showVerseTrans, showTranslit]);
+  }, [wordByWord, splitView, singleVerseMode, showTashkeel, showVerseTrans, showTranslit]);
 
   useEffect(() => {
     const trCfg = TRANSLATIONS.find((t) => t.id === translationSource);

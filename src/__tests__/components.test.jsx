@@ -612,6 +612,7 @@ describe('VerseCard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Copy Text/i }));
     expect(onCopyAyah).toHaveBeenCalledWith(verse, false, 113);
+    expect(document.getElementById('ayah-113-2')?.className).toContain('share-open');
   });
 });
 

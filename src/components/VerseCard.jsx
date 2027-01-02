@@ -92,7 +92,7 @@ export const VerseCard = React.memo(function VerseCard({
       data-page={verse.p}
       className={`verse-card ${splitView && !wordByWord ? 'split-view' : ''} ${
         isPlayingVerse ? 'playing-card' : ''
-      }`}
+      } ${isShareOpen ? 'share-open' : ''}`}
     >
       <div className="verse-header">
         <div className="verse-meta-left">

@@ -369,6 +369,13 @@
   contain-intrinsic-size: auto 220px;
 }
 
+.verse-card.share-open {
+  content-visibility: visible;
+  contain: none;
+  position: relative;
+  z-index: 25;
+}
+
 .verse-header {
   display: flex;
   justify-content: space-between;
@@ -1115,7 +1122,7 @@
 }
 
 .quick-ayah-input {
-  width: 92px;
+  width: 112px;
   padding: 0.34rem 0.5rem;
   border: 1px solid var(--border);
   border-radius: 8px;
