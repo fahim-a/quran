@@ -1957,6 +1957,7 @@ export default function App() {
                                 className="bookmark-rename-input"
                                 value={bookmarkDraft}
                                 autoFocus
+                                onFocus={(e) => e.currentTarget.select()}
                                 onChange={(e) => setBookmarkDraft(e.target.value)}
                                 onKeyDown={(e) => {
                                   if (e.key === 'Escape') {

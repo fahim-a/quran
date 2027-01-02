@@ -69,6 +69,10 @@ describe('arabic utilities', () => {
     expect(resolveTafsirText(map, 1, '169')).toBe('Intro');
     expect(resolveTafsirText(map, 4, '817')).toContain('Grouped commentary — ayah 5');
     expect(resolveTafsirText(map, 4, '169')).toContain('Grouped commentary — ayah 1');
+    // Skips empty-string keys (e.g. Surah 96:6-19 where 7..19 are "")
+    expect(resolveTafsirText({ 6: 'Commentary 6-19', 18: '', 19: '' }, 19, '169')).toContain(
+      'Grouped commentary — ayah 6'
+    );
     expect(resolveTafsirText({}, 1, '169')).toBeNull();
   });
 

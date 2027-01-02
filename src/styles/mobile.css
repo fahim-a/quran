@@ -272,13 +272,13 @@
   }
 
   .app-shell.has-mini-player .container {
-    padding-bottom: 10.5rem;
+    padding-bottom: 12rem;
   }
 
   .app-shell.has-mini-player .word-lookup-bar,
   .app-shell.has-mini-player .word-lookup-bar:not(.anchored),
   .app-shell.has-mini-player .back-to-top {
-    bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
+    bottom: calc(11rem + env(safe-area-inset-bottom, 0px));
   }
 
   .bookmarks-menu {

@@ -80,6 +80,21 @@ describe('useReaderSettings', () => {
 });
 
 describe('useBookmarksAndNotes', () => {
+  it('safely filters corrupted bookmark, note, and readSurahs storage values', () => {
+    localStorage.setItem(
+      'quran_bookmarks',
+      JSON.stringify([null, { bad: true }, { id: '1:1', s: 1, n: 1, label: '' }])
+    );
+    localStorage.setItem('quran_notes', JSON.stringify({ '1:1': 123, '1:2': 'Valid note', '1:3': '' }));
+    localStorage.setItem('quran_read_surahs', JSON.stringify([0, 1, 115, 'bad', 114]));
+
+    const { result } = renderHook(() => useBookmarksAndNotes());
+    expect(result.current.bookmarks).toEqual([{ id: '1:1', s: 1, n: 1, label: 'Ayah 1:1' }]);
+    expect(result.current.notesMap).toEqual({ '1:2': 'Valid note' });
+    expect([...result.current.readSurahs]).toEqual([1, 114]);
+    localStorage.clear();
+  });
+
   it('toggles, renames, and removes bookmarks', () => {
     const chapterMap = new Map([[2, { id: 2, name: 'Al-Baqarah' }]]);
     const { result } = renderHook(() => useBookmarksAndNotes());

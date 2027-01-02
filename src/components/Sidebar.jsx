@@ -81,7 +81,10 @@ export function Sidebar({
               aria-selected={navMode === 'surahs'}
               className={`sidebar-tab ${navMode === 'surahs' ? 'active' : ''}`}
               title="Browse all 114 chapters (Surahs)"
-              onClick={() => onChangeNavMode('surahs')}
+              onClick={() => {
+                if (navMode !== 'surahs') onChangeSearch?.('');
+                onChangeNavMode('surahs');
+              }}
             >
               Surahs
             </button>
@@ -91,7 +94,10 @@ export function Sidebar({
               aria-selected={navMode === 'juz'}
               className={`sidebar-tab ${navMode === 'juz' ? 'active' : ''}`}
               title="Browse the 30 daily reading parts (Juz) of the Qur'an"
-              onClick={() => onChangeNavMode('juz')}
+              onClick={() => {
+                if (navMode !== 'juz') onChangeSearch?.('');
+                onChangeNavMode('juz');
+              }}
             >
               Juz
             </button>
@@ -101,7 +107,10 @@ export function Sidebar({
               aria-selected={navMode === 'pages'}
               className={`sidebar-tab ${navMode === 'pages' ? 'active' : ''}`}
               title="Browse by printed book page (Madani Mushaf, pages 1–604)"
-              onClick={() => onChangeNavMode('pages')}
+              onClick={() => {
+                if (navMode !== 'pages') onChangeSearch?.('');
+                onChangeNavMode('pages');
+              }}
             >
               Pages
             </button>
@@ -111,7 +120,10 @@ export function Sidebar({
               aria-selected={navMode === 'passages'}
               className={`sidebar-tab ${navMode === 'passages' ? 'active' : ''}`}
               title="Browse well-known verses and frequently recited chapters"
-              onClick={() => onChangeNavMode('passages')}
+              onClick={() => {
+                if (navMode !== 'passages') onChangeSearch?.('');
+                onChangeNavMode('passages');
+              }}
             >
               Passages
             </button>
