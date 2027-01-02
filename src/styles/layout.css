@@ -28,6 +28,11 @@
   border-right: 1px solid var(--border);
 }
 
+.sidebar:not(.open) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .sidebar-rail {
   display: none;
   flex-direction: column;

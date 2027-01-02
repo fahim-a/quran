@@ -470,6 +470,9 @@ export function RiyadPage({
     const matchesRow = (enNorm, arNorm, num) => {
       if (!q) return true;
       if (numQuery && String(num) === numQuery) return true;
+      if (queryTokens.latin.length === 0 && !queryTokens.arabic && !/^\d+$/.test(numQuery)) {
+        return true;
+      }
       const latinOk =
         queryTokens.latin.length > 0 && queryTokens.latin.every((t) => enNorm.includes(t));
       const arOk = Boolean(queryTokens.arabic) && arNorm.includes(queryTokens.arabic);
@@ -684,7 +687,7 @@ export function RiyadPage({
       const lines = [
         showArabic && h.ar ? h.ar : '',
         h.nar ? `${h.nar}\n${h.en}` : h.en,
-        `— Riyad-us-Saliheen #${h.n} (Book ${h.c}) · https://mushaf.ca/#riyad:${h.n}`,
+        `— Riyad-us-Saliheen #${h.n} (Book ${h.c + 1}) · https://mushaf.ca/#riyad:${h.n}`,
       ].filter(Boolean);
       navigator.clipboard?.writeText(lines.join('\n\n')).then(() => {
         setCopiedId(h.n);
@@ -1102,7 +1105,7 @@ export function RiyadPage({
               <RiyadHadithCard
                 key={h.n}
                 h={h}
-                bookEn={bookMap.get(h.c)?.en || `Book ${h.c}`}
+                bookEn={bookMap.get(h.c)?.en || `Book ${h.c + 1}`}
                 isSaved={bookmarkSet.has(h.n)}
                 isCopied={copiedId === h.n}
                 showArabic={showArabic}

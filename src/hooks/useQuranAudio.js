@@ -628,18 +628,33 @@ export function useQuranAudio({
           const abFrom =
             Math.min(Number(abLoopRef.current.from) || 1, Number(abLoopRef.current.to) || 1) || 1;
           const abEntry = resolveAyahTiming(timingData, abFrom);
-          audio.currentTime = abEntry ? abEntry[0] / 1000 : 0;
-          audio
-            .play()
-            .then(() => {
-              if (playSessionRef.current === sessionId && tickFnRef.current) {
-                if (rafRef.current) cancelAnimationFrame(rafRef.current);
-                rafRef.current = requestAnimationFrame(tickFnRef.current);
-              }
-            })
-            .catch(() => {
-              if (playSessionRef.current === sessionId) stopAudio();
-            });
+          const restartSec = abEntry ? abEntry[0] / 1000 : 0;
+          const restart = () => {
+            recitePauseTimerRef.current = null;
+            if (playSessionRef.current !== sessionId || audioRef.current !== audio) return;
+            pendingSeekSecRef.current = null;
+            manualSeekRef.current = true;
+            audio.currentTime = restartSec;
+            audio
+              .play()
+              .then(() => {
+                if (playSessionRef.current === sessionId && tickFnRef.current) {
+                  if (rafRef.current) cancelAnimationFrame(rafRef.current);
+                  rafRef.current = requestAnimationFrame(tickFnRef.current);
+                }
+              })
+              .catch(() => {
+                if (playSessionRef.current === sessionId) stopAudio();
+              });
+          };
+          const gapMs = recitePauseRef.current * 1000;
+          audio.currentTime = restartSec;
+          if (gapMs > 0) {
+            pendingSeekSecRef.current = restartSec;
+            recitePauseTimerRef.current = setTimeout(restart, gapMs);
+          } else {
+            restart();
+          }
           return;
         }
         if (sleepModeRef.current === 'surah') {

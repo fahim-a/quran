@@ -48,6 +48,11 @@ const RiyadPage = lazy(() =>
   import('./components/RiyadPage').then((m) => ({ default: m.RiyadPage }))
 );
 
+const getBasePath = () =>
+  /^\/(\d{1,3})(?:[:/](\d{1,3}))?\/?$/.test(window.location.pathname)
+    ? '/'
+    : window.location.pathname;
+
 function getInitialRoute() {
   try {
     const params = new URLSearchParams(window.location.search);
@@ -296,8 +301,9 @@ export default function App() {
     setOptionsOpen(false);
     setActiveView(view);
     const nextHash = `#${view}`;
-    if (window.location.hash !== nextHash || window.location.search) {
-      window.history.pushState(null, '', `${window.location.pathname}${nextHash}`);
+    const basePath = getBasePath();
+    if (window.location.pathname !== basePath || window.location.hash !== nextHash || window.location.search) {
+      window.history.pushState(null, '', `${basePath}${nextHash}`);
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [setOptionsOpen]);
@@ -305,8 +311,9 @@ export default function App() {
   const closePageView = useCallback(() => {
     setActiveView('mushaf');
     const nextHash = `#${surahId}`;
-    if (window.location.hash !== nextHash || window.location.search) {
-      window.history.pushState(null, '', `${window.location.pathname}${nextHash}`);
+    const basePath = getBasePath();
+    if (window.location.pathname !== basePath || window.location.hash !== nextHash || window.location.search) {
+      window.history.pushState(null, '', `${basePath}${nextHash}`);
     }
     const y = savedScrollYRef.current;
     requestAnimationFrame(() => {
@@ -639,7 +646,7 @@ export default function App() {
     const curHash = window.location.hash.replace(/^#/, '').toLowerCase();
     if (curHash !== 'learn' && curHash !== 'guide' && curHash !== 'riyad' && !curHash.startsWith('riyad:')) {
       const nextHash = targetAyah && targetAyah > 1 ? `#${surahId}:${targetAyah}` : `#${surahId}`;
-      window.history.replaceState(null, '', `${window.location.pathname}${nextHash}`);
+      window.history.replaceState(null, '', `${getBasePath()}${nextHash}`);
     }
     setActiveWordKey(null);
     setInspectedWord(null);
@@ -935,8 +942,9 @@ export default function App() {
     }
     setSingleVerseNum(ayahNum || 1);
     const nextHash = ayahNum && ayahNum > 1 ? `#${id}:${ayahNum}` : `#${id}`;
-    if (window.location.hash !== nextHash || window.location.search) {
-      window.history.replaceState(null, '', `${window.location.pathname}${nextHash}`);
+    const basePath = getBasePath();
+    if (window.location.pathname !== basePath || window.location.hash !== nextHash || window.location.search) {
+      window.history.replaceState(null, '', `${basePath}${nextHash}`);
     }
     if (id === surahId) {
       currentVisibleAyahRef.current = ayahNum || 1;
@@ -944,7 +952,7 @@ export default function App() {
       const syncedPage = verses.find((v) => v.n === (ayahNum || 1))?.p;
       if (syncedPage) visiblePageRef.current = syncedPage;
       if (ayahNum || startsMidPage) {
-        if (pageMode && !targetPage && verses.length > 0) {
+        if (!ayahNum && pageMode && !targetPage && verses.length > 0) {
           setActivePage(verses[0].p);
         }
         scrollToAyah(id, ayahNum || 1);
@@ -965,20 +973,33 @@ export default function App() {
   handleSelectSurahRef.current = handleSelectSurah;
 
   useEffect(() => {
+    let lastHandledHash = window.location.hash;
     const syncFromHash = () => {
-      const raw = window.location.hash.replace(/^#/, '');
+      const curHash = window.location.hash;
+      const wasSubView = activeViewRef.current !== 'mushaf';
+      if (curHash === lastHandledHash && !wasSubView) return;
+      lastHandledHash = curHash;
+      const raw = curHash.replace(/^#/, '');
       const lower = raw.toLowerCase();
       if (lower === 'learn' || lower === 'guide' || lower === 'riyad' || lower.startsWith('riyad:')) {
-        setActiveView(lower.startsWith('riyad') ? 'riyad' : lower);
+        const nextView = lower.startsWith('riyad') ? 'riyad' : lower;
+        activeViewRef.current = nextView;
+        setActiveView(nextView);
         window.scrollTo({ top: 0, behavior: 'auto' });
         return;
       }
+      activeViewRef.current = 'mushaf';
       setActiveView('mushaf');
       const m = raw.match(/^(\d{1,3})(?::(\d{1,3}))?/);
       if (m) {
         const s = Number(m[1]);
         const n = m[2] ? Number(m[2]) : null;
         if (s >= 1 && s <= 114) {
+          if (wasSubView && s === surahIdRef.current && !n) {
+            const y = savedScrollYRef.current;
+            requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'auto' }));
+            return;
+          }
           handleSelectSurahRef.current?.(s, n);
         }
       }
@@ -1309,16 +1330,35 @@ export default function App() {
     return null;
   }, [fullQuery, chapterMap, chapters]);
 
+  const rootsFetchingRef = useRef(false);
+
   useEffect(() => {
-    if (!searchOpen || rootsIndex || !fullQuery.trim().startsWith('root:')) return;
+    if (!searchOpen || rootsIndex || rootsFetchingRef.current || !fullQuery.trim().startsWith('root:')) return;
+    let cancelled = false;
+    rootsFetchingRef.current = true;
+    setSearchLoading(true);
+    setSearchError('');
     fetch('./data/roots-index.json')
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => {
+        if (!r.ok) throw new Error('Roots index unavailable');
+        return r.json();
+      })
       .then((data) => {
-        if (data) setRootsIndex(data);
+        if (!cancelled && data) setRootsIndex(data);
       })
       .catch(() => {
-        setSearchError('Could not load root index (you may be offline — download offline data in Options → More).');
+        if (!cancelled) {
+          setSearchError('Could not load root index (you may be offline — download offline data in Options → More).');
+        }
+      })
+      .finally(() => {
+        rootsFetchingRef.current = false;
+        if (!cancelled) setSearchLoading(false);
       });
+    return () => {
+      cancelled = true;
+      rootsFetchingRef.current = false;
+    };
   }, [searchOpen, fullQuery, rootsIndex]);
 
   const fullSearchData = useMemo(() => {
@@ -1581,8 +1621,9 @@ export default function App() {
     if (activeViewRef.current !== 'mushaf') {
       setActiveView('mushaf');
       const nextHash = `#${surahId}`;
-      if (window.location.hash !== nextHash || window.location.search) {
-        window.history.pushState(null, '', `${window.location.pathname}${nextHash}`);
+      const basePath = getBasePath();
+      if (window.location.pathname !== basePath || window.location.hash !== nextHash || window.location.search) {
+        window.history.pushState(null, '', `${basePath}${nextHash}`);
       }
       requestAnimationFrame(() => focusActiveAudio());
       return;

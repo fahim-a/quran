@@ -26,7 +26,15 @@ export async function onRequest(context) {
     return context.next();
   }
 
-  // Serve index.html for /18 or /18/5 path routes
+  // Redirect depth-2 or trailing-slash paths (/18/5, /18/, /18:5/) to depth-1 canonical form
+  // so relative ./assets/ and ./data/ URLs always resolve from root.
+  const canonicalPath =
+    Number.isInteger(ayahNum) && ayahNum >= 1 ? `/${surahNum}:${ayahNum}` : `/${surahNum}`;
+  if (path !== '/' && path !== canonicalPath && path.slice(1).includes('/')) {
+    return Response.redirect(new URL(`${canonicalPath}${url.search}`, url.origin).toString(), 301);
+  }
+
+  // Serve index.html for /18 or /18:5 path routes
   const assetUrl = new URL('/index.html', url.origin);
   const res = await context.env.ASSETS.fetch(new Request(assetUrl, context.request));
   const contentType = res.headers.get('content-type') || '';
