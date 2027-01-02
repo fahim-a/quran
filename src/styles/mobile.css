@@ -78,6 +78,11 @@
     backdrop-filter: none;
   }
 
+  .verse-card,
+  .page-surah-divider {
+    scroll-margin-top: 7.5rem;
+  }
+
   .topbar-left,
   .nav-arrows {
     width: 100%;

@@ -46,6 +46,8 @@ export function useQuranAudio({
   abLoop,
 }) {
   const [playingKey, setPlayingKey] = useState(null);
+  const chapterMapRef = useRef(chapterMap);
+  chapterMapRef.current = chapterMap;
   const [audioPaused, setAudioPaused] = useState(false);
   const [audioBuffering, setAudioBuffering] = useState(false);
   const [previewReciter, setPreviewReciter] = useState(null);
@@ -489,7 +491,11 @@ export function useQuranAudio({
 
       const activeAb = abLoopRef.current?.active ? abLoopRef.current : null;
       const effectiveStartAyah =
-        startAyah != null ? startAyah : activeAb ? Number(activeAb.from) || 1 : 1;
+        startAyah != null
+          ? startAyah
+          : activeAb
+            ? Math.min(Number(activeAb.from) || 1, Number(activeAb.to) || Number(activeAb.from) || 1)
+            : 1;
       const startEntry = resolveAyahTiming(timingData, effectiveStartAyah);
       const startSec = effectiveStartAyah > 1 && startEntry ? startEntry[0] / 1000 : 0;
 
@@ -524,7 +530,7 @@ export function useQuranAudio({
           const rawAbTo = Number(ab?.to);
           const abFrom = Math.min(rawAbFrom, rawAbTo);
           const abTo = Math.max(rawAbFrom, rawAbTo);
-          const maxAyah = chapterMap.get(targetSurah)?.versesCount || null;
+          const maxAyah = chapterMapRef.current?.get(targetSurah)?.versesCount || null;
           const liveAbEndMs =
             ab?.active && abTo >= 1 ? resolveAyahTiming(timingData, abTo, maxAyah)?.[1] : null;
           const liveStartEntry =
@@ -728,8 +734,10 @@ export function useQuranAudio({
     if (!targetS) return;
     const maxAyah = chapterMap.get(targetS)?.versesCount || versesLength || 286;
     const ab = abLoopRef.current?.active ? abLoopRef.current : null;
-    const abFrom = Number(ab?.from) || 1;
-    const abTo = Math.max(abFrom, Number(ab?.to) || abFrom);
+    const rawAbFrom = Number(ab?.from) || 1;
+    const rawAbTo = Number(ab?.to) || rawAbFrom;
+    const abFrom = Math.min(rawAbFrom, rawAbTo);
+    const abTo = Math.min(maxAyah, Math.max(rawAbFrom, rawAbTo));
     let nextN;
     if (ab && curKey.startsWith('surah:')) {
       const rawNext = (targetN || abFrom) + delta;

@@ -377,8 +377,9 @@ export default function App() {
     setAltTrMap({});
     const controller = new AbortController();
     fetch(`./data/${folder}/${surahId}.json`, { signal: controller.signal })
-      .then((r) => (r.ok ? r.json() : {}))
+      .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
+        if (!data || controller.signal.aborted) return;
         altTrCacheRef.current.set(cacheKey, data);
         setAltTrMap(data);
       })
@@ -1531,18 +1532,20 @@ export default function App() {
         ? Number(openTafsirAyah.split(':')[0]) || surahId
         : surahId;
 
-  async function loadTafsirForSource(targetSurah, source) {
+  async function loadTafsirForSource(targetSurah, source, signal = undefined) {
     setTafsirError('');
     if (source === '817') {
       if (tafsir817CacheRef.current.has(targetSurah)) return;
       try {
-        const res = await fetch(`./data/tafsir-817/${targetSurah}.json`);
+        const res = await fetch(`./data/tafsir-817/${targetSurah}.json`, signal ? { signal } : undefined);
         if (!res.ok) throw new Error('Tafsir unavailable');
         const data = await res.json();
+        if (signal?.aborted) return;
         tafsir817CacheRef.current.set(targetSurah, data);
         if (targetSurah === surahIdRef.current) setTafsir817Map(data);
         else setTafsirVersion((v) => v + 1);
-      } catch {
+      } catch (err) {
+        if (err?.name === 'AbortError' || signal?.aborted) return;
         if (targetSurah === surahIdRef.current || openTafsirSurahRef.current === targetSurah) {
           setTafsirError('Could not load Tafsīr (you may be offline — download offline data in Options → More).');
         }
@@ -1551,13 +1554,15 @@ export default function App() {
     }
     if (tafsirCacheRef.current.has(targetSurah)) return;
     try {
-      const res = await fetch(`./data/tafsir/${targetSurah}.json`);
+      const res = await fetch(`./data/tafsir/${targetSurah}.json`, signal ? { signal } : undefined);
       if (!res.ok) throw new Error('Tafsir unavailable');
       const data = await res.json();
+      if (signal?.aborted) return;
       tafsirCacheRef.current.set(targetSurah, data);
       if (targetSurah === surahIdRef.current) setTafsirMap(data);
       else setTafsirVersion((v) => v + 1);
-    } catch {
+    } catch (err) {
+      if (err?.name === 'AbortError' || signal?.aborted) return;
       if (targetSurah === surahIdRef.current || openTafsirSurahRef.current === targetSurah) {
         setTafsirError('Could not load Tafsīr (you may be offline — download offline data in Options → More).');
       }
@@ -1566,11 +1571,13 @@ export default function App() {
 
   useEffect(() => {
     if (openTafsirAyah !== null) {
+      const controller = new AbortController();
       const targetS =
         typeof openTafsirAyah === 'string' && openTafsirAyah.includes(':')
           ? Number(openTafsirAyah.split(':')[0]) || surahId
           : surahId;
-      loadTafsirForSource(targetS, tafsirSource);
+      loadTafsirForSource(targetS, tafsirSource, controller.signal);
+      return () => controller.abort();
     }
   }, [openTafsirAyah, tafsirSource, surahId]);
 
