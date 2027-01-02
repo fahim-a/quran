@@ -1419,6 +1419,8 @@ export default function App() {
     setSearchOpen(true);
     setSearchError('');
     if (!searchIndex || !rootsIndex) {
+      const fetchingRoots = !rootsIndex;
+      if (fetchingRoots) rootsFetchingRef.current = true;
       setSearchLoading(true);
       try {
         const [sRes, rRes] = await Promise.all([
@@ -1444,6 +1446,7 @@ export default function App() {
       } catch {
         setSearchError('Could not load root index (you may be offline — download offline data in Options → More).');
       } finally {
+        if (fetchingRoots) rootsFetchingRef.current = false;
         setSearchLoading(false);
       }
     }

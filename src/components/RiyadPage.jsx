@@ -208,40 +208,40 @@ const RiyadHadithCard = React.memo(function RiyadHadithCard({
       </div>
 
       {explainOpen && explain && (
-        <div className="tafsir-box">
-          <div className="tafsir-header">
-            <span className="tafsir-title">
+        <div className="ayah-tafsir-box">
+          <div className="ayah-tafsir-header">
+            <span className="options-heading">
               Explanation &amp; Lessons{explain.grade ? ` · ${explain.grade}` : ''}
             </span>
             <span className="muted" style={{ fontSize: '0.75rem' }}>
               HadeethEnc.com
             </span>
           </div>
-          {explain.exp &&
-            splitReadableParagraphs(explain.exp).map((p, idx) => (
-              <p key={idx} className="tafsir-text">
-                {p}
-              </p>
-            ))}
-          {explain.hints?.length > 0 && (
-            <div style={{ marginTop: '0.55rem' }}>
-              <div className="toolbar-label" style={{ marginBottom: '0.25rem' }}>
-                Key Lessons
+          <div className="ayah-tafsir-body">
+            {explain.exp &&
+              splitReadableParagraphs(explain.exp).map((p, idx) => (
+                <p key={idx}>{p}</p>
+              ))}
+            {explain.hints?.length > 0 && (
+              <div style={{ marginTop: '0.55rem' }}>
+                <div className="toolbar-label" style={{ marginBottom: '0.25rem' }}>
+                  Key Lessons
+                </div>
+                <ul style={{ margin: 0, paddingLeft: '1.15rem', display: 'grid', gap: '0.25rem' }}>
+                  {explain.hints.map((hint, idx) => (
+                    <li key={idx} style={{ margin: 0 }}>
+                      {hint}
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <ul style={{ margin: 0, paddingLeft: '1.15rem', display: 'grid', gap: '0.25rem' }}>
-                {explain.hints.map((hint, idx) => (
-                  <li key={idx} className="tafsir-text" style={{ margin: 0 }}>
-                    {hint}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {explain.ref && (
-            <p className="muted" style={{ marginTop: '0.5rem', marginBottom: 0, fontSize: '0.76rem' }}>
-              Source: {explain.ref}
-            </p>
-          )}
+            )}
+            {explain.ref && (
+              <p className="muted" style={{ marginTop: '0.5rem', marginBottom: 0, fontSize: '0.76rem' }}>
+                Source: {explain.ref}
+              </p>
+            )}
+          </div>
         </div>
       )}
     </article>
