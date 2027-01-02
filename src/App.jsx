@@ -1314,7 +1314,12 @@ export default function App() {
         const ch = chapters.find((c) => {
           const cs = normalizeSlug(c.name);
           const stripped = cs.replace(/^al/, '');
-          return cs === nameSlug || stripped === nameSlug || cs.includes(nameSlug);
+          const aliasMatch = (SURAH_ALIASES[c.id] || []).some((a) => {
+            const as = normalizeSlug(a);
+            const aStripped = as.replace(/^al/, '');
+            return as === nameSlug || aStripped === nameSlug || as.includes(nameSlug);
+          });
+          return cs === nameSlug || stripped === nameSlug || cs.includes(nameSlug) || aliasMatch;
         });
         if (ch && ayahN >= 1 && ayahN <= ch.versesCount) {
           return { s: ch.id, n: ayahN, ch };
@@ -1341,7 +1346,18 @@ export default function App() {
           const cs = normalizeSlug(c.name);
           const stripped = cs.replace(/^al/, '');
           const ms = normalizeSlug(c.meaning);
-          return cs === qSlug || stripped === qSlug || ms === qSlug || (qSlug.length >= 4 && cs.includes(qSlug));
+          const aliasMatch = (SURAH_ALIASES[c.id] || []).some((a) => {
+            const as = normalizeSlug(a);
+            const aStripped = as.replace(/^al/, '');
+            return as === qSlug || aStripped === qSlug || (qSlug.length >= 4 && as.includes(qSlug));
+          });
+          return (
+            cs === qSlug ||
+            stripped === qSlug ||
+            ms === qSlug ||
+            (qSlug.length >= 4 && cs.includes(qSlug)) ||
+            aliasMatch
+          );
         });
         if (ch) return { s: ch.id, n: 1, ch };
       }

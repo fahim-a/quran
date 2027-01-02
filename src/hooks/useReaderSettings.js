@@ -88,6 +88,8 @@ export function useReaderSettings() {
     const bgColor = THEME_COLORS[theme] || THEME_COLORS.dark;
     if (typeof document !== 'undefined') {
       document.body.style.backgroundColor = bgColor;
+      document.documentElement.style.colorScheme =
+        theme === 'light' || theme === 'sepia' ? 'light' : 'dark';
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) meta.setAttribute('content', bgColor);
     }

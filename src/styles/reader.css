@@ -1135,6 +1135,11 @@
   background: var(--bg);
 }
 
+.ab-loop-wrap .share-range-input {
+  width: 4.1rem;
+  min-width: 4.1rem;
+}
+
 .ayah-tafsir-body.tafsir-size-sm {
   font-size: 0.83rem;
 }

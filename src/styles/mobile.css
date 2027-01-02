@@ -394,6 +394,7 @@
   }
 
   .riyad-controls-row .select-wrap {
+    flex: 1 1 100% !important;
     min-width: 0 !important;
     width: 100%;
   }

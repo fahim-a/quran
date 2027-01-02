@@ -115,7 +115,7 @@ export function resolveTafsirText(map, ayahNum, source) {
   if (map[ayahNum]) return map[ayahNum];
   const nums = keys
     .map(Number)
-    .filter((n) => !Number.isNaN(n))
+    .filter((n) => !Number.isNaN(n) && Boolean(map[n]))
     .sort((a, b) => a - b);
   if (nums.length === 0) return 'No tafsīr entry found for this surah.';
   const match =
