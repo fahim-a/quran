@@ -1581,15 +1581,6 @@ export default function App() {
     }
   }, [openTafsirAyah, tafsirSource, surahId]);
 
-  async function handleToggleTafsir(ayahNum) {
-    if (openTafsirAyah === ayahNum) {
-      setOpenTafsirAyah(null);
-      return;
-    }
-    setOpenTafsirAyah(ayahNum);
-    loadTafsirForSource(surahId, tafsirSource);
-  }
-
   const handleToggleTafsirCb = useCallback(
     (ayahNum, overrideSurahId = null) => {
       if (ayahNum === null) {
