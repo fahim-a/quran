@@ -973,12 +973,17 @@ export default function App() {
   handleSelectSurahRef.current = handleSelectSurah;
 
   useEffect(() => {
-    let lastHandledHash = window.location.hash;
+    let lastHandledHash = null;
+    let dedupTimer = null;
     const syncFromHash = () => {
       const curHash = window.location.hash;
       const wasSubView = activeViewRef.current !== 'mushaf';
       if (curHash === lastHandledHash && !wasSubView) return;
       lastHandledHash = curHash;
+      if (dedupTimer) clearTimeout(dedupTimer);
+      dedupTimer = setTimeout(() => {
+        lastHandledHash = null;
+      }, 50);
       const raw = curHash.replace(/^#/, '');
       const lower = raw.toLowerCase();
       if (lower === 'learn' || lower === 'guide' || lower === 'riyad' || lower.startsWith('riyad:')) {
@@ -1007,6 +1012,7 @@ export default function App() {
     window.addEventListener('hashchange', syncFromHash);
     window.addEventListener('popstate', syncFromHash);
     return () => {
+      if (dedupTimer) clearTimeout(dedupTimer);
       window.removeEventListener('hashchange', syncFromHash);
       window.removeEventListener('popstate', syncFromHash);
     };
@@ -1331,9 +1337,10 @@ export default function App() {
   }, [fullQuery, chapterMap, chapters]);
 
   const rootsFetchingRef = useRef(false);
+  const isRootQuery = fullQuery.trim().startsWith('root:');
 
   useEffect(() => {
-    if (!searchOpen || rootsIndex || rootsFetchingRef.current || !fullQuery.trim().startsWith('root:')) return;
+    if (!searchOpen || rootsIndex || rootsFetchingRef.current || !isRootQuery) return;
     let cancelled = false;
     rootsFetchingRef.current = true;
     setSearchLoading(true);
@@ -1357,9 +1364,12 @@ export default function App() {
       });
     return () => {
       cancelled = true;
-      rootsFetchingRef.current = false;
+      if (rootsFetchingRef.current) {
+        rootsFetchingRef.current = false;
+        setSearchLoading(false);
+      }
     };
-  }, [searchOpen, fullQuery, rootsIndex]);
+  }, [searchOpen, isRootQuery, rootsIndex]);
 
   const fullSearchData = useMemo(() => {
     if (!searchIndex) return { items: [], total: 0 };

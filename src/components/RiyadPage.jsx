@@ -331,7 +331,7 @@ export function RiyadPage({
     setError('');
     fetch(`./data/riyad/${bookId}.json`, { signal: controller.signal })
       .then((r) => {
-        if (!r.ok) throw new Error(`Failed to load Book ${bookId}`);
+        if (!r.ok) throw new Error(`Failed to load Book ${bookId + 1}`);
         return r.json();
       })
       .then((list) => {
@@ -369,6 +369,7 @@ export function RiyadPage({
   const bookMap = useMemo(() => new Map(books.map((b) => [b.id, b])), [books]);
   const activeBookIdx = useMemo(() => books.findIndex((b) => b.id === bookId), [books, bookId]);
   const activeBook = activeBookIdx >= 0 ? books[activeBookIdx] : null;
+  const displayBookNum = activeBookIdx >= 0 ? activeBookIdx + 1 : bookId + 1;
 
   const isGlobalSearch = !bookOnlySearch && deferredQuery.trim().length >= 2;
 
@@ -470,7 +471,7 @@ export function RiyadPage({
     const matchesRow = (enNorm, arNorm, num) => {
       if (!q) return true;
       if (numQuery && String(num) === numQuery) return true;
-      if (queryTokens.latin.length === 0 && !queryTokens.arabic && !/^\d+$/.test(numQuery)) {
+      if (q.length < 2 && !queryTokens.arabic && !/^\d+$/.test(numQuery)) {
         return true;
       }
       const latinOk =
@@ -925,7 +926,7 @@ export function RiyadPage({
             style={{ flex: 1, minWidth: '200px' }}
             placeholder={
               bookOnlySearch
-                ? `Filter Book ${activeBookIdx + 1} by topic, keyword, narrator, or # (Enter to jump)...`
+                ? `Filter Book ${displayBookNum} by topic, keyword, narrator, or # (Enter to jump)...`
                 : 'Search all 1,896 hadiths by topic, keyword, Arabic, or # (Enter to jump)...'
             }
             aria-label="Search Riyad-us-Saliheen hadiths"
@@ -1084,7 +1085,7 @@ export function RiyadPage({
           {searchResults.total > searchResults.items.length
             ? `Showing top ${searchResults.items.length} of ${searchResults.total} matching hadiths`
             : `${searchResults.total} matching ${searchResults.total === 1 ? 'hadith' : 'hadiths'}${
-                searchResults.scope === 'all' ? ' across all 20 books' : ` in Book ${activeBookIdx + 1}`
+                searchResults.scope === 'all' ? ' across all 20 books' : ` in Book ${displayBookNum}`
               }`}
         </div>
       )}

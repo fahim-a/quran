@@ -185,6 +185,7 @@ export function useQuranAudio({
     }
     if (audio.paused) {
       if (pendingSeekSecRef.current !== null) {
+        manualSeekRef.current = true;
         audio.currentTime = pendingSeekSecRef.current;
         pendingSeekSecRef.current = null;
       }
